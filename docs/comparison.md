@@ -27,7 +27,14 @@ segmented indicators, oversized + icons, dialog title spacing.
 
 - Lists have no type-to-find and no Page Up/Down.
 - The + button keeps its hover fill while its dialog is open.
-- Saved Pexels data that is valid JSON but not a list no longer stops the app.
+- Saved Pexels data that isn't a list of usable models no longer crashes the app.
+- Paste works anywhere in an open Add dialog, not only inside the drop area. In a
+  text field, a clipboard that also holds text pastes as text.
+- Dropped folders aren't searched for images, and the cursor doesn't show a
+  no-drop sign outside the drop area.
+- Accepted and rejected files aren't announced to screen readers.
+- The slider's Page Up/Down and Shift+arrow step is 10, not 5.
+- Enter on a "Where is it from?" option doesn't submit the form.
 - Enter during input-method composition does not submit the prompt.
 
 ## Behavior checked by hand
