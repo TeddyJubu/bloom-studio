@@ -81,7 +81,7 @@ export function AddAssetDialog({ kind, onAdd }: { kind: AddableKind; onAdd: (ass
 
   return (
     <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) reset() }}>
-      <DialogTrigger aria-label={copy.title} className={buttonVariants({ variant: "ghost", size: "icon-xs" })}><Plus /></DialogTrigger>
+      <DialogTrigger aria-label={copy.title} className={cn(buttonVariants({ variant: "ghost", size: "icon-xs" }))}><Plus /></DialogTrigger>
       <DialogContent>
         <DialogTitle>{copy.title}</DialogTitle>
         <DialogDescription>{copy.hint}</DialogDescription>
@@ -152,7 +152,7 @@ export function AddAssetDialog({ kind, onAdd }: { kind: AddableKind; onAdd: (ass
             </p>
           </div>
           <div className="flex justify-end gap-2">
-            <DialogClose className={buttonVariants({ variant: "ghost" })}>Cancel</DialogClose>
+            <DialogClose className={cn(buttonVariants({ variant: "ghost" }))}>Cancel</DialogClose>
             <Button type="submit" disabled={!ready}>Add to library</Button>
           </div>
         </form>

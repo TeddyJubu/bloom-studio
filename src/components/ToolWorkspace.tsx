@@ -152,7 +152,7 @@ export function ToolWorkspace({ tool, inputs, shot, onShotChange, result, runnin
                   </Button>
                 )}
                 {tool === "sketch-to-dress" && <Button onClick={onUseOnModel}><Shirt /> Use on a model</Button>}
-                <a data-slot="button" href={asset.src} download={`${asset.name}.${asset.kind === "sketch" ? "svg" : "png"}`} className={buttonVariants({ variant: "outline" })}>
+                <a data-slot="button" href={asset.src} download={`${asset.name}.${asset.kind === "sketch" ? "svg" : "png"}`} className={cn(buttonVariants({ variant: "outline" }))}>
                   <Download /> Download
                 </a>
               </div>

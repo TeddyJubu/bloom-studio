@@ -12,7 +12,9 @@ export function Segmented({ className, children, value, onValueChange, ...props 
     const place = () => {
       const on = root.current?.querySelector<HTMLElement>('[role="radio"][data-checked]'), b = bar.current
       if (!on || !b) return
-      Object.assign(b.style, { left: `${on.offsetLeft}px`, top: `${on.offsetTop}px`, width: `${on.offsetWidth}px`, height: `${on.offsetHeight}px` })
+      // Rects keep fractions of a pixel; offsetLeft/Width would round them away.
+      const r = on.getBoundingClientRect(), o = root.current!.getBoundingClientRect()
+      Object.assign(b.style, { left: `${r.left - o.left}px`, top: `${r.top - o.top}px`, width: `${r.width}px`, height: `${r.height}px` })
     }
     place()
     const ro = new ResizeObserver(place)
