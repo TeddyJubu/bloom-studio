@@ -2,13 +2,16 @@ import { useState } from "react"
 import { Layers2, Scaling, WandSparkles } from "lucide-react"
 import { CanvasToolbar } from "@/components/CanvasToolbar"
 import { PromptBar } from "@/components/PromptBar"
+import { RightsPanel } from "@/components/RightsPanel"
 import { SettingsPanel } from "@/components/SettingsPanel"
 import { Sidebar, type Mode } from "@/components/Sidebar"
 import { ToolLibrary } from "@/components/ToolLibrary"
+import { ToolWorkspace } from "@/components/ToolWorkspace"
 import { Button } from "@/components/ui/button"
-import { DEFAULT_SETTINGS, HISTORY, LIBRARY, RATIOS, STYLES } from "@/lib/data"
+import { DEFAULT_SETTINGS, DEFAULT_SHOT, HISTORY, LIBRARY, RATIOS, STYLES, TOOL_INPUTS } from "@/lib/data"
 import { loadPexels, readPexels } from "@/lib/pexels"
-import type { Asset, HistoryItem, Kind, ToolId } from "@/lib/types"
+import { provider } from "@/lib/provider"
+import type { Asset, HistoryItem, Kind, ToolId, ToolResult } from "@/lib/types"
 
 const MAX_WIDTH = 560
 const randomSeed = () => String(Math.floor(Math.random() * 1e5))
@@ -28,6 +31,33 @@ export function App() {
   const [tool, setTool] = useState<ToolId>("try-on")
   const [library, setLibrary] = useState<Asset[]>(() => [...LIBRARY, ...readPexels()])
   const [selection, setSelection] = useState<Partial<Record<Kind, string>>>({ dress: "dress-slip", model: "model-ava", sketch: "sketch-wrap" })
+  const [shot, setShot] = useState(DEFAULT_SHOT)
+  const [results, setResults] = useState<Partial<Record<ToolId, ToolResult>>>({})
+  const [running, setRunning] = useState(false)
+  const [savedIds, setSavedIds] = useState<ReadonlySet<string>>(new Set())
+  const inputs = TOOL_INPUTS[tool].map((slot) => library.find((a) => a.id === selection[slot.kind]))
+  const ready = inputs.filter((a): a is Asset => !!a)
+  const result = results[tool] ?? null
+
+  const run = async (note: string) => {
+    const [a, b] = ready
+    setRunning(true)
+    const next =
+      tool === "try-on" ? await provider.tryOn(a, b)
+      : tool === "campaign" ? await provider.campaign(a, shot, note)
+      : tool === "catalog" ? await provider.catalogShot(a, b, shot)
+      : tool === "dress-to-sketch" ? await provider.dressToSketch(a)
+      : await provider.sketchToDress(a, note)
+    // `tool` is the one that was open when this run started.
+    setResults((r) => ({ ...r, [tool]: next }))
+    setRunning(false)
+  }
+  const save = () => {
+    const asset = result?.asset
+    if (!asset || savedIds.has(asset.id)) return
+    setLibrary((l) => [...l, asset])
+    setSavedIds((s) => new Set(s).add(asset.id))
+  }
 
   return (
     <div className="grid h-svh min-h-[680px] min-w-[1100px] grid-cols-[230px_1fr_250px] gap-3 bg-muted/60 p-3">
@@ -41,7 +71,7 @@ export function App() {
             onSelect={(kind, id) => setSelection((s) => ({ ...s, [kind]: id }))}
             onAdd={(asset) => {
               setLibrary((l) => [...l, asset])
-              setSelection((s) => ({ ...s, [asset.kind]: asset.id }))
+              if (asset.kind !== "look") setSelection((s) => ({ ...s, [asset.kind]: asset.id }))
             }}
             onLoadPexels={async () => {
               const models = await loadPexels()
@@ -52,39 +82,67 @@ export function App() {
       />
       <main className="flex min-h-0 flex-col items-center">
         <CanvasToolbar />
-        <div className="grid min-h-0 w-full flex-1 place-items-center py-4 [container-type:size]">
-          <figure
-            className="overflow-hidden rounded-2xl bg-muted shadow-[0_18px_40px_-18px_rgb(0_0_0/0.3)] ring-1 ring-foreground/5 transition-[width] duration-300 motion-reduce:transition-none"
-            style={{ aspectRatio: ratio.aspect, width: `min(100cqw, ${ratio.aspect} * 100cqh, ${Math.round(MAX_WIDTH * ratio.aspect)}px)` }}
-          >
-            <img src={selected.src} alt={`Generated image: ${selected.prompt}`} className="size-full object-cover transition-[filter] duration-300" style={{ filter: style.filter }} />
-          </figure>
-        </div>
-        <div className="flex gap-1.5">
-          <Button variant="outline" size="lg"><Layers2 />Variations</Button>
-          <Button variant="outline" size="lg"><Scaling />Upscale</Button>
-          <Button variant="outline" size="lg"><WandSparkles />Remix</Button>
-        </div>
-        <div className="mt-4">
-          <PromptBar
-            onGenerate={(prompt) => {
-              const item = generate(prompt)
-              if (!item) return
-              setItems((list) => [item, ...list])
-              setSelectedId(item.id)
-              if (!seedLocked) setSettings((s) => ({ ...s, seed: randomSeed() }))
+        {mode === "tools" ? (
+          <ToolWorkspace
+            key={tool}
+            tool={tool}
+            inputs={inputs}
+            shot={shot}
+            onShotChange={(change) => setShot((s) => ({ ...s, ...change }))}
+            result={result}
+            running={running}
+            saved={!!result?.asset && savedIds.has(result.asset.id)}
+            onRun={run}
+            onSave={save}
+            onUseOnModel={() => {
+              const asset = result?.asset
+              if (!asset) return
+              save()
+              setSelection((s) => ({ ...s, dress: asset.id }))
+              setTool("try-on")
             }}
           />
-        </div>
+        ) : (
+          <>
+            <div className="grid min-h-0 w-full flex-1 place-items-center py-4 [container-type:size]">
+              <figure
+                className="overflow-hidden rounded-2xl bg-muted shadow-[0_18px_40px_-18px_rgb(0_0_0/0.3)] ring-1 ring-foreground/5 transition-[width] duration-300 motion-reduce:transition-none"
+                style={{ aspectRatio: ratio.aspect, width: `min(100cqw, ${ratio.aspect} * 100cqh, ${Math.round(MAX_WIDTH * ratio.aspect)}px)` }}
+              >
+                <img src={selected.src} alt={`Generated image: ${selected.prompt}`} className="size-full object-cover transition-[filter] duration-300" style={{ filter: style.filter }} />
+              </figure>
+            </div>
+            <div className="flex gap-1.5">
+              <Button variant="outline" size="lg"><Layers2 />Variations</Button>
+              <Button variant="outline" size="lg"><Scaling />Upscale</Button>
+              <Button variant="outline" size="lg"><WandSparkles />Remix</Button>
+            </div>
+            <div className="mt-4">
+              <PromptBar
+                onGenerate={(prompt) => {
+                  const item = generate(prompt)
+                  if (!item) return
+                  setItems((list) => [item, ...list])
+                  setSelectedId(item.id)
+                  if (!seedLocked) setSettings((s) => ({ ...s, seed: randomSeed() }))
+                }}
+              />
+            </div>
+          </>
+        )}
       </main>
-      <SettingsPanel
-        settings={settings}
-        previewSrc={selected.src}
-        seedLocked={seedLocked}
-        onChange={(change) => setSettings((s) => ({ ...s, ...change }))}
-        onToggleSeedLock={() => setSeedLocked((l) => !l)}
-        onRandomizeSeed={() => setSettings((s) => ({ ...s, seed: randomSeed() }))}
-      />
+      {mode === "tools" ? (
+        <RightsPanel assets={result?.asset ? [...ready, result.asset] : ready} />
+      ) : (
+        <SettingsPanel
+          settings={settings}
+          previewSrc={selected.src}
+          seedLocked={seedLocked}
+          onChange={(change) => setSettings((s) => ({ ...s, ...change }))}
+          onToggleSeedLock={() => setSeedLocked((l) => !l)}
+          onRandomizeSeed={() => setSettings((s) => ({ ...s, seed: randomSeed() }))}
+        />
+      )}
     </div>
   )
 }
