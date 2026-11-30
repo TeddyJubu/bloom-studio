@@ -4,9 +4,11 @@ import { CanvasToolbar } from "@/components/CanvasToolbar"
 import { PromptBar } from "@/components/PromptBar"
 import { SettingsPanel } from "@/components/SettingsPanel"
 import { Sidebar, type Mode } from "@/components/Sidebar"
+import { ToolLibrary } from "@/components/ToolLibrary"
 import { Button } from "@/components/ui/button"
-import { DEFAULT_SETTINGS, HISTORY, RATIOS, STYLES } from "@/lib/data"
-import type { HistoryItem } from "@/lib/types"
+import { DEFAULT_SETTINGS, HISTORY, LIBRARY, RATIOS, STYLES } from "@/lib/data"
+import { loadPexels, readPexels } from "@/lib/pexels"
+import type { Asset, HistoryItem, Kind, ToolId } from "@/lib/types"
 
 const MAX_WIDTH = 560
 const randomSeed = () => String(Math.floor(Math.random() * 1e5))
@@ -23,10 +25,31 @@ export function App() {
   const ratio = RATIOS.find((r) => r.value === settings.ratio)!
   const style = STYLES.find((s) => s.value === settings.style)!
   const [mode, setMode] = useState<Mode>("history")
+  const [tool, setTool] = useState<ToolId>("try-on")
+  const [library, setLibrary] = useState<Asset[]>(() => [...LIBRARY, ...readPexels()])
+  const [selection, setSelection] = useState<Partial<Record<Kind, string>>>({ dress: "dress-slip", model: "model-ava", sketch: "sketch-wrap" })
 
   return (
     <div className="grid h-svh min-h-[680px] min-w-[1100px] grid-cols-[230px_1fr_250px] gap-3 bg-muted/60 p-3">
-      <Sidebar items={items} selectedId={selected.id} onSelect={setSelectedId} mode={mode} onModeChange={setMode} tools={null} />
+      <Sidebar items={items} selectedId={selected.id} onSelect={setSelectedId} mode={mode} onModeChange={setMode} 
+        tools={
+          <ToolLibrary
+            tool={tool}
+            onToolChange={setTool}
+            assets={library}
+            selection={selection}
+            onSelect={(kind, id) => setSelection((s) => ({ ...s, [kind]: id }))}
+            onAdd={(asset) => {
+              setLibrary((l) => [...l, asset])
+              setSelection((s) => ({ ...s, [asset.kind]: asset.id }))
+            }}
+            onLoadPexels={async () => {
+              const models = await loadPexels()
+              setLibrary((l) => [...l.filter((a) => a.collection !== "pexels"), ...models])
+            }}
+          />
+        }
+      />
       <main className="flex min-h-0 flex-col items-center">
         <CanvasToolbar />
         <div className="grid min-h-0 w-full flex-1 place-items-center py-4 [container-type:size]">
