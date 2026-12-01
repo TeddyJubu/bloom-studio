@@ -1,38 +1,54 @@
-import type { ReactNode } from "react"
-import { Atom, ChevronDown, PanelLeft, Search } from "lucide-react"
-import { Button } from "@/components/ui/button"
+import type { ReactNode, RefObject } from "react"
+import { Atom, Search } from "lucide-react"
 import { Card } from "@/components/ui/card"
 import { Listbox, ListboxItem } from "@/components/ui/listbox"
 import { Separator } from "@/components/ui/separator"
 import { Tab, TabPanel, Tabs, TabsList } from "@/components/ui/tabs"
-import type { HistoryItem } from "@/lib/types"
+import type { ArchiveEntry } from "@/lib/archive"
 
-export type Mode = "history" | "tools"
+export type Mode = "history" | "tools" | "agent"
 
 interface Props {
-  items: HistoryItem[]
-  selectedId: string
+  entries: readonly ArchiveEntry[]
+  selectedId: string | undefined
+  savedCount: number
+  query: string
+  onQueryChange: (value: string) => void
+  historySearchRef: RefObject<HTMLInputElement | null>
   onSelect: (id: string) => void
   mode: Mode
   onModeChange: (mode: Mode) => void
   tools: ReactNode
+  agent?: ReactNode
   settings: ReactNode
 }
 
-export function Sidebar({ items, selectedId, onSelect, mode, onModeChange, tools, settings }: Props) {
+export function Sidebar({
+  entries,
+  selectedId,
+  savedCount,
+  query,
+  onQueryChange,
+  historySearchRef,
+  onSelect,
+  mode,
+  onModeChange,
+  tools,
+  agent,
+  settings,
+}: Props) {
   return (
-    <Card className="gap-0 py-0">
+    <Card className="studio-sidebar gap-0 py-0">
       <div className="flex flex-col gap-3 p-4">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
           <Atom className="size-6 text-carbon" strokeWidth={2} aria-hidden />
           {settings}
-          <Button variant="ghost" size="icon-sm" aria-label="Toggle sidebar"><PanelLeft /></Button>
         </div>
-        <div>
-          <h1 className="flex items-center gap-1.5 text-sm font-medium">
-            Lavender Morning <ChevronDown className="size-3.5 text-muted-foreground" aria-hidden />
-          </h1>
-          <p className="mt-0.5 stamp text-muted-foreground">Image project · {items.length} images</p>
+        <div className="min-w-0">
+          <h1 className="text-sm font-medium">Lavender Morning</h1>
+          <p className="mt-0.5 stamp text-muted-foreground">
+            Image project · {savedCount} saved {savedCount === 1 ? "image" : "images"}
+          </p>
         </div>
       </div>
       <Separator />
@@ -41,36 +57,53 @@ export function Sidebar({ items, selectedId, onSelect, mode, onModeChange, tools
           <TabsList aria-label="Sidebar">
             <Tab value="history">History</Tab>
             <Tab value="tools">Tools</Tab>
+            <Tab value="agent">Agent</Tab>
           </TabsList>
         </div>
         <Separator />
-        <TabPanel value="history" className="flex-1 overflow-y-auto p-2 outline-none">
-          <HistoryList items={items} selectedId={selectedId} onSelect={onSelect} />
+        <TabPanel value="history" className="flex min-h-0 flex-1 flex-col gap-2 p-2 outline-none">
+          <label className="flex shrink-0 items-center gap-2.5 rounded-md bg-muted/50 px-2.5 py-2 text-xs text-muted-foreground">
+            <Search className="size-3.5" aria-hidden />
+            <input
+              ref={historySearchRef}
+              type="search"
+              aria-label="Search saved images and studio samples"
+              placeholder="Search History..."
+              value={query}
+              onChange={(event) => onQueryChange(event.currentTarget.value)}
+              className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground"
+            />
+            <kbd aria-hidden className="rounded border bg-background px-1.5 py-0.5 stamp">⌘ K</kbd>
+          </label>
+          <HistoryList entries={entries} selectedId={selectedId} onSelect={onSelect} />
         </TabPanel>
         <TabPanel value="tools" className="flex-1 overflow-y-auto p-2 outline-none">{tools}</TabPanel>
+        <TabPanel value="agent" className="flex-1 overflow-y-auto p-2 outline-none">{agent}</TabPanel>
       </Tabs>
-      <Separator />
-      <label className="flex items-center gap-2.5 px-4 py-3 text-xs text-muted-foreground">
-        <Search className="size-3.5" aria-hidden />
-        <input placeholder="Search prompts..." className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground" />
-        <kbd className="rounded border bg-muted px-1.5 py-0.5 stamp">⌘ K</kbd>
-      </label>
     </Card>
   )
 }
 
-function HistoryList({ items, selectedId, onSelect }: Pick<Props, "items" | "selectedId" | "onSelect">) {
+function HistoryList({ entries, selectedId, onSelect }: Pick<Props, "entries" | "selectedId" | "onSelect">) {
   return (
-    <Listbox aria-label="Generation history" value={selectedId} onValueChange={onSelect}>
-      {items.map((item) => (
-        <ListboxItem key={item.id} value={item.id}>
-          <img src={item.src} alt="" className="size-10 shrink-0 rounded-md object-cover" />
-          <span className="flex min-w-0 flex-col gap-0.5">
-            <span className="truncate text-xs">{item.prompt}</span>
-            <span className="stamp text-muted-foreground">{item.ratio} · {item.createdAt}</span>
-          </span>
-        </ListboxItem>
-      ))}
-    </Listbox>
+    <div className="min-h-0 flex-1 overflow-y-auto">
+      {entries.length > 0 ? (
+        <Listbox aria-label="History entries" value={selectedId} onValueChange={onSelect}>
+          {entries.map((entry) => (
+            <ListboxItem key={entry.id} value={entry.id}>
+              <img src={entry.src} alt="" className="size-10 shrink-0 rounded-md object-cover" />
+              <span className="flex min-w-0 flex-col gap-0.5">
+                <span className="truncate text-xs">{entry.title}</span>
+                <span className="stamp text-muted-foreground">{entry.detail}</span>
+              </span>
+            </ListboxItem>
+          ))}
+        </Listbox>
+      ) : (
+        <p role="status" className="p-2 text-xs text-muted-foreground">
+          No saved images or studio samples match this search.
+        </p>
+      )}
+    </div>
   )
 }

@@ -29,6 +29,9 @@ export async function put<S extends keyof Stores>(store: S, item: Stores[S]) {
   // Ask the browser not to evict paid-for images when disk space is low.
   void navigator.storage?.persist?.()
 }
+export async function deleteItem<S extends keyof Stores>(store: S, id: string) {
+  await run([store], "readwrite", (tx) => { tx.objectStore(store).delete(id) })
+}
 /** Oldest first. */
 export async function all<S extends keyof Stores>(store: S): Promise<Stores[S][]> {
   const rows = (await run<{ item: Stores[S]; savedAt: number }[]>([store], "readonly", (tx) => tx.objectStore(store).getAll())) ?? []

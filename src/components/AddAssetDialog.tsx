@@ -26,21 +26,53 @@ const SOURCES: { value: Basis; label: string; confirm: string }[] = [
 ]
 const LABEL = "mb-1.5 block stamp"
 
-export function AddAssetDialog({ kind, onAdd }: { kind: Kind; onAdd: (asset: Asset) => void }) {
-  const [open, setOpen] = useState(false)
+export function AddAssetDialog({
+  kind,
+  onAdd,
+  editing,
+  label,
+  open: controlledOpen,
+  onOpenChange: controlledOnOpenChange,
+  hideTrigger,
+}: {
+  kind: Kind
+  onAdd: (asset: Asset) => void | Promise<void>
+  editing?: Asset
+  label?: string
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
+  hideTrigger?: boolean
+}) {
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false)
+  const open = controlledOpen ?? uncontrolledOpen
+  const setOpen = (next: boolean) => {
+    setUncontrolledOpen(next)
+    controlledOnOpenChange?.(next)
+  }
   const [file, setFile] = useState<File | null>(null)
-  const [name, setName] = useState("")
-  const [basis, setBasis] = useState<Basis>("own")
-  const [credit, setCredit] = useState("")
-  const [license, setLicense] = useState("")
-  const [sourceUrl, setSourceUrl] = useState("")
-  const [confirmed, setConfirmed] = useState(false)
-  const [consent, setConsent] = useState(false)
+  const [name, setName] = useState(editing?.name ?? "")
+  const [basis, setBasis] = useState<Basis>(editing?.rights.basis ?? "own")
+  const [credit, setCredit] = useState(editing?.rights.credit ?? "")
+  const [license, setLicense] = useState(editing?.rights.license ?? "")
+  const [sourceUrl, setSourceUrl] = useState(editing?.rights.sourceUrl ?? "")
+  const [confirmed, setConfirmed] = useState(editing?.rights.confirmed ?? false)
+  const [consent, setConsent] = useState(editing?.rights.personConsent ?? false)
   const [preview, setPreview] = useState<string>()
+  const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState<string | null>(null)
   const copy = COPY[kind]
-  const source = SOURCES.find((s) => s.value === basis)!
+  const source = SOURCES.find((s) => s.value === basis) ?? SOURCES[0]
   const needsDetails = basis === "licensed" || basis === "web"
-  const ready = file !== null && name.trim() !== "" && (!copy.consent || consent)
+  const ready = editing
+    ? name.trim() !== "" && (!confirmed || !needsDetails || !!license.trim())
+    : file !== null && name.trim() !== "" && confirmed && (!needsDetails || !!license.trim()) && (!copy.consent || consent)
+  const missingRequirements = [
+    !file && "choose an image",
+    !name.trim() && "enter a name",
+    !confirmed && source.confirm,
+    needsDetails && !license.trim() && "add licence or permission details",
+    copy.consent && !consent && "confirm that the required consent is in place",
+  ].filter((item): item is string => typeof item === "string")
 
   useEffect(() => {
     if (!file) return setPreview(undefined)
@@ -51,6 +83,7 @@ export function AddAssetDialog({ kind, onAdd }: { kind: Kind; onAdd: (asset: Ass
 
   const reset = () => {
     setFile(null)
+    setSaveError(null)
     setName("")
     setBasis("own")
     setCredit("")
@@ -60,64 +93,116 @@ export function AddAssetDialog({ kind, onAdd }: { kind: Kind; onAdd: (asset: Ass
     setConsent(false)
   }
   const add = async () => {
-    if (!ready) return
-    // Stored as data: blob URLs stop working on reload, and the models need the bytes.
-    const src = await dataUrl(file).catch(() => null)
-    if (!src) return setFile(null)
-    onAdd({
-      id: crypto.randomUUID(),
-      kind,
-      name: name.trim(),
-      src,
-      aiGenerated: false,
-      rights: {
-        basis,
-        confirmed,
-        credit: credit.trim() || undefined,
-        license: license.trim() || undefined,
-        sourceUrl: sourceUrl.trim() || undefined,
-        personConsent: copy.consent ? consent : undefined,
-      },
-    })
-    setOpen(false)
-    reset()
+    if (!ready || saving) return
+    setSaving(true)
+    setSaveError(null)
+    try {
+      if (editing) {
+        await onAdd({
+          ...editing,
+          rights: {
+            ...editing.rights,
+            confirmed,
+            ...(needsDetails ? {
+              credit: credit.trim() || undefined,
+              license: license.trim() || undefined,
+              sourceUrl: sourceUrl.trim() || undefined,
+            } : {}),
+            personConsent: copy.consent ? consent : editing.rights.personConsent,
+          },
+        })
+      } else {
+        if (!file) return
+        // Stored as data: blob URLs stop working on reload, and the models need the bytes.
+        const src = await dataUrl(file)
+        await onAdd({
+          id: crypto.randomUUID(),
+          kind,
+          name: name.trim(),
+          src,
+          aiGenerated: false,
+          rights: {
+            basis,
+            confirmed,
+            credit: credit.trim() || undefined,
+            license: license.trim() || undefined,
+            sourceUrl: sourceUrl.trim() || undefined,
+            personConsent: copy.consent ? consent : undefined,
+          },
+        })
+      }
+      setOpen(false)
+      reset()
+    } catch {
+      setSaveError(editing ? "Couldn't save the rights changes. Try again." : "Couldn't add the image. Try again.")
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
-    <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) reset() }}>
-      <DialogTrigger aria-label={copy.title} className={cn(buttonVariants({ variant: "ghost", size: "icon-xs" }))}><Plus /></DialogTrigger>
+    <Dialog open={open} onOpenChange={(o) => {
+      if (saving) return
+      setOpen(o)
+      if (o) setSaveError(null)
+      else reset()
+    }}>
+      {!hideTrigger && (
+        <DialogTrigger
+          aria-label={label ?? copy.title}
+          className={cn(
+            buttonVariants(label ? { variant: "outline", size: "sm" } : { variant: "ghost", size: "icon-xs" }),
+          )}
+        >
+          <Plus />
+          {label}
+        </DialogTrigger>
+      )}
       <DialogContent>
-        <DialogTitle>{copy.title}</DialogTitle>
-        <DialogDescription>{copy.hint}</DialogDescription>
+        <DialogTitle>{editing ? "Edit rights" : copy.title}</DialogTitle>
+        <DialogDescription>
+          {editing ? "Update source details, or revoke confirmation or consent. The image itself cannot be changed here." : copy.hint}
+        </DialogDescription>
         <form className="mt-4 flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); add() }}>
-          <FileDrop accept={copy.accept} onFile={setFile} className="flex items-center gap-3 rounded-xl border border-dashed p-3 data-drag-over:border-primary data-drag-over:bg-muted">
-            {(choose) => (
-              <>
-                {preview
-                  ? <img src={preview} alt="" className="size-16 rounded-lg bg-muted object-contain" />
-                  : <span className="grid size-16 place-items-center rounded-lg bg-muted text-muted-foreground"><ImageUp /></span>}
-                <span className="flex min-w-0 flex-1 flex-col gap-1 text-xs text-muted-foreground">
-                  <span className="truncate text-sm text-foreground">{file?.name ?? "Drop an image here"}</span>
-                  or paste it, or
-                  <button type="button" onClick={choose} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "w-fit")}>Choose file</button>
-                </span>
-              </>
-            )}
-          </FileDrop>
+          {editing ? (
+            <div className="flex items-center gap-3 rounded-lg bg-muted/50 p-2.5">
+              <img src={editing.src} alt="" className="size-16 rounded-lg object-contain" />
+              <span className="text-xs text-muted-foreground">Image source is unchanged.</span>
+            </div>
+          ) : (
+            <FileDrop accept={copy.accept} onFile={setFile} className="flex items-center gap-3 rounded-xl border border-dashed p-3 data-drag-over:border-primary data-drag-over:bg-muted">
+              {(choose) => (
+                <>
+                  {preview
+                    ? <img src={preview} alt="" className="size-16 rounded-lg bg-muted object-contain" />
+                    : <span className="grid size-16 place-items-center rounded-lg bg-muted text-muted-foreground"><ImageUp /></span>}
+                  <span className="flex min-w-0 flex-1 flex-col gap-1 text-xs text-muted-foreground">
+                    <span className="truncate text-sm text-foreground">{file?.name ?? "Drop an image here"}</span>
+                    or paste it, or
+                    <button type="button" onClick={choose} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "w-fit")}>Choose file</button>
+                  </span>
+                </>
+              )}
+            </FileDrop>
+          )}
           <label>
             <span className={LABEL}>Name</span>
-            <Input value={name} onChange={(e) => setName(e.currentTarget.value)} placeholder={`e.g. ${copy.example}`} />
+            <Input value={name} onChange={(e) => setName(e.currentTarget.value)} placeholder={`e.g. ${copy.example}`} disabled={!!editing} />
           </label>
           <div>
             <span id="source-label" className={LABEL}>Where is it from?</span>
-            <RadioGroup aria-labelledby="source-label" value={basis} onValueChange={(v) => { setBasis(v as Basis); setConfirmed(false) }} className="grid grid-cols-2 gap-2">
-              {SOURCES.map((s) => (
-                <label key={s.value} className="flex items-start gap-2 rounded-lg border p-2.5 text-xs has-data-checked:border-primary has-data-checked:bg-muted/60">
-                  <RadioDot value={s.value} />
-                  {s.label}
-                </label>
-              ))}
-            </RadioGroup>
+            {editing ? (
+              <p className="rounded-lg bg-muted/50 px-2.5 py-2 text-xs">{source.label}</p>
+            ) : (
+              <RadioGroup aria-labelledby="source-label" value={basis} onValueChange={(v) => { setBasis(v as Basis); setConfirmed(false) }} className="grid grid-cols-2 gap-2">
+                {SOURCES.map((s) => (
+                  <label key={s.value} className="flex items-start gap-2 rounded-lg border p-2.5 text-xs has-data-checked:border-primary has-data-checked:bg-muted/60">
+                    <RadioDot value={s.value} />
+                    {s.label}
+                  </label>
+                ))}
+              </RadioGroup>
+            )}
           </div>
           {needsDetails && (
             <div className="grid grid-cols-2 gap-3">
@@ -152,12 +237,18 @@ export function AddAssetDialog({ kind, onAdd }: { kind: Kind; onAdd: (asset: Ass
               <ShieldCheck className="mt-px size-3.5 shrink-0" aria-hidden />
               {basis === "web" && !confirmed
                 ? "Without permission this image is saved as a reference only. You can look at it, but the tools won't make anything from it."
-                : "Results made from this image are labelled AI-generated and keep its credit."}
+              : "Results made from this image are labelled AI-generated and keep its credit."}
             </p>
           </div>
+          {saveError && <p role="alert" className="notice text-xs">{saveError}</p>}
+          {!editing && !ready && (
+            <p role="status" className="text-xs text-muted-foreground">
+              Required to add: {missingRequirements.join("; ")}.
+            </p>
+          )}
           <div className="flex justify-end gap-2">
-            <DialogClose className={cn(buttonVariants({ variant: "ghost" }))}>Cancel</DialogClose>
-            <Button type="submit" disabled={!ready}>Add to library</Button>
+            <DialogClose className={cn(buttonVariants({ variant: "ghost" }))} disabled={saving}>Cancel</DialogClose>
+            <Button type="submit" disabled={!ready || saving}>{saving ? "Saving…" : editing ? "Save rights" : "Add to library"}</Button>
           </div>
         </form>
       </DialogContent>

@@ -7,8 +7,11 @@ import { inOrder } from "@/components/slots"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { RadioCard, RadioGroup } from "@/components/ui/radio"
+import { Select } from "@/components/ui/select"
 import { checkRights, firstBlocked } from "@/lib/rights"
-import type { Brief, Choice, Outcome, Picked, Slot, Tool } from "@/lib/tools"
+import { imageExtension } from "@/lib/download"
+import { estimateStepCost } from "@/lib/chat/pricing"
+import { shownChoices, type Brief, type Choice, type Outcome, type Picked, type Slot, type Tool } from "@/lib/tools"
 import type { Asset, Kind } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
@@ -19,9 +22,14 @@ const CONTAINED: Kind[] = ["sketch", "look"]
 /** A result and the images it was made from, which may differ from what is picked now. */
 export type Result = Outcome & { from: Asset[] }
 
-function extension(src: string) {
-  const type = /^data:image\/([a-z]+)/.exec(src)?.[1] ?? /\.(svg|jpe?g|webp)(?:[?#]|$)/i.exec(src)?.[1]?.toLowerCase()
-  return type === "jpeg" ? "jpg" : type ?? "png"
+function ChoiceMenu({ choice, value, onChange }: { choice: Choice; value: string; onChange: (v: string) => void }) {
+  const id = useId()
+  return (
+    <div className="flex flex-col items-start gap-1">
+      <span id={id} className={CAPTION}>{choice.label}</span>
+      <Select aria-labelledby={id} value={value} onValueChange={onChange} options={choice.options} className="min-w-44" />
+    </div>
+  )
 }
 
 function ChoiceChips({ choice, value, onChange }: { choice: Choice; value: string; onChange: (v: string) => void }) {
@@ -72,6 +80,7 @@ interface Props {
   onNote: (note: string) => void
   onChoice: (id: string, value: string) => void
   result: Result | null
+  runError?: string
   running: boolean
   isSaved: (asset: Asset) => boolean
   connected: boolean
@@ -94,7 +103,7 @@ function reasonNotReady(tool: Tool, picked: Picked, brief: Brief, count: number,
 }
 
 export function ToolWorkspace(props: Props) {
-  const { tool, picked, target, onTarget, onClear, brief, onNote, onChoice, result, running, isSaved, connected, pinned, onPin, onBack, onRun, onSave, onUseOnModel } = props
+  const { tool, picked, target, onTarget, onClear, brief, onNote, onChoice, result, runError, running, isSaved, connected, pinned, onPin, onBack, onRun, onSave, onUseOnModel } = props
   const [shown, setShown] = useState(0)
   const heading = useRef<HTMLHeadingElement>(null)
   // Opening a card removes it, and the focus with it.
@@ -103,6 +112,10 @@ export function ToolWorkspace(props: Props) {
   const realTime = tool.id === "real-time"
   const trimmed = { ...brief, note: brief.note.trim() }
   const count = tool.count?.(trimmed) ?? 1
+  const estimate = estimateStepCost(tool, trimmed, connected)
+  const costLabel = connected
+    ? `Estimated total: ${estimate.label}`
+    : tool.demo ? "Free demo" : "Requires fal.ai key"
   const ready = inOrder(tool, picked)
   const blocked = firstBlocked(ready)
   const reason = reasonNotReady(tool, picked, trimmed, count, connected)
@@ -144,7 +157,7 @@ export function ToolWorkspace(props: Props) {
           {alert}
           {/* A blocked sketch never reaches the canvas, so it can't be sent anywhere. */}
           <RealTimeDesign sketch={ready.find((a) => a.kind === "sketch" && checkRights(a).allowed)} connected={connected} onSave={onSave} />
-          <p className="shrink-0 text-xs text-muted-foreground">{tool.price}</p>
+          <p className="shrink-0 text-xs text-muted-foreground">{costLabel}</p>
         </>
       ) : (
         <>
@@ -152,6 +165,11 @@ export function ToolWorkspace(props: Props) {
             {slots}
             {slots && <ArrowRight className="size-5 shrink-0 self-center text-muted-foreground" aria-hidden />}
             <section aria-label="Result" aria-busy={running} className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
+              {runError && (
+                <p role="alert" className="notice text-xs">
+                  {runError}{result?.asset && " Your previous result is still available."}
+                </p>
+              )}
               <div className="grid min-h-0 flex-1 place-items-center [container-type:size]">
                 <div
                   className={cn(
@@ -194,7 +212,7 @@ export function ToolWorkspace(props: Props) {
                       <BookmarkPlus /> {isSaved(asset) ? "Saved" : `Save to ${SAVE_TO[asset.kind]}`}
                     </Button>
                     {asset.kind === "dress" && onUseOnModel && <Button onClick={() => onUseOnModel(asset)}><Shirt /> Use on a model</Button>}
-                    <a data-slot="button" href={asset.src} download={`${asset.name}.${extension(asset.src)}`} className={cn(buttonVariants({ variant: "outline" }))}>
+                    <a data-slot="button" href={asset.src} download={`${asset.name}.${imageExtension(asset.src)}`} className={cn(buttonVariants({ variant: "outline" }))}>
                       <Download /> Download
                     </a>
                   </div>
@@ -205,7 +223,10 @@ export function ToolWorkspace(props: Props) {
           </div>
 
           <footer className="flex shrink-0 flex-col gap-3">
-            {tool.choices?.map((c) => <ChoiceChips key={c.id} choice={c} value={brief.choice[c.id]} onChange={(v) => onChoice(c.id, v)} />)}
+            {shownChoices(tool, brief.choice).map((c) => {
+              const Field = c.menu ? ChoiceMenu : ChoiceChips
+              return <Field key={c.id} choice={c} value={brief.choice[c.id]} onChange={(v) => onChoice(c.id, v)} />
+            })}
             {alert}
             <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); if (reason || blocked || running) return; setShown(0); onRun() }}>
               {tool.note && (
@@ -216,7 +237,7 @@ export function ToolWorkspace(props: Props) {
               )}
               <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
                 <p id={hint} className="min-w-40 flex-1 text-xs text-muted-foreground">
-                  {tool.price}
+                  {costLabel}
                   {reason && <span className="block text-foreground">{reason}</span>}
                 </p>
                 <Button type="submit" size="lg" aria-describedby={hint} disabled={!!reason || !!blocked || running}>

@@ -21,6 +21,7 @@ export function resolvePicks(tool: Inputs, picks: Picks, library: Asset[]): Pick
   const used = new Set(Object.values(out).map((a) => a.id))
   for (const slot of tool.inputs) {
     if (slot.optional || out[slot.key]) continue
+    if (Object.prototype.hasOwnProperty.call(picks, slot.key) && picks[slot.key] === undefined) continue
     const asset = slot.kinds.flatMap((k) => library.filter((a) => a.kind === k)).find((a) => !used.has(a.id) && checkRights(a).allowed)
     if (!asset) continue
     out[slot.key] = asset

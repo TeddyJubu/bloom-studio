@@ -6,7 +6,7 @@ vi.mock("../compose-image", async (actual) => ({
   asPng: vi.fn(async (s: string) => `png:${s}`), pad: vi.fn(async (s: string, r: number) => `pad:${s}:${r.toFixed(2)}`), cutBackdrop: vi.fn(async (s: string) => `cut:${s}`),
 }))
 import { frame, pad } from "../compose-image"
-import { defaultChoices, GUARD, PRODUCT, runTool } from "./contract"
+import { defaultChoices, GUARD, PRODUCT, runTool, shownChoices } from "./contract"
 import { DRAWN, image } from "./image"
 afterEach(() => { vi.unstubAllGlobals(); vi.clearAllMocks() })
 
@@ -95,4 +95,25 @@ it("without a key only the background remover has a demo", async () => {
 it("loosens only the likeness wording for drawings", () => {
   expect(DRAWN).not.toBe(GUARD)
   for (const keep of ["is an adult", "stays fully clothed", "body proportions", "Don't add text, logos or brand names"]) expect(DRAWN).toContain(keep)
+})
+const SKETCH = ["Design Sketch", "Minimal Outline", "Pencil Sketch"], COLOR = ["Illustration", "Color Marker", "Watercolor", "Color Block"]
+const illustrate = async (choice: Record<string, string>) => { const fetch = connect(); await run("illustration", { choice }); return sent(fetch).body.prompt as string }
+it.each([...SKETCH.map((s) => ["Sketch", s]), ...COLOR.map((s) => ["Color", s])])("illustrates in %s, %s, with the garment's colour only where the style has any", async (type, style) => {
+  // The hidden menu keeps its own pick, which must not leak in.
+  const prompt = await illustrate({ type, sketch: "Pencil Sketch", color: "Watercolor", [type.toLowerCase()]: style })
+  expect(prompt.includes("its colour")).toBe(type === "Color")
+  expect(prompt.includes("Use only black, white and grey.")).toBe(type === "Sketch")
+  expect(prompt.includes("Do not use any colour")).toBe(type === "Sketch")
+  expect(prompt.includes("Do not lighten, darken or change anyone's skin tone")).toBe(type === "Color")
+  expect(prompt.includes("exactly as light or dark as in the photo")).toBe(type === "Color")
+  for (const fault of ["Do not trace the photo", "Bare paper inside a garment is paper, never skin", "Do not draw a background", "eyes, nose or mouth", "add a print or texture"]) expect(prompt).toContain(fault)
+})
+it("shows one style menu at a time, and every style sends its own wording", async () => {
+  const t = tool("illustration"), shown = (type: string) => shownChoices(t, { type }).filter((c) => c.menu).map((c) => c.options)
+  expect(shown("Sketch")).toEqual([SKETCH])
+  expect(shown("Color")).toEqual([COLOR])
+  const prompts = new Set<string>()
+  for (const sketch of SKETCH) prompts.add(await illustrate({ type: "Sketch", sketch }))
+  for (const color of COLOR) prompts.add(await illustrate({ type: "Color", color }))
+  expect(prompts.size).toBe(7)
 })

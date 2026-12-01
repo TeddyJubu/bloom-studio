@@ -162,8 +162,16 @@ main > [role="toolbar"] > .bg-secondary:hover { background: var(--color-hairline
 #root label > kbd { border-radius: var(--radius-nav); background: var(--color-paper-white); }
 
 /* ---------- Fields, sliders, choices ---------- */
+:is(input:not([type="checkbox"]):not([type="radio"]), textarea, [data-slot="input"]) {
+  border-color: var(--color-graphite);
+}
 [data-slot="input"] { background: var(--card); }
-[data-slot="input"]:hover { border-color: var(--color-ash); }
+[data-slot="input"]:hover { border-color: var(--color-charcoal); }
+[data-slot="input"]:disabled {
+  opacity: 1;
+  background: var(--color-paper-white);
+  color: var(--color-stone);
+}
 #root .h-1\.5.bg-muted { height: 2px; }
 #root .h-1\.5 > .size-4 {
   border: 1px solid var(--studio-accent);
@@ -223,6 +231,8 @@ main figure { box-shadow: var(--studio-card); }
 :is(#root, [role="dialog"]) label [role="checkbox"][data-checked] { background: var(--studio-accent); }
 [role="dialog"] .bg-muted\/60.rounded-xl { background: var(--color-paper-white); box-shadow: inset var(--studio-ring); }
 
+.select-popup { box-shadow: var(--studio-card); transition-timing-function: var(--studio-ease); }
+.select-item:is([data-highlighted], [data-selected]) { background: var(--studio-fill); box-shadow: none; }
 [role="menu"] { box-shadow: var(--studio-card); transition-timing-function: var(--studio-ease); }
 [role="menuitem"] { gap: .75rem; }
 [role="menuitem"][data-highlighted] { background: var(--studio-fill); }

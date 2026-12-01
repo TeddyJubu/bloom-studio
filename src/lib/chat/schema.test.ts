@@ -1,0 +1,51 @@
+import { createParser } from "@openuidev/lang-core"
+import { describe, expect, it } from "vitest"
+import { chatCoreLibrary, getChatOpenUIPrompt } from "./schema"
+
+describe("chat OpenUI schema", () => {
+  it("generates an inline-mode prompt referencing ChatBlock and ToolPlan", () => {
+    const prompt = getChatOpenUIPrompt()
+    expect(prompt).toContain("ChatBlock(")
+    expect(prompt).toContain("ToolPlan(")
+    expect(prompt).toContain("PlanStep(")
+    expect(prompt).toContain("Inline Mode")
+  })
+
+  it("parses a chained multi-step ToolPlan without parser errors", () => {
+    const parser = createParser(chatCoreLibrary.toJSONSchema(), "ChatBlock")
+    const code = [
+      "root = ChatBlock([plan])",
+      'plan = ToolPlan("p1", "Design and try on", [s1, s2], "Creates dress then puts it on Ava.")',
+      's1 = PlanStep("s1", "text-to-image", {}, {count: "2"}, "Emerald silk slip dress")',
+      's2 = PlanStep("s2", "try-on", {dress: "$step:s1", model: "model-ava"})',
+    ].join("\n")
+
+    const parsed = parser.parse(code)
+    expect(parsed.meta.errors).toEqual([])
+    expect(parsed.root?.typeName).toBe("ChatBlock")
+    const children = parsed.root?.props?.children as Array<{ typeName: string; props: Record<string, unknown> }>
+    expect(children).toHaveLength(1)
+    expect(children[0].typeName).toBe("ToolPlan")
+    const steps = children[0].props.steps as Array<{ typeName: string; props: Record<string, unknown> }>
+    expect(steps).toHaveLength(2)
+    expect(steps[0].props.tool).toBe("text-to-image")
+    expect(steps[1].props.images).toEqual({ dress: "$step:s1", model: "model-ava" })
+  })
+
+  it("parses AssetStrip, AssetUpload, ToolCompare, and ActionSuggestions", () => {
+    const parser = createParser(chatCoreLibrary.toJSONSchema(), "ChatBlock")
+    const code = [
+      "root = ChatBlock([strip, upload, cmp, actions])",
+      'strip = AssetStrip("Dresses", ["dress-slip", "dress-wrap"])',
+      'upload = AssetUpload("model", "Upload a consented avatar")',
+      'cmp = ToolCompare("dress-slip", "look-ava-slip", "Before and after")',
+      "actions = ActionSuggestions([c1])",
+      'c1 = Suggestion("Try on Zara", "Try the Emerald slip on Zara")',
+    ].join("\n")
+
+    const parsed = parser.parse(code)
+    expect(parsed.meta.errors).toEqual([])
+    expect(parsed.root?.typeName).toBe("ChatBlock")
+    expect((parsed.root?.props?.children as unknown[]).length).toBe(4)
+  })
+})

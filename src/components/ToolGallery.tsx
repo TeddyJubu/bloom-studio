@@ -5,8 +5,8 @@ import { ToolIcon } from "@/components/ToolIcon"
 import { Tab, TabPanel, Tabs, TabsList } from "@/components/ui/tabs"
 import { GROUPS, TOOLBOX, type Group, type Tool } from "@/lib/tools"
 
-interface CardProps { tool: Tool; pinned: boolean; onOpen: () => void; onPin: () => void }
-function ToolCard({ tool, pinned, onOpen, onPin }: CardProps) {
+interface CardProps { tool: Tool; pinned: boolean; connected: boolean; onOpen: () => void; onPin: () => void }
+function ToolCard({ tool, pinned, connected, onOpen, onPin }: CardProps) {
   return (
     <li className="tool-card" data-tool={tool.id}>
       <ToolCover id={tool.id} />
@@ -19,7 +19,9 @@ function ToolCard({ tool, pinned, onOpen, onPin }: CardProps) {
           </h3>
         </div>
         <p id={`tool-${tool.id}`} className="line-clamp-3 text-xs text-muted-foreground" title={tool.description}>{tool.description}</p>
-        <p className="mt-auto pt-1 stamp text-muted-foreground">{tool.price}</p>
+        <p className="mt-auto pt-1 stamp text-muted-foreground">
+          {connected ? tool.price : tool.demo ? "Free demo available" : "Requires fal.ai key"}
+        </p>
       </div>
       <span className="tool-pin"><PinButton name={tool.name} pinned={pinned} onToggle={onPin} /></span>
     </li>
@@ -30,12 +32,13 @@ interface Props {
   group: Group
   onGroupChange: (group: Group) => void
   pins: string[]
+  connected: boolean
   onPin: (id: string) => void
   onOpen: (id: string) => void
   /** The tool the user came back from, so keyboard focus returns to its card. */
   returnTo: string | null
 }
-export function ToolGallery({ group, onGroupChange, pins, onPin, onOpen, returnTo }: Props) {
+export function ToolGallery({ group, onGroupChange, pins, connected, onPin, onOpen, returnTo }: Props) {
   const root = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!returnTo || document.activeElement !== document.body) return
@@ -55,7 +58,7 @@ export function ToolGallery({ group, onGroupChange, pins, onPin, onOpen, returnT
         return (
           <TabPanel key={g} value={g} className="min-h-0 flex-1 overflow-y-auto outline-none">
             {tools.length > 0
-              ? <ul className="tool-grid">{tools.map((t) => <ToolCard key={t.id} tool={t} pinned={pins.includes(t.id)} onOpen={() => onOpen(t.id)} onPin={() => onPin(t.id)} />)}</ul>
+              ? <ul className="tool-grid">{tools.map((t) => <ToolCard key={t.id} tool={t} pinned={pins.includes(t.id)} connected={connected} onOpen={() => onOpen(t.id)} onPin={() => onPin(t.id)} />)}</ul>
               : <p className="p-1 text-sm text-muted-foreground">No tools here yet.</p>}
           </TabPanel>
         )

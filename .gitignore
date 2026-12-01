@@ -1,5 +1,8 @@
 node_modules/
 dist/
+.eve/
+.output/
+.workflow-data/
 .env*
 !.env.example
 .DS_Store

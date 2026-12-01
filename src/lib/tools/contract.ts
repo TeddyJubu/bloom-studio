@@ -6,7 +6,8 @@ export type Group = "Garment Design" | "Looks & Try-On" | "E-commerce Visuals" |
 export const GROUPS: Group[] = ["Garment Design", "Looks & Try-On", "E-commerce Visuals", "Fabric & Pattern", "Image Editing"]
 /** One image a tool takes. `key` is unique within the tool. */
 export interface Slot { key: string; label: string; kinds: Kind[]; optional?: boolean }
-export interface Choice { id: string; label: string; options: string[]; initial?: string }
+/** `menu` shows it as a dropdown. `when` shows it only while another choice has that value. */
+export interface Choice { id: string; label: string; options: string[]; initial?: string; menu?: boolean; when?: { id: string; is: string } }
 export interface Brief { note: string; choice: Record<string, string> }
 /** Images by slot key. Optional slots may be missing. */
 export type Picked = Record<string, Asset>
@@ -47,13 +48,16 @@ export const WORN = `${SWAP} Where the garment is cut to leave arms, shoulders o
 export const defaultChoices = (tool: Pick<Tool, "choices">) =>
   Object.fromEntries((tool.choices ?? []).map((c) => [c.id, c.initial ?? c.options[0]]))
 
+export const shownChoices = (tool: Pick<Tool, "choices">, choice: Brief["choice"]) =>
+  (tool.choices ?? []).filter((c) => !c.when || choice[c.when.id] === c.when.is)
+
 export const made = (kind: Kind, name: string, src: string, from: Asset[]): Asset => ({
   id: crypto.randomUUID(), kind, name, src, rights: { basis: "generated", confirmed: true, credit: combineCredits(from) },
   aiGenerated: true, derivedFrom: from.map((a) => a.id) })
 
 const stop = (message: string, demo = false): Outcome => ({ asset: null, demo, message })
 /** Every registered tool runs through here, so the rights check can't be skipped. */
-export async function runTool(tool: Tool, picked: Picked, brief: Brief): Promise<Outcome> {
+export async function runTool(tool: Tool, picked: Picked, brief: Brief, expectedConnected?: boolean): Promise<Outcome> {
   const inputs = tool.inputs.map((s) => picked[s.key]).filter((a): a is Asset => !!a)
   const hit = firstBlocked(inputs)
   if (hit) return stop(`${hit.asset.name}: ${hit.check.reason}`)
@@ -63,6 +67,8 @@ export async function runTool(tool: Tool, picked: Picked, brief: Brief): Promise
   if (tool.note?.required && !b.note) return stop(`Fill in “${tool.note.label}” first.`)
   if (tool.count?.(b) === 0) return stop("Choose at least one change first.")
   const live = readApiKeys().fal !== ""
+  if (expectedConnected !== undefined && live !== expectedConnected)
+    return stop("The fal.ai connection changed. Review the new estimate before running again.", !live)
   const run = live ? tool.make : tool.demo
   if (!run) return stop(`Add your fal.ai API key in Settings to use ${tool.name}.`, true)
   try { return await run(picked, b) } catch (e) { return stop((e as Error).message, !live) }

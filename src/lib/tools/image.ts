@@ -28,12 +28,17 @@ const BACKDROP: Record<string, string> = {
 }
 const OWN = "Describe it below"
 const SHAPE: Record<string, number> = { "1:1": 1, "4:5": 4 / 5, "3:4": 3 / 4, "9:16": 9 / 16, "3:2": 3 / 2, "16:9": 16 / 9 }
-const MEDIUM: Record<string, string> = {
-  Pencil: "a loose graphite pencil fashion sketch on white paper",
-  Watercolour: "a watercolour fashion illustration with soft washes on white paper",
-  Marker: "a fashion marker rendering with confident strokes on white paper",
-  "Ink line": "a black ink line drawing with no shading on white paper",
+/** Labels are the ones people pick from. `mono` styles drop the garment's colour; the rest keep it. */
+const STYLE: Record<string, { mono?: boolean; look: string }> = {
+  "Design Sketch": { mono: true, look: "a fashion designer's quick working sketch in black fineliner: fast contours gone over twice in places, every seam, hem and opening marked, parts of the garment filled with rough black or grey marker strokes, and skin and hair left as line only" },
+  "Minimal Outline": { mono: true, look: "a quick, minimal black pen drawing: a few confident, slightly uneven lines with gaps in them for the outer edges and main seams, any print in simple outline, with no shading or fill" },
+  "Pencil Sketch": { mono: true, look: "a raw graphite pencil sketch: searching lines, light and heavy pressure, and scribbled hatching in the folds, with a few searching outlines around the body left showing" },
+  Illustration: { look: "a hand-inked fashion drawing: dip-pen contours that swell and thin, one uneven wash of flat colour that misses the lines in places, and rough hatching in the folds" },
+  "Color Marker": { look: "a quick, loose wax-crayon and marker drawing: each garment scribbled in with broad, uneven strokes of one flat colour that stop short of its edges, so a lot of bare paper shows inside it, with simple features and no highlights or fabric sheen" },
+  Watercolor: { look: "a loose watercolour fashion illustration: a few wet, transparent washes that bleed past the lines and leave parts of the garment bare paper, with broken, bold black brush-pen strokes for some edges and folds" },
+  "Color Block": { look: "a gouache colour-block drawing: a few large, simple shapes, each one flat opaque colour with wobbly hand-painted edges and dry-brush gaps, no folds, gradients or shading, and quick brush marks for the features" },
 }
+const styles = (mono: boolean) => Object.keys(STYLE).filter((s) => !!STYLE[s].mono === mono)
 
 export const image: Tool[] = [
   {
@@ -98,8 +103,15 @@ export const image: Tool[] = [
     id: "illustration", name: "Fashion Illustration", groups: ["Garment Design", "Image Editing"],
     description: "Redraws a photo or garment as a fashion illustration. A drawing for mood and presentation, not a technical flat.",
     inputs: [PICTURE], makes: "look", runLabel: "Illustrate", price: NANO_PRICE,
-    choices: [{ id: "medium", label: "Style", options: Object.keys(MEDIUM) }],
-    make: async ({ image: a }, { choice }) => result(a, "illustration", await nano(
-      `Redraw this whole image by hand as ${MEDIUM[choice.medium] ?? MEDIUM.Pencil}. Draw everything in that medium, including the face, hair, skin and clothing: simplified, with visible marks of the medium and no photographic texture. It must not look like a photo, or a photo on a painted background. Keep the garment's cut, print and details${choice.medium === "Ink line" || choice.medium === "Pencil" ? "" : ", its colour"} and the same pose and framing. ${dont("leave any photographic part", "put a photo on a painted background", "change the garment's design", "add a signature, notes or a second figure")} ${DRAWN}`, [await toJpeg(a.src)]), "look"),
+    choices: [
+      { id: "type", label: "Type", options: ["Sketch", "Color"] },
+      { id: "sketch", label: "Style", options: styles(true), menu: true, when: { id: "type", is: "Sketch" } },
+      { id: "color", label: "Style", options: styles(false), menu: true, when: { id: "type", is: "Color" } },
+    ],
+    make: async ({ image: a }, { choice }) => {
+      const style = STYLE[choice.type === "Color" ? choice.color : choice.sketch] ?? STYLE["Design Sketch"]
+      return result(a, "illustration", await nano(
+        `Redraw this whole image by hand as ${style.look}. It is a raw sketch made quickly by a person's hand: lines wobble, overshoot, break and restart, pressure varies, fills miss the edges, and hair, shoes and hems trail off unfinished. Bare paper inside a garment is paper, never skin. ${style.mono ? "" : "Fill all skin with a full layer of the person's own skin tone, exactly as light or dark as in the photo, with no bare paper showing through it. "}Draw anyone's eyes, nose and mouth with a few simple marks. Draw it on plain white paper, and leave the paper bare around the subject. Draw everything in that medium, including the face, hair, skin and clothing: simplified, with visible marks of the medium and no photographic texture. It must not look like a photo, or a photo on a painted background. Keep the garment's cut, print and details${style.mono ? "" : ", its colour, everyone's skin tone and hair colour,"} and the same pose and framing.${style.mono ? " Use only black, white and grey." : ""} ${dont("trace the photo or tidy the lines into clean, digital edges", "leave any photographic part, smooth shading or glossy highlight", "draw a background, floor line, cast shadow or frame", "leave out a person's eyes, nose or mouth", style.mono ? "use any colour, even the garment's own" : "lighten, darken or change anyone's skin tone", "change the garment's design, or add a print or texture it doesn't have", "add a signature, notes or a second figure")} ${DRAWN}`, [await toJpeg(a.src)]), "look")
+    },
   },
 ]
