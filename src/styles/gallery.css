@@ -149,7 +149,8 @@
 .slot-card > button { cursor: pointer; }
 .slot-card > button[aria-pressed="true"] :is(img, .slot-empty) { box-shadow: 0 0 0 2px var(--card), 0 0 0 3.5px var(--studio-accent); }
 .slot-empty { border-color: color-mix(in oklab, var(--foreground) 22%, transparent); }
-.slot-clear { position: absolute; top: 1.5rem; right: .375rem; }
+/* Over the picture, clear of a label that wraps. */
+.slot-clear { position: absolute; bottom: 3rem; right: .375rem; }
 .result-strip { display: flex; gap: .5rem; padding: 4px; overflow-x: auto; }
 section[aria-label="Result"] > .result-strip { justify-content: safe center; }
 .result-strip > button { flex-shrink: 0; width: 3rem; border-radius: .5rem; cursor: pointer; }
