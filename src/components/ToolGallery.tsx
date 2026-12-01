@@ -1,15 +1,20 @@
-import { useEffect, useRef } from "react"
+import { useEffect, useRef, type CSSProperties } from "react"
 import { EmptyState } from "@/components/arc/empty-state/empty-state"
 import { PinButton } from "@/components/PinButton"
+import SpotlightCard from "@/components/reactbits/SpotlightCard"
 import { ToolCover } from "@/components/ToolCover"
 import { ToolIcon } from "@/components/ToolIcon"
 import { Tab, TabPanel, Tabs, TabsList } from "@/components/ui/tabs"
 import { GROUPS, TOOLBOX, type Group, type Tool } from "@/lib/tools"
 
+/** The card's ring stays the studio's; the light only follows the pointer along it. */
+const RING = { "--spotlight-card-shadow": "var(--studio-card)", "--spotlight-card-border": "transparent" } as CSSProperties
+
 interface CardProps { tool: Tool; pinned: boolean; connected: boolean; onOpen: () => void; onPin: () => void }
 function ToolCard({ tool, pinned, connected, onOpen, onPin }: CardProps) {
   return (
-    <li className="tool-card" data-tool={tool.id}>
+    <li className="flex" data-tool={tool.id}>
+      <SpotlightCard theme="light" className="tool-card" style={RING} spotlightSize={200} proximity={60}>
       <ToolCover id={tool.id} />
       <div className="flex flex-1 flex-col gap-2 p-4">
         <div className="flex items-center gap-2">
@@ -25,6 +30,7 @@ function ToolCard({ tool, pinned, connected, onOpen, onPin }: CardProps) {
         </p>
       </div>
       <span className="tool-pin"><PinButton name={tool.name} pinned={pinned} onToggle={onPin} /></span>
+      </SpotlightCard>
     </li>
   )
 }

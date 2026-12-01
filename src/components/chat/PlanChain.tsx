@@ -12,7 +12,7 @@ import {
 } from "@/lib/chat/runner"
 import type { Asset } from "@/lib/types"
 import { TextShimmer } from "@/components/arc/text-shimmer/text-shimmer"
-import { Notice, Status } from "@/components/ui/status"
+import { Notice, Status, StepBadge } from "@/components/ui/status"
 import { cn } from "@/lib/utils"
 
 const HEX_COLOUR_RE = /^#[0-9a-f]{6}$/i
@@ -57,25 +57,25 @@ function ElapsedTimer({ startedAt }: { startedAt?: number }) {
 function ChainTileBadge({ status, demo, planStopped }: { status: StepStatus; demo: boolean; planStopped: boolean }) {
   if (status === "running") {
     return (
-      <Status tone="busy">Working</Status>
+      <StepBadge status="running">Working</StepBadge>
     )
   }
   if (status === "waiting") {
     return <Status tone="warn">Waiting</Status>
   }
   if (status === "completed") {
-    return <Status tone="ok">{demo ? "Done · demo" : "Done"}</Status>
+    return <StepBadge status="done">{demo ? "Done · demo" : "Done"}</StepBadge>
   }
   if (status === "failed") {
-    return <Status tone="blocked">Failed</Status>
+    return <StepBadge status="failed">Failed</StepBadge>
   }
   if (status === "interrupted") {
     return <Status tone="warn">Interrupted</Status>
   }
   if (status === "cancelled") {
-    return <Status tone="warn">{planStopped ? "Stopped" : "Skipped"}</Status>
+    return <StepBadge status="cancelled">{planStopped ? "Stopped" : "Skipped"}</StepBadge>
   }
-  return <span className="tone stamp">Next</span>
+  return <StepBadge status="pending">Next</StepBadge>
 }
 
 export interface PlanChainProps {

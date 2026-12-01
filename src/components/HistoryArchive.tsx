@@ -2,6 +2,7 @@ import { Download, Images, SearchX } from "lucide-react"
 import { DropdownMenu } from "@/components/arc/dropdown-menu/dropdown-menu"
 import { EmptyState } from "@/components/arc/empty-state/empty-state"
 import { Button, buttonVariants } from "@/components/ui/button"
+import { Count } from "@/components/ui/count"
 import { slotFor } from "@/components/slots"
 import type { ArchiveEntry } from "@/lib/archive"
 import { imageExtension } from "@/lib/download"
@@ -31,7 +32,7 @@ export function HistoryArchive({ entry, onUse, onOpenTools, query, savedCount }:
           <p className="mt-1 text-sm text-muted-foreground">Saved results from Tools and Agent.</p>
         </div>
         <span className="stamp text-muted-foreground">
-          {savedCount} saved {savedCount === 1 ? "result" : "results"}
+          <Count value={savedCount} /> saved {savedCount === 1 ? "result" : "results"}
         </span>
       </header>
 

@@ -65,6 +65,17 @@
   border-color: var(--studio-accent);
 }
 
+/* The fan of results is decoration: it goes when the text needs the room. */
+.agent-showcase img {
+  object-position: 50% 0;
+}
+
+@media (width < 1100px) {
+  .agent-showcase {
+    display: none;
+  }
+}
+
 .agent-skip-link {
   position: absolute;
   top: .5rem;

@@ -1,6 +1,7 @@
 import type { ReactNode, RefObject } from "react"
 import { Atom } from "lucide-react"
 import { SearchField } from "@/components/arc/search-field/search-field"
+import { Count } from "@/components/ui/count"
 import { Card } from "@/components/ui/card"
 import { Listbox, ListboxItem } from "@/components/ui/listbox"
 import { Separator } from "@/components/ui/separator"
@@ -48,7 +49,7 @@ export function Sidebar({
         <div className="min-w-0">
           <h1 className="text-sm font-medium">Lavender Morning</h1>
           <p className="mt-0.5 stamp text-muted-foreground">
-            Image project · {savedCount} saved {savedCount === 1 ? "image" : "images"}
+            Image project · <Count value={savedCount} /> saved {savedCount === 1 ? "image" : "images"}
           </p>
         </div>
       </div>

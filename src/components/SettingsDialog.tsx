@@ -1,5 +1,6 @@
 import { useRef, useState } from "react"
 import { Settings } from "lucide-react"
+import HoldButton from "@/components/reactbits/HoldButton"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Dialog, DialogClose, DialogContent, DialogTrigger, focusCancel } from "@/components/ui/dialog"
 import { PasswordField } from "@/components/ui/input"
@@ -104,9 +105,17 @@ export function SettingsDialog({ onSave, onDeleteImages, canDelete, deleteDisabl
             <DialogClose data-cancel className={cn(buttonVariants({ variant: "ghost" }))} disabled={deleting}>
               Cancel
             </DialogClose>
-            <Button type="button" variant="destructive" disabled={deleting || !canDelete} onClick={() => void remove()}>
-              {deleting ? "Deleting…" : "Delete saved images"}
-            </Button>
+            {/* Assistive tech that can only click sends clicks without a pointer; the dialog has already asked. */}
+            <span className="inline-flex" onClick={(e) => { if (e.detail === 0) void remove() }}>
+              <HoldButton
+                className="h-10! px-4! text-sm!"
+                backgroundColor="var(--color-hairline)" textColor="var(--color-obsidian)" fillColor="var(--color-obsidian)"
+                holdTime={1200} glow={false} doneLabel="Deleting…" disabled={deleting || !canDelete}
+                onHold={() => void remove()}
+              >
+                Hold to delete
+              </HoldButton>
+            </span>
           </div>
         </DialogContent>
       </Dialog>
