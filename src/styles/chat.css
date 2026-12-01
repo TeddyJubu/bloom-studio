@@ -360,6 +360,12 @@
 
 /* The small tile in the narrow layout has room for the timer only. */
 @container (width < 480px) {
+  .plan-chain-media > div {
+    padding: 2px;
+    overflow-wrap: anywhere;
+    font-size: 0.625rem;
+    line-height: 1.2;
+  }
   .plan-chain-making-label {
     display: none;
   }

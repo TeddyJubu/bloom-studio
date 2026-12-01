@@ -40,7 +40,8 @@ import {
 } from "@/lib/chat/context"
 import { executePlan, pickOption, restorePlanRun, stopWaiting, type PlanRunState, type StepDraft, type StyleOption } from "@/lib/chat/runner"
 import { parseChatSegments, splitUserMessage } from "@/lib/chat/segments"
-import { clearSavedEveSession, putPlanRun, readAgentUrl, readSavedSession, saveEveSession } from "@/lib/chat/store"
+import { claimWaitingRun, clearSavedEveSession, putPlanRun, readAgentUrl, readSavedSession, saveEveSession } from "@/lib/chat/store"
+import { readApiKeys } from "@/lib/api-keys"
 import { imageExtension } from "@/lib/download"
 import { checkRights } from "@/lib/rights"
 import { TOOLBOX } from "@/lib/tools"
@@ -119,6 +120,8 @@ function formatEveError(error: Error | undefined): { message: string; detail?: s
   }
   return { message: error.message }
 }
+
+const TAKEN = "This plan was continued or stopped in another tab. Reload to see it."
 
 const isAgentResuming = (status: string) => status === "resuming"
 const isAgentBusy = (status: string) => status === "busy" || isAgentResuming(status)
@@ -250,6 +253,8 @@ export function AgentChat({
   const [stopping, setStopping] = useState<ReadonlySet<string>>(new Set())
   const resettingRef = useRef(false)
   const sessionRef = useRef(saved.session?.sessionId)
+  /** Paused runs whose latest state isn't in the browser's storage. */
+  const unsavedRef = useRef(new Set<string>())
   const planRunsRef = useRef(planRuns)
   planRunsRef.current = planRuns
   /** Updates the ref at once too, so a pick or stop before the next render can't act on an old state. */
@@ -489,6 +494,12 @@ export function AgentChat({
       let final: PlanRunState | undefined
 
       try {
+        if (resume) {
+          if (unsavedRef.current.has(key)) {
+            await putPlanRun(resume)
+            unsavedRef.current.delete(key)
+          } else if (!(await claimWaitingRun(resume))) throw Error(TAKEN)
+        }
         final = await executePlan({
           key,
           planId,
@@ -496,7 +507,8 @@ export function AgentChat({
           sessionId: runSessionId,
           drafts,
           assets: allAssets,
-          connected,
+          // Keys can change in another tab while a run is paused.
+          connected: resume ? readApiKeys().fal !== "" : connected,
           resume,
           shouldStop: () => control.stop,
           onUpdate: async (nextState) => {
@@ -515,18 +527,30 @@ export function AgentChat({
             }
           },
         })
-      } catch {
-        if (resume && !initialPersisted) {
+        // Stop was clicked while the pause was being saved.
+        if (final.status === "waiting" && control.stop) {
+          const stopped = stopWaiting(final)
+          await putPlanRun(stopped)
+          final = stopped
+          showRun(stopped)
+        }
+      } catch (e) {
+        if (latestObserved?.status === "waiting") {
+          unsavedRef.current.add(key)
+          final = { ...latestObserved, error: "The browser couldn't save this pause. Keep this tab open and pick, or save the image first." }
+        } else if (resume && !initialPersisted) {
+          const taken = (e as Error).message === TAKEN
+          if (!taken) unsavedRef.current.add(key)
           const waitingIdx = resume.steps.findIndex((s) => s.status !== "completed")
           final = {
             ...resume,
             status: "waiting",
             finishedAt: undefined,
-            error: "Couldn't save your choice. Try picking again.",
+            error: taken ? TAKEN : "Couldn't save your choice. Try picking again.",
             steps: resume.steps.map((s, idx) => (idx === waitingIdx ? { ...s, status: "waiting" } : s)),
             drafts: (resume.drafts ?? drafts).map((d, idx) => {
               if (idx !== waitingIdx) return d
-              const next: StepDraft = { ...d, note: "" }
+              const next: StepDraft = { ...d }
               delete next.picked
               return next
             }),
@@ -647,11 +671,14 @@ export function AgentChat({
       const stopped = stopWaiting(existing)
       let saved = false
       try {
-        await putPlanRun(stopped)
+        if (unsavedRef.current.has(key)) {
+          await putPlanRun(stopped)
+          unsavedRef.current.delete(key)
+        } else if (!(await claimWaitingRun(stopped))) throw Error(TAKEN)
         saved = true
         showRun(stopped)
-      } catch {
-        showRun({ ...existing, error: "The browser couldn't save the stopped run. Try again." })
+      } catch (e) {
+        showRun({ ...existing, error: (e as Error).message === TAKEN ? TAKEN : "The browser couldn't save the stopped run. Try again." })
       } finally {
         activePlans.current.delete(key)
         activityRef.current.plans = Math.max(0, activityRef.current.plans - 1)
@@ -720,6 +747,7 @@ export function AgentChat({
     ],
   )
 
+  const hasPausedPlan = Object.values(planRuns).some((run) => run.status === "waiting" && run.sessionId === sessionId)
   const turnOpen = activeTurn(agent.view) !== undefined
   const formattedError = formatEveError(agent.error)
   const busy = isAgentBusy(agent.status)
@@ -755,8 +783,8 @@ export function AgentChat({
                 type="button"
                 variant="outline"
                 size="sm"
-                disabled={sending || busy || turnOpen || activityRef.current.sending || activityRef.current.plans > 0 || resettingRef.current}
-                title={activityRef.current.plans > 0 ? "Stop or wait for active plan runs before starting a new chat." : undefined}
+                disabled={sending || busy || turnOpen || activityRef.current.sending || activityRef.current.plans > 0 || hasPausedPlan || resettingRef.current}
+                title={activityRef.current.plans > 0 ? "Stop or wait for active plan runs before starting a new chat." : hasPausedPlan ? "Pick an option or stop the paused plan first." : undefined}
                 onClick={() => void resetSession()}
               >
                 <RotateCcw />

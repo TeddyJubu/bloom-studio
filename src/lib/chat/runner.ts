@@ -59,6 +59,9 @@ export interface PlanRunState {
 }
 
 export const needsPick = (d: StepDraft): boolean => d.options !== undefined && !d.picked
+/** What the step sends: the note approved with the plan, then the pick. */
+export const fullNote = (d: StepDraft): string =>
+  [d.note.trim(), d.picked?.note].filter(Boolean).join(". ")
 
 const HEX_COLOUR_RE = /^#[0-9a-f]{6}$/i
 const MAX_OPTIONS = 5
@@ -97,7 +100,7 @@ export function pickOption(run: PlanRunState, option: StyleOption): PlanRunState
     status: "running",
     steps: run.steps.map((s, i) => (i === idx ? { ...s, status: "pending" } : s)),
     drafts: run.drafts.map((d, i) =>
-      i === idx ? { ...d, picked: { ...option }, note: option.note } : d,
+      i === idx ? { ...d, picked: { ...option } } : d,
     ),
   }
 }
@@ -192,13 +195,17 @@ export function normalizeStepDraft(raw: RawPlanStep): StepDraft {
     Object.assign(choices, raw.choices)
   }
 
+  // A broken list still pauses, but an empty one padding a tool that takes no note means nothing.
+  const options = cleanOptions(raw.options)
+  const asked = raw.options !== undefined && (options.length > 0 || !tool || !!tool.note)
+
   return {
     stepId: raw.stepId,
     tool: raw.tool,
     images: { ...(raw.images ?? {}) },
     choices,
     note: raw.note ?? "",
-    ...(raw.options !== undefined && raw.options !== null ? { options: cleanOptions(raw.options) } : {}),
+    ...(asked ? { options } : {}),
   }
 }
 
@@ -212,7 +219,7 @@ export function normalizeBrief(tool: Tool, draft: StepDraft): Brief {
   for (const c of shownChoices(tool, base)) {
     if (!base[c.id]) base[c.id] = c.initial ?? c.options[0]
   }
-  return { note: draft.note.trim(), choice: base }
+  return { note: fullNote(draft), choice: base }
 }
 
 function predictOutputKind(
@@ -384,7 +391,7 @@ function preflightResume(
   stepOutputs: ReadonlyMap<string, Asset>,
 ): string | null {
   if (resume.connected !== connected) {
-    return "The fal.ai connection changed while paused. Review and pick again or stop the plan."
+    return "The fal.ai connection changed while paused. Restore it, then pick again, or stop the plan."
   }
   if (resume.steps.length !== runDrafts.length) {
     return "Plan steps no longer match the paused run."
@@ -467,7 +474,7 @@ export async function executePlan({
     if (preflightError) {
       const undoneDrafts = runDrafts.map((d, idx) => {
         if (idx !== startIndex) return d
-        const next: StepDraft = { ...d, note: "" }
+        const next: StepDraft = { ...d }
         delete next.picked
         return next
       })

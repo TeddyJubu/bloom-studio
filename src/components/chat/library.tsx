@@ -11,7 +11,7 @@ import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { RadioCard, RadioGroup } from "@/components/ui/radio"
 import { Select } from "@/components/ui/select"
-import { needsPick, normalizeStepDraft, parseStepRef, planKey, validatePlan, type RawPlanStep, type StepDraft, type StepRunState } from "@/lib/chat/runner"
+import { fullNote, needsPick, normalizeStepDraft, parseStepRef, planKey, validatePlan, type RawPlanStep, type StepDraft, type StepRunState } from "@/lib/chat/runner"
 import { imageExtension } from "@/lib/download"
 import {
   AssetStripProps,
@@ -363,6 +363,7 @@ function PlanStepCard({
   onMove,
   onRemove,
   stepOutputs,
+  announce,
   onUpdate,
 }: {
   index: number
@@ -381,6 +382,8 @@ function PlanStepCard({
   onMove: (to: number) => void
   onRemove: () => void
   stepOutputs: ReadonlyMap<string, string>
+  /** Off when the linked strip already announces changes. */
+  announce: boolean
   onUpdate: (next: StepDraft) => void
 }) {
   const { assets, assetsById, onAddAsset, onLoadPexels, onOpenTool } = useChatRuntime()
@@ -437,12 +440,12 @@ function PlanStepCard({
           {tool.name}
         </span>
         <span className="stamp text-muted-foreground">{costLabel}</span>
-        <span aria-live="polite" aria-atomic="true">{stepState}</span>
+        <span aria-live={announce ? "polite" : undefined} aria-atomic="true">{stepState}</span>
         <ChevronDown className="step-chevron size-4 shrink-0 text-muted-foreground" aria-hidden />
       </summary>
       <div className="flex flex-col gap-2.5 px-3 pb-3">
         <div className="flex flex-wrap items-center gap-1.5">
-          <Button type="button" variant="outline" size="sm" onClick={() => onOpenTool(tool.id, draft, resolvedInputs)}>
+          <Button type="button" variant="outline" size="sm" onClick={() => onOpenTool(tool.id, { ...draft, note: fullNote(draft) }, resolvedInputs)}>
             <ExternalLink aria-hidden />
             Open in Tools
           </Button>
@@ -565,8 +568,8 @@ function PlanStepCard({
           </FieldLabel>
           <Input
             value={draft.note}
-            disabled={locked || needsPick(draft)}
-            placeholder={needsPick(draft) ? "Picked when this step is reached" : tool.note.placeholder}
+            disabled={locked}
+            placeholder={needsPick(draft) ? "Your pick is added here when the step runs" : tool.note.placeholder}
             onChange={(e) => onUpdate({ ...draft, note: e.currentTarget.value })}
           />
         </Field>
@@ -635,6 +638,7 @@ function ToolPlanCard({
   const terminal = visibleRun?.status === "completed" || visibleRun?.status === "failed" ||
     visibleRun?.status === "stopped" || visibleRun?.status === "interrupted"
   const locked = isStreaming || runState?.status === "running" || runState?.status === "waiting" || (!!terminal && !editing)
+  const showChain = drafts.length >= 2 || drafts.some((d) => d.options !== undefined)
   const displayCost = visibleRun?.costLabel ?? validation.cost.label
 
   const stepIndexById = useMemo(() => {
@@ -722,7 +726,7 @@ function ToolPlanCard({
         </div>
       </header>
 
-      {(drafts.length >= 2 || drafts.some((d) => d.options !== undefined)) && (
+      {showChain && (
         <PlanChain
           drafts={drafts}
           validation={validation}
@@ -775,6 +779,7 @@ function ToolPlanCard({
               onMove={(to) => moveStep(i, to)}
               onRemove={() => removeStep(i)}
               stepOutputs={stepOutputs}
+              announce={!showChain}
               onUpdate={(next) => updateStep(i, next)}
             />
           )
@@ -786,7 +791,7 @@ function ToolPlanCard({
           <p className="font-medium text-foreground">
             {visibleRun ? "Approved estimate" : "Estimated total"}: {displayCost}
           </p>
-          <p aria-live="polite" aria-atomic="true" className="mt-1">
+          <p aria-live={showChain ? undefined : "polite"} aria-atomic="true" className="mt-1">
           {isStreaming ? (
             <span>Waiting for the plan to finish before approval.</span>
           ) : visibleRun?.status === "completed" ? (
@@ -804,9 +809,7 @@ function ToolPlanCard({
           ) : visibleRun?.status === "running" ? (
             <span>Running sequentially. A provider request already started may still charge; stopping prevents downstream steps.</span>
           ) : visibleRun?.status === "waiting" ? (
-            <span className={visibleRun.error ? "text-foreground" : undefined}>
-              {visibleRun.error ?? "Paused for your choice. Pick an option above to continue."}
-            </span>
+            <span>Paused for your choice. Pick an option above to continue.</span>
           ) : visibleRun?.status === "stopped" ? (
             <span>Stopped after the current step. Estimates aren't charges; check fal.ai for the actual amount.</span>
           ) : visibleRun?.status === "interrupted" ? (
@@ -847,7 +850,7 @@ function ToolPlanCard({
               onClick={() => {
                 const resetDrafts = (runState?.drafts ?? baseDrafts).map((d) => {
                   if (d.options === undefined && !d.picked) return d
-                  const next: StepDraft = { ...d, note: "" }
+                  const next: StepDraft = { ...d }
                   delete next.picked
                   return next
                 })

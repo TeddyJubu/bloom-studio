@@ -327,7 +327,10 @@ export function PlanChain({
                   style={{ backgroundColor: safeHexColour(opt.colour) }}
                   aria-hidden="true"
                 />
-                <span>{opt.label}</span>
+                <span>
+                  {opt.label}
+                  {optionAriaLabel(opt) && <span className="block font-normal text-muted-foreground">{opt.note}</span>}
+                </span>
               </button>
             ))}
             <button

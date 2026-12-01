@@ -1,6 +1,7 @@
 import { createParser } from "@openuidev/lang-core"
 import { describe, expect, it } from "vitest"
 import instructions from "../../../agent/instructions.ts?raw"
+import { fullNote, needsPick, normalizeStepDraft } from "./runner"
 import { chatCoreLibrary, getChatOpenUIPrompt } from "./schema"
 
 describe("chat OpenUI schema", () => {
@@ -76,5 +77,20 @@ describe("chat OpenUI schema", () => {
     const [plan] = parsed.root?.props?.children as Array<{ props: { steps: Array<{ props: Record<string, unknown> }> } }>
     expect(plan.props.steps.map((step) => step.props.tool)).toEqual(["sketch-clean", "sketch-to-dress", "try-on"])
     expect(plan.props.steps[1].props.options).toHaveLength(3)
+  })
+})
+
+describe("step options and notes", () => {
+  const sage = { label: "Sage", colour: "#9caf88", note: "sage silk" }
+  it("sends the approved note as well as the pick", () => {
+    const draft = normalizeStepDraft({ stepId: "s", tool: "text-to-image", note: "Dress with a lace hem", options: [sage] })
+    expect(fullNote(draft)).toBe("Dress with a lace hem")
+    expect(fullNote({ ...draft, picked: sage })).toBe("Dress with a lace hem. sage silk")
+    expect(fullNote({ ...draft, note: "", picked: sage })).toBe("sage silk")
+  })
+  it("ignores an empty list on a tool without a note, and pauses on a broken one that has", () => {
+    expect(needsPick(normalizeStepDraft({ stepId: "s", tool: "try-on", options: [] }))).toBe(false)
+    expect(needsPick(normalizeStepDraft({ stepId: "s", tool: "sketch-to-dress", options: null }))).toBe(true)
+    expect(needsPick(normalizeStepDraft({ stepId: "s", tool: "sketch-to-dress" }))).toBe(false)
   })
 })
