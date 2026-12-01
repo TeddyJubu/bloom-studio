@@ -39,7 +39,7 @@ const COVERS: Record<string, { art: ReactNode; wide?: boolean }> = {
   illustration: { art: pair(cell(c("ava")), cell(c("illustration"))) },
   "try-on": { art: pair(cell(<>{c("wrap")}<span className="cover-face"><img src="fashion/model-zara.png" alt="" loading="lazy" draggable={false} /></span></>), cell(photo("fashion/tryon-zara-wrap.png"))) },
   campaign: { art: pair(cell(c("wrap")), cell(c("campaign"))) },
-  catalog: { art: pair(cell(c("wrap")), cells([photo("fashion/tryon-zara-wrap.png"), <span className="cover-zoom">{photo("fashion/tryon-zara-wrap.png")}</span>], "stack")) },
+  catalog: { art: pair(cell(c("wrap")), cell(c("catalog"))) },
   "dress-to-sketch": { art: pair(cell(c("slip")), cell(flat("slip"))) },
   "sketch-to-dress": { art: pair(cell(flat("wrap")), cell(c("wrap"))) },
 }
