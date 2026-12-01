@@ -14,6 +14,7 @@ it.each([
   ["try-on, second input", () => provider.tryOn(get("dress-slip"), bad("model"))],
   ["to sketch", () => provider.dressToSketch(bad("dress"))],
   ["to dress", () => provider.sketchToDress(bad("sketch"), "")],
+  ["to dress with a note", () => provider.sketchToDress(bad("sketch"), "red")],
   ["campaign", () => provider.campaign(bad("dress"), DEFAULT_SHOT, "")],
   ["catalog", () => provider.catalogShot(get("dress-slip"), bad("model"), DEFAULT_SHOT)],
 ])("%s refuses a blocked input before any delay or drawing", async (_n, call) => {
@@ -57,6 +58,7 @@ it.each([
   ["try-on, second input", () => provider.tryOn(get("dress-slip"), bad("model"))],
   ["to sketch", () => provider.dressToSketch(bad("dress"))],
   ["to dress", () => provider.sketchToDress(bad("sketch"), "")],
+  ["to dress with a note", () => provider.sketchToDress(bad("sketch"), "red")],
   ["campaign", () => provider.campaign(bad("dress"), DEFAULT_SHOT, "")],
   ["catalog", () => provider.catalogShot(get("dress-slip"), bad("model"), DEFAULT_SHOT)],
 ])("connected: %s sends nothing when an input is blocked", async (_n, call) => {
@@ -70,9 +72,35 @@ it("connected: runs any pair on fal and drops the demo key", async () => {
   expect(r).toMatchObject({ demo: false, asset: { kind: "look", src: "data:image/png;base64,x", derivedFrom: ["dress-slip", "model-mei"] } })
   expect(r.asset?.demoKey).toBeUndefined()
   const [url, init] = fetch.mock.calls[0]
-  expect(url).toBe("https://fal.run/microsoft/mai-image-2.7/edit")
+  expect(url).toBe("https://fal.run/bria/fibo-edit-1.5/virtual-try-on")
   expect(init.headers.Authorization).toBe("Key id:secret")
-  expect(JSON.parse(init.body).image_urls).toEqual(["jpeg:fashion/dress-slip.png", "jpeg:fashion/model-mei.png"])
+  expect(JSON.parse(init.body)).toEqual({ person_image_url: "jpeg:fashion/model-mei.png", garment_image_urls: ["jpeg:fashion/dress-slip.png"], sync_mode: true })
+  expect(fetch).toHaveBeenCalledTimes(1)
+})
+it("connected: colours a sketch without a note on Bria", async () => {
+  const fetch = connect(200, { image: { url: "data:image/png;base64,x" } })
+  const r = await provider.sketchToDress(get("sketch-wrap"), "  ")
+  expect(r).toMatchObject({ demo: false, asset: { kind: "dress", src: "data:image/png;base64,x", derivedFrom: ["sketch-wrap"], rights: { credit: "Studio sketchbook" } } })
+  expect(fetch).toHaveBeenCalledTimes(1)
+  expect(fetch.mock.calls[0][0]).toBe("https://fal.run/bria/fibo-edit/sketch_to_colored_image")
+  expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({ image_url: `jpeg:${get("sketch-wrap").src}` })
+})
+it("connected: renders a sketch with a note on the edit model", async () => {
+  const fetch = connect(200, { images: [{ url: "data:image/png;base64,x" }] })
+  expect((await provider.sketchToDress(get("sketch-wrap"), " lavender linen ")).asset).toMatchObject({ name: "lavender linen", kind: "dress" })
+  expect(fetch).toHaveBeenCalledTimes(1)
+  expect(fetch.mock.calls[0][0]).toBe("https://fal.run/microsoft/mai-image-2.7/edit")
+  const body = JSON.parse(fetch.mock.calls[0][1].body)
+  expect(body.image_urls).toEqual([`jpeg:${get("sketch-wrap").src}`])
+  expect(body.prompt).toContain("Fabric and colour: lavender linen.")
+})
+it.each([
+  ["try-on", () => provider.tryOn(get("dress-slip"), get("model-mei"))],
+  ["sketch", () => provider.sketchToDress(get("sketch-wrap"), "")],
+])("connected: turns a failed %s into a message", async (_n, call) => {
+  const fetch = connect(422, { detail: [{ msg: "too big" }] })
+  expect(await call()).toEqual({ asset: null, demo: false, message: "fal.ai: too big" })
+  expect(fetch).toHaveBeenCalledTimes(1)
 })
 it.each([
   [401, {}, "fal.ai rejected the API key. Check it in Settings."],

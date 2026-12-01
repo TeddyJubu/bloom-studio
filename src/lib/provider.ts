@@ -1,7 +1,7 @@
 import { readApiKeys } from "./api-keys"
 import { composeCampaign, composeCatalog, PixelsBlocked, toJpeg } from "./compose"
 import { DEMO, FRAMINGS, POSES, SCENES } from "./data"
-import { editImage, vectorize } from "./fal"
+import { editImage, runImage, vectorize } from "./fal"
 import { combineCredits, firstBlocked } from "./rights"
 import type { Asset, Kind, Shot, ToolResult } from "./types"
 
@@ -21,7 +21,16 @@ async function drawn(fn: () => Promise<ToolResult>): Promise<ToolResult> {
   }
 }
 
+const TRY_ON = "bria/fibo-edit-1.5/virtual-try-on", COLOR_SKETCH = "bria/fibo-edit/sketch_to_colored_image"
 const connected = () => readApiKeys().fal !== ""
+/** Run an endpoint with its own fields instead of a prompt. Only call after `refuse`, like `live`. */
+async function direct(inputs: Asset[], model: string, body: (urls: string[]) => object, make: (src: string) => Asset): Promise<ToolResult> {
+  try {
+    return { asset: make(await runImage(model, body(await Promise.all(inputs.map((a) => toJpeg(a.src)))))), demo: false }
+  } catch (e) {
+    return { asset: null, demo: false, message: (e as Error).message }
+  }
+}
 /** Run a connected model. Only call after `refuse`: this sends the images to fal.ai. */
 async function live(inputs: Asset[], prompt: string, make: (src: string) => Asset, opts: { ratio?: string; vector?: boolean } = {}): Promise<ToolResult> {
   try {
@@ -39,7 +48,8 @@ const WEAR = "Image 1 is a garment or design. Image 2 is a person. Make a photor
 export const provider = {
   async tryOn(dress: Asset, model: Asset): Promise<ToolResult> {
     const no = refuse([dress, model]); if (no) return no
-    if (connected()) return live([dress, model], `${WEAR} Full body, same pose as image 2.`, (src) => made("look", `${model.name} in ${dress.name}`, src, [dress, model]))
+    if (connected()) return direct([dress, model], TRY_ON, ([garment, person]) => ({ person_image_url: person, garment_image_urls: [garment], sync_mode: true }),
+      (src) => made("look", `${model.name} in ${dress.name}`, src, [dress, model]))
     await wait(900)
     const src = DEMO.tryOn[`${model.demoKey}+${dress.demoKey}`]
     return src ? { asset: made("look", `${model.name} in ${dress.name}`, src, [dress, model]), demo: true } : needsModel("try-on model")
@@ -55,7 +65,9 @@ export const provider = {
   async sketchToDress(sketch: Asset, note: string): Promise<ToolResult> {
     const no = refuse([sketch]); if (no) return no
     const label = note.trim() ? note.trim().slice(0, 32) : `${sketch.name} render`
-    if (connected()) return live([sketch], `Turn this sketch into a photorealistic product photo of the finished garment: front view, no person, plain light backdrop. Follow the sketch's shape and seams exactly.${note.trim() ? ` Fabric and colour: ${note.trim()}.` : ""}`,
+    // Bria follows the drawing but takes no prompt, so a note needs the edit model.
+    if (connected() && !note.trim()) return direct([sketch], COLOR_SKETCH, ([image_url]) => ({ image_url }), (src) => made("dress", label, src, [sketch]))
+    if (connected()) return live([sketch], `Turn this sketch into a photorealistic product photo of the finished garment: front view, no person, plain light backdrop. Follow the sketch's shape and seams exactly. Fabric and colour: ${note.trim()}.`,
       (src) => made("dress", label, src, [sketch]))
     await wait(900)
     const src = sketch.demoKey ? DEMO.dress[sketch.demoKey] : undefined
