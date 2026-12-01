@@ -6,16 +6,19 @@ import { RightsPanel } from "@/components/RightsPanel"
 import { SettingsDialog } from "@/components/SettingsDialog"
 import { SettingsPanel } from "@/components/SettingsPanel"
 import { Sidebar, type Mode } from "@/components/Sidebar"
+import { inOrder, resolvePicks, slotFor, type Picks } from "@/components/slots"
+import { ToolGallery } from "@/components/ToolGallery"
 import { ToolLibrary } from "@/components/ToolLibrary"
-import { ToolWorkspace } from "@/components/ToolWorkspace"
+import { ToolWorkspace, type Result } from "@/components/ToolWorkspace"
 import { Button } from "@/components/ui/button"
 import { readApiKeys } from "@/lib/api-keys"
-import { DEFAULT_SETTINGS, DEFAULT_SHOT, HISTORY, LIBRARY, RATIOS, STYLES, TOOL_INPUTS } from "@/lib/data"
+import { DEFAULT_SETTINGS, HISTORY, LIBRARY, RATIOS, STYLES } from "@/lib/data"
 import { all, clear, put } from "@/lib/db"
 import { textToImage } from "@/lib/fal"
 import { loadPexels, PEXELS_STORE, readPexels } from "@/lib/pexels"
-import { provider } from "@/lib/provider"
-import type { Asset, HistoryItem, Kind, ToolId, ToolResult } from "@/lib/types"
+import { readPins, savePins, togglePin } from "@/lib/pins"
+import { defaultChoices, GROUPS, runTool, toolById, type Tool } from "@/lib/tools"
+import type { Asset, HistoryItem, Kind } from "@/lib/types"
 
 const MAX_WIDTH = 560
 const randomSeed = () => String(Math.floor(Math.random() * 1e5))
@@ -23,6 +26,19 @@ const historyItem = (prompt: string, src: string, ratio: string): HistoryItem =>
   id: crypto.randomUUID(), prompt, src, ratio,
   createdAt: new Date().toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }),
 })
+const SHAPES: [string, number][] = [["9:16", 9 / 16], ["2:3", 2 / 3], ["3:4", 3 / 4], ["4:5", 4 / 5], ["1:1", 1], ["5:4", 5 / 4], ["4:3", 4 / 3], ["3:2", 3 / 2], ["16:9", 16 / 9], ["21:9", 21 / 9]]
+/** The nearest common ratio, for the history label. */
+function ratioOf(src: string): Promise<string> {
+  return new Promise((resolve) => {
+    const img = new Image()
+    img.onload = () => {
+      const off = (r: number) => Math.abs(Math.log(img.naturalWidth / img.naturalHeight / r))
+      resolve(SHAPES.reduce((best, s) => (off(s[1]) < off(best[1]) ? s : best))[0])
+    }
+    img.onerror = () => resolve("Image")
+    img.src = src
+  })
+}
 /** Saved rows go first in the list they join, without repeating any already there. */
 const missing = <T extends { id: string }>(rows: T[], list: T[]) => rows.filter((r) => !list.some((x) => x.id === r.id))
 
@@ -35,12 +51,20 @@ export function App() {
   const ratio = RATIOS.find((r) => r.value === settings.ratio)!
   const style = STYLES.find((s) => s.value === settings.style)!
   const [mode, setMode] = useState<Mode>("history")
-  const [tool, setTool] = useState<ToolId>("try-on")
+  const [openId, setOpenId] = useState<string | null>(null)
+  const [lastId, setLastId] = useState<string | null>(null)
+  const [group, setGroup] = useState(GROUPS[0])
+  const [pins, setPins] = useState(readPins)
   const [library, setLibrary] = useState<Asset[]>(() => [...LIBRARY, ...readPexels()])
-  const [selection, setSelection] = useState<Partial<Record<Kind, string>>>({ dress: "dress-slip", model: "model-ava", sketch: "sketch-wrap" })
-  const [shot, setShot] = useState(DEFAULT_SHOT)
-  const [results, setResults] = useState<Partial<Record<ToolId, ToolResult>>>({})
-  const [running, setRunning] = useState(false)
+  // Kept per tool, so switching tools loses nothing.
+  const [picks, setPicks] = useState<Record<string, Picks>>({})
+  const [targets, setTargets] = useState<Record<string, string>>({})
+  const [notes, setNotes] = useState<Record<string, string>>({})
+  const [choices, setChoices] = useState<Record<string, Record<string, string>>>({})
+  const [results, setResults] = useState<Record<string, Result>>({})
+  const [running, setRunning] = useState<ReadonlySet<string>>(new Set())
+  /** Highlighted in the library while the gallery shows. */
+  const [browsed, setBrowsed] = useState<string>()
   const [savedIds, setSavedIds] = useState<ReadonlySet<string>>(new Set())
   const [keys, setKeys] = useState(readApiKeys)
   const [storageError, setStorageError] = useState(false)
@@ -67,34 +91,64 @@ export function App() {
     setLibrary(LIBRARY)
     setItems(HISTORY)
     setSavedIds(new Set())
+    setResults({})
+    setPicks({})
   }
-  const inputs = TOOL_INPUTS[tool].map((slot) => library.find((a) => a.id === selection[slot.kind]))
-  const ready = inputs.filter((a): a is Asset => !!a)
-  const result = results[tool] ?? null
-
-  const run = async (note: string) => {
-    const [a, b] = ready
-    setRunning(true)
-    const next =
-      tool === "try-on" ? await provider.tryOn(a, b)
-      : tool === "campaign" ? await provider.campaign(a, shot, note)
-      : tool === "catalog" ? await provider.catalogShot(a, b, shot)
-      : tool === "dress-to-sketch" ? await provider.dressToSketch(a)
-      : await provider.sketchToDress(a, note)
-    // `tool` is the one that was open when this run started.
-    setResults((r) => ({ ...r, [tool]: next }))
-    // Real results cost money, so keep them without being asked.
-    const made = next.demo ? null : next.asset
-    if (made?.kind === "look") addHistory(historyItem(made.rights.credit ? `${made.name} · Credit: ${made.rights.credit}` : made.name, made.src, tool === "campaign" ? "4:5" : "3:4"))
-    else if (made) { addAsset(made); setSavedIds((s) => new Set(s).add(made.id)) }
-    setRunning(false)
-  }
-  const save = () => {
-    const asset = result?.asset
-    if (!asset || savedIds.has(asset.id)) return
-    addAsset(asset)
+  const save = (asset: Asset) => {
+    if (savedIds.has(asset.id)) return
     setSavedIds((s) => new Set(s).add(asset.id))
+    addAsset(asset)
   }
+  // Real results cost money, so keep them without being asked.
+  const keep = async (asset: Asset) => {
+    if (asset.kind !== "look") return save(asset)
+    addHistory(historyItem(asset.rights.credit ? `${asset.name} · Credit: ${asset.rights.credit}` : asset.name, asset.src, await ratioOf(asset.src)))
+  }
+  const pin = (id: string) => {
+    const next = togglePin(pins, id)
+    setPins(next)
+    savePins(next)
+  }
+  const open = (id: string | null) => {
+    setLastId(openId)
+    setOpenId(id)
+  }
+
+  const tool = openId ? toolById(openId) : undefined
+  const picked = tool ? resolvePicks(tool, picks[tool.id] ?? {}, library) : {}
+  const target = tool && (targets[tool.id] ?? tool.inputs[0]?.key)
+  const brief = { note: (tool && notes[tool.id]) ?? "", choice: tool ? { ...defaultChoices(tool), ...choices[tool.id] } : {} }
+  const result = (tool && results[tool.id]) ?? null
+  const ready = tool ? inOrder(tool, picked) : []
+  const shortcuts = [...pins, ...(openId && !pins.includes(openId) ? [openId] : [])].map(toolById).filter((t): t is Tool => !!t)
+  const gallery = mode === "tools" && !tool
+
+  const fill = (id: string, key: string, assetId: string | undefined) => setPicks((p) => ({ ...p, [id]: { ...p[id], [key]: assetId } }))
+  const pick = (kind: Kind, assetId: string) => {
+    if (!tool) return setBrowsed(assetId)
+    const slot = slotFor(tool, kind, target)
+    if (slot) fill(tool.id, slot.key, assetId)
+  }
+  // `t` is the tool that was open when this run started.
+  const run = async (t: Tool) => {
+    if (running.has(t.id)) return
+    setRunning((s) => new Set(s).add(t.id))
+    try {
+      const next = await runTool(t, picked, brief)
+      setResults((r) => ({ ...r, [t.id]: { ...next, from: inOrder(t, picked) } }))
+      // Last first, so the first image of a set ends up on top of the history.
+      if (next.asset && !next.demo) for (const asset of [next.asset, ...(next.others ?? [])].reverse()) await keep(asset)
+    } finally {
+      setRunning((s) => { const rest = new Set(s); rest.delete(t.id); return rest })
+    }
+  }
+  const tryOn = toolById("try-on")
+  const tryOnSlot = tryOn && slotFor(tryOn, "dress")
+  const useOnModel = tryOn && tryOnSlot && ((asset: Asset) => {
+    save(asset)
+    fill(tryOn.id, tryOnSlot.key, asset.id)
+    open(tryOn.id)
+  })
 
   return (
     <div className="grid h-svh min-h-[680px] min-w-[1100px] grid-cols-[230px_1fr_250px] gap-3 bg-muted/60 p-3">
@@ -103,14 +157,12 @@ export function App() {
         tools={
           <ToolLibrary
             tool={tool}
-            onToolChange={setTool}
+            shortcuts={shortcuts}
+            onOpen={open}
             assets={library}
-            selection={selection}
-            onSelect={(kind, id) => setSelection((s) => ({ ...s, [kind]: id }))}
-            onAdd={(asset) => {
-              addAsset(asset)
-              if (asset.kind !== "look") setSelection((s) => ({ ...s, [asset.kind]: asset.id }))
-            }}
+            selectedId={(kind) => { const slot = tool && slotFor(tool, kind, target); return tool ? slot && picked[slot.key]?.id : browsed }}
+            onSelect={pick}
+            onAdd={(asset) => { addAsset(asset); pick(asset.kind, asset.id) }}
             onLoadPexels={async () => {
               const models = await loadPexels()
               setLibrary((l) => [...l.filter((a) => a.collection !== "pexels"), ...models])
@@ -118,29 +170,32 @@ export function App() {
           />
         }
       />
-      <main className="flex min-h-0 flex-col items-center">
-        <CanvasToolbar />
+      <main className="flex min-h-0 min-w-0 flex-col items-center">
+        {mode === "history" && <CanvasToolbar />}
         {storageError && <p role="alert" className="mt-3 rounded-lg bg-rose-50 p-2.5 text-xs text-rose-900">This browser isn't saving images. Download anything you want to keep.</p>}
-        {mode === "tools" ? (
+        {gallery ? (
+          <ToolGallery group={group} onGroupChange={setGroup} pins={pins} onPin={pin} onOpen={open} returnTo={lastId} />
+        ) : mode === "tools" && tool ? (
           <ToolWorkspace
-            key={tool}
+            key={tool.id}
             tool={tool}
-            inputs={inputs}
-            shot={shot}
-            onShotChange={(change) => setShot((s) => ({ ...s, ...change }))}
+            picked={picked}
+            target={target}
+            onTarget={(key) => setTargets((t) => ({ ...t, [tool.id]: key }))}
+            onClear={(key) => fill(tool.id, key, undefined)}
+            brief={brief}
+            onNote={(note) => setNotes((n) => ({ ...n, [tool.id]: note }))}
+            onChoice={(id, value) => setChoices((c) => ({ ...c, [tool.id]: { ...c[tool.id], [id]: value } }))}
             result={result}
-            running={running}
-            saved={!!result?.asset && savedIds.has(result.asset.id)}
+            running={running.has(tool.id)}
+            isSaved={(asset) => savedIds.has(asset.id)}
             connected={keys.fal !== ""}
-            onRun={run}
+            pinned={pins.includes(tool.id)}
+            onPin={() => pin(tool.id)}
+            onBack={() => open(null)}
+            onRun={() => run(tool)}
             onSave={save}
-            onUseOnModel={() => {
-              const asset = result?.asset
-              if (!asset) return
-              save()
-              setSelection((s) => ({ ...s, dress: asset.id }))
-              setTool("try-on")
-            }}
+            onUseOnModel={useOnModel}
           />
         ) : (
           <>
@@ -172,8 +227,8 @@ export function App() {
           </>
         )}
       </main>
-      {mode === "tools" ? (
-        <RightsPanel assets={result?.asset ? [...ready, result.asset] : ready} />
+      {gallery ? null : mode === "tools" ? (
+        <RightsPanel assets={result?.asset ? [...ready.filter((a) => a.id !== result.asset?.id), result.asset] : ready} />
       ) : (
         <SettingsPanel
           settings={settings}

@@ -1,0 +1,65 @@
+import { useEffect, useRef } from "react"
+import { PinButton } from "@/components/PinButton"
+import { ToolCover } from "@/components/ToolCover"
+import { ToolIcon } from "@/components/ToolIcon"
+import { Tab, TabPanel, Tabs, TabsList } from "@/components/ui/tabs"
+import { GROUPS, TOOLBOX, type Group, type Tool } from "@/lib/tools"
+
+interface CardProps { tool: Tool; pinned: boolean; onOpen: () => void; onPin: () => void }
+function ToolCard({ tool, pinned, onOpen, onPin }: CardProps) {
+  return (
+    <li className="tool-card" data-tool={tool.id}>
+      <ToolCover id={tool.id} />
+      <div className="flex flex-1 flex-col gap-1.5 p-3">
+        <div className="flex items-center gap-2">
+          <span className="tool-badge"><ToolIcon id={tool.id} /></span>
+          <h3 className="min-w-0 text-sm font-semibold">
+            {/* Its ::after covers the card, so the whole card opens the tool. */}
+            <button type="button" className="tool-open" aria-describedby={`tool-${tool.id}`} onClick={onOpen}>{tool.name}</button>
+          </h3>
+        </div>
+        <p id={`tool-${tool.id}`} className="line-clamp-2 text-xs text-muted-foreground" title={tool.description}>{tool.description}</p>
+        <p className="mt-auto pt-1 text-[11px] text-muted-foreground">{tool.price}</p>
+      </div>
+      <span className="tool-pin"><PinButton name={tool.name} pinned={pinned} onToggle={onPin} /></span>
+    </li>
+  )
+}
+
+interface Props {
+  group: Group
+  onGroupChange: (group: Group) => void
+  pins: string[]
+  onPin: (id: string) => void
+  onOpen: (id: string) => void
+  /** The tool the user came back from, so keyboard focus returns to its card. */
+  returnTo: string | null
+}
+export function ToolGallery({ group, onGroupChange, pins, onPin, onOpen, returnTo }: Props) {
+  const root = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!returnTo || document.activeElement !== document.body) return
+    root.current?.querySelector<HTMLElement>(`[data-tool="${CSS.escape(returnTo)}"] .tool-open`)?.focus()
+  }, [])
+  return (
+    <Tabs ref={root} value={group} onValueChange={(v) => onGroupChange(v as Group)} className="flex min-h-0 w-full min-w-0 flex-1 flex-col gap-3 pt-1">
+      <header className="shrink-0 px-1">
+        <h2 className="text-lg font-semibold">Tools</h2>
+        <p className="text-sm text-muted-foreground">Pick one to start. Pin the ones you use most.</p>
+      </header>
+      <TabsList aria-label="Tool categories" className="gallery-tabs mx-1 w-fit max-w-full shrink-0 auto-cols-auto overflow-x-auto">
+        {GROUPS.map((g) => <Tab key={g} value={g} className="px-3 whitespace-nowrap">{g}</Tab>)}
+      </TabsList>
+      {GROUPS.map((g) => {
+        const tools = TOOLBOX.filter((t) => t.groups.includes(g))
+        return (
+          <TabPanel key={g} value={g} className="min-h-0 flex-1 overflow-y-auto outline-none">
+            {tools.length > 0
+              ? <ul className="tool-grid">{tools.map((t) => <ToolCard key={t.id} tool={t} pinned={pins.includes(t.id)} onOpen={() => onOpen(t.id)} onPin={() => onPin(t.id)} />)}</ul>
+              : <p className="p-1 text-sm text-muted-foreground">No tools here yet.</p>}
+          </TabPanel>
+        )
+      })}
+    </Tabs>
+  )
+}

@@ -1,0 +1,167 @@
+/* Tools gallery and tool pages. Unlayered and imported after refine.css. */
+
+/* The gallery has no right panel, so it takes that column too. */
+#root > div > main:last-child { grid-column: 2 / -1; }
+@media (width < 700px) { #root > div > main:last-child { grid-column: 1 / -1; } }
+
+/* ---------- Gallery ---------- */
+.gallery-tabs { scrollbar-width: none; }
+.tool-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr));
+  gap: .875rem;
+  padding: .25rem .25rem 1.5rem;
+}
+.tool-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 1rem;
+  background: var(--card);
+  box-shadow: var(--studio-e2);
+  transition: box-shadow .2s var(--studio-ease), translate .28s var(--studio-ease);
+}
+.tool-card:hover { box-shadow: var(--studio-e3); translate: 0 -2px; }
+.tool-open { text-align: start; cursor: pointer; }
+.tool-open::after { content: ""; position: absolute; inset: 0; border-radius: 1rem; }
+.tool-open:focus-visible { outline: none; }
+.tool-open:focus-visible::after { outline: 2px solid var(--studio-accent); outline-offset: -2px; }
+.tool-badge {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 1.75rem; height: 1.75rem;
+  border-radius: .5rem;
+  background: var(--studio-fill);
+}
+.tool-badge svg { width: 1rem; height: 1rem; }
+.tool-pin { position: absolute; z-index: 1; top: .625rem; right: .625rem; }
+/* Shown on hover, but never hidden from touch or the keyboard, or once pinned. */
+@media (hover: hover) {
+  .tool-card:not(:hover, :focus-within) .tool-pin:not(:has([aria-pressed="true"])) { opacity: 0; }
+}
+
+/* ---------- Covers ---------- */
+.tool-cover {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: .5rem;
+  aspect-ratio: 4 / 3;
+  padding: .75rem;
+  overflow: hidden;
+  background: oklch(93% .035 var(--hue));
+  color: #35353d;
+}
+.tool-cover.wide { display: block; padding: 0; }
+.tool-cover :is(img, svg) { display: block; }
+.cover-cell { position: relative; isolation: isolate; min-width: 0; min-height: 0; overflow: hidden; border-radius: .625rem; background: #fff; }
+.cover-cell.bare { background: none; overflow: visible; }
+.cover-cell.stack { display: grid; grid-auto-flow: row; grid-auto-rows: 1fr; gap: .375rem; background: none; }
+.cover-cell.stack .cover-dress { object-position: 50% 12%; object-fit: cover; height: 200%; }
+.cover-cell.checks, .see-through {
+  background: repeating-conic-gradient(#e6e6ea 0 25%, #fff 0 50%) 0 0 / 14px 14px;
+}
+.cover-cell.scene { background: linear-gradient(#f7d3a1, #e98f6f 70%, #7a655b 70%, #4c3d37); }
+.cover-cell.crop .cover-photo { scale: 2; transform-origin: 50% 20%; }
+.cover-dress, .cover-photo, .cover-fill, .cover-pencil, .cover-clad, .cover-clad > img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cover-dress { object-fit: cover; mix-blend-mode: multiply; }
+.cover-photo { object-fit: cover; }
+.cover-flat { position: absolute; inset: 8%; width: 84%; height: 84%; object-fit: contain; }
+.cover-line { position: absolute; inset: 0; width: 100%; height: 100%; padding: 6%; }
+.cover-swatch {
+  position: absolute;
+  right: 6%; bottom: 6%;
+  width: 42%; aspect-ratio: 1;
+  border-radius: .5rem;
+  background-size: 60px;
+  box-shadow: 0 0 0 2px #fff, 0 3px 8px rgb(0 0 0 / .22);
+}
+/* Photos have no transparency: a hard threshold whitens the backdrop, then the folds go on top. */
+.cover-clad { isolation: isolate; background-size: 46px; }
+.cover-clad > img { object-fit: cover; }
+.cover-clad > .cutout { mix-blend-mode: screen; filter: grayscale(1) contrast(6); }
+.cover-clad.wrap > .cutout { filter: grayscale(1) brightness(.61) contrast(12); }
+.cover-clad > .folds { mix-blend-mode: multiply; filter: grayscale(1) brightness(2.6) contrast(.8); }
+.cover-clad.wrap > .folds { filter: grayscale(1) brightness(1.3) contrast(1.3); }
+
+.cover-arrow {
+  position: absolute;
+  top: 50%; left: 50%;
+  translate: -50% -50%;
+  display: grid;
+  place-items: center;
+  width: 1.625rem; height: 1.625rem;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 8px rgb(0 0 0 / .18);
+}
+.cover-arrow svg { width: .875rem; height: .875rem; }
+.cover-tag {
+  position: absolute;
+  bottom: .375rem; left: .375rem;
+  padding: 0 .4375rem;
+  border-radius: 99px;
+  background: rgb(20 20 24 / .78);
+  color: #fff;
+  font-size: .6875rem;
+  font-weight: 500;
+}
+.cover-plus {
+  position: absolute;
+  top: 50%; left: 50%;
+  translate: -50% -50%;
+  width: 1.25rem; height: 1.25rem;
+  border-radius: 50%;
+  background: #fff;
+  text-align: center;
+  line-height: 1.25rem;
+  box-shadow: 0 1px 4px rgb(0 0 0 / .2);
+}
+.cover-half { position: absolute; inset: 0 50% 0 0; overflow: hidden; }
+.cover-half.right { inset: 0 0 0 50%; }
+.cover-clip { position: absolute; overflow: hidden; border-radius: .5rem; background-color: #fff; background-size: 46px; box-shadow: 0 2px 8px rgb(0 0 0 / .16); }
+.cover-clip.a { inset: 0 34% 30% 4%; rotate: -4deg; }
+.cover-clip.b { inset: 8% 0 52% 56%; rotate: 5deg; }
+.cover-clip.c { inset: 54% 8% 0 34%; rotate: 2deg; }
+.cover-prompt { position: absolute; inset: 0; display: block; padding: 18% 12%; font-size: .75rem; line-height: 1.4; }
+.cover-prompt > i { display: inline-block; width: 1.5px; height: .875em; margin-left: 2px; vertical-align: -.1em; background: currentColor; }
+.cover-coat, .cover-coat > :is(img, svg) { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cover-coat > img { object-fit: fill; }
+.cover-coat polygon { fill: rgb(255 255 255 / .35); stroke: #fff; stroke-width: 1; stroke-dasharray: 3 2; }
+.cover-face { position: absolute; left: 6%; bottom: 6%; width: 38%; aspect-ratio: 1; overflow: hidden; border-radius: 50%; box-shadow: 0 0 0 2px #fff, 0 3px 8px rgb(0 0 0 / .22); }
+.cover-face img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 4%; scale: 2.2; transform-origin: 50% 12%; }
+.cover-original { position: absolute; inset: 14% 26%; border: 2px solid #fff; border-radius: .375rem; box-shadow: 0 0 0 99px rgb(20 20 30 / .28); }
+.cover-soft { position: absolute; inset: 0 50% 0 0; overflow: hidden; }
+.cover-soft > img { width: 200%; max-width: none; filter: blur(4px); }
+.cover-divider { position: absolute; inset: 0 auto 0 50%; width: 2px; background: #fff; }
+/* Dodging a photo with its own blurred negative leaves the outlines. */
+.cover-pencil { isolation: isolate; filter: contrast(1.6) brightness(.96); }
+.cover-pencil > img { filter: grayscale(1); }
+.cover-pencil > img + img { mix-blend-mode: color-dodge; filter: grayscale(1) invert(1) blur(3px); }
+
+/* ---------- Tool pages ---------- */
+.tool-page { scrollbar-gutter: stable; }
+.tool-stage { flex: 1 0 auto; min-height: 360px; }
+.slot-card img, .slot-empty { object-position: 50% 0; }
+.slot-card > button { cursor: pointer; }
+.slot-card > button[aria-pressed="true"] :is(img, .slot-empty) { box-shadow: 0 0 0 2px var(--card), 0 0 0 3.5px var(--studio-accent); }
+.slot-empty { border-color: color-mix(in oklab, var(--foreground) 22%, transparent); }
+.slot-clear { position: absolute; top: 1.5rem; right: .375rem; }
+.result-strip { display: flex; gap: .5rem; padding: 4px; overflow-x: auto; }
+section[aria-label="Result"] > .result-strip { justify-content: safe center; }
+.result-strip > button { flex-shrink: 0; width: 3rem; border-radius: .5rem; cursor: pointer; }
+.result-strip img { width: 100%; aspect-ratio: 3 / 4; border-radius: .5rem; box-shadow: 0 0 0 1px var(--studio-line); }
+.result-strip > [aria-pressed="true"] img { box-shadow: 0 0 0 2px var(--card), 0 0 0 3.5px var(--studio-accent); }
+
+@media (width < 700px) {
+  /* Full height is for side-by-side columns; here the page scrolls instead. */
+  .tool-page { overflow: visible; }
+  .tool-stage { min-height: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tool-card { transition: none; }
+  .tool-card:hover { translate: none; }
+}

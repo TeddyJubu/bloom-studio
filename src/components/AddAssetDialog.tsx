@@ -10,12 +10,13 @@ import { dataUrl } from "@/lib/fal"
 import type { Asset, Basis, Kind } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
-export type AddableKind = Exclude<Kind, "look" | "fabric">
-
-const COPY: Record<AddableKind, { title: string; hint: string; accept: string[] }> = {
-  dress: { title: "Add a dress", hint: "A clear front view on a plain background works best.", accept: ["image/*"] },
-  model: { title: "Add a model", hint: "A full-body photo, standing, facing the camera.", accept: ["image/*"] },
-  sketch: { title: "Add a sketch", hint: "A flat or hand drawing of the front view.", accept: ["image/*", ".svg"] },
+interface Copy { title: string; hint: string; example: string; accept: string[]; consent?: string }
+const COPY: Record<Kind, Copy> = {
+  dress: { title: "Add a design", hint: "A clear front view on a plain background works best.", example: "Pleated midi", accept: ["image/*"] },
+  model: { title: "Add an avatar", hint: "A full-body photo, standing, facing the camera.", example: "Priya", accept: ["image/*"], consent: "The person shown is an adult who agreed to be used for virtual try-on." },
+  sketch: { title: "Add a sketch", hint: "A flat or hand drawing of the front view.", example: "Wrap dress flat", accept: ["image/*", ".svg"] },
+  look: { title: "Add a photo", hint: "A clear, evenly lit photo of an outfit, garment or scene.", example: "Studio shot", accept: ["image/*"], consent: "No one is shown, or everyone shown is an adult who agreed to this use." },
+  fabric: { title: "Add a fabric or print", hint: "A flat, evenly lit swatch, or a print or pattern.", example: "Blue gingham", accept: ["image/*", ".svg"] },
 }
 const SOURCES: { value: Basis; label: string; confirm: string }[] = [
   { value: "own", label: "I made it or own it", confirm: "I own this image." },
@@ -25,7 +26,7 @@ const SOURCES: { value: Basis; label: string; confirm: string }[] = [
 ]
 const LABEL = "mb-1.5 block text-xs font-medium"
 
-export function AddAssetDialog({ kind, onAdd }: { kind: AddableKind; onAdd: (asset: Asset) => void }) {
+export function AddAssetDialog({ kind, onAdd }: { kind: Kind; onAdd: (asset: Asset) => void }) {
   const [open, setOpen] = useState(false)
   const [file, setFile] = useState<File | null>(null)
   const [name, setName] = useState("")
@@ -39,7 +40,7 @@ export function AddAssetDialog({ kind, onAdd }: { kind: AddableKind; onAdd: (ass
   const copy = COPY[kind]
   const source = SOURCES.find((s) => s.value === basis)!
   const needsDetails = basis === "licensed" || basis === "web"
-  const ready = file !== null && name.trim() !== "" && (kind !== "model" || consent)
+  const ready = file !== null && name.trim() !== "" && (!copy.consent || consent)
 
   useEffect(() => {
     if (!file) return setPreview(undefined)
@@ -75,7 +76,7 @@ export function AddAssetDialog({ kind, onAdd }: { kind: AddableKind; onAdd: (ass
         credit: credit.trim() || undefined,
         license: license.trim() || undefined,
         sourceUrl: sourceUrl.trim() || undefined,
-        personConsent: kind === "model" ? consent : undefined,
+        personConsent: copy.consent ? consent : undefined,
       },
     })
     setOpen(false)
@@ -105,7 +106,7 @@ export function AddAssetDialog({ kind, onAdd }: { kind: AddableKind; onAdd: (ass
           </FileDrop>
           <label>
             <span className={LABEL}>Name</span>
-            <Input value={name} onChange={(e) => setName(e.currentTarget.value)} placeholder={kind === "model" ? "e.g. Priya" : "e.g. Pleated midi"} />
+            <Input value={name} onChange={(e) => setName(e.currentTarget.value)} placeholder={`e.g. ${copy.example}`} />
           </label>
           <div>
             <span id="source-label" className={LABEL}>Where is it from?</span>
@@ -139,18 +140,18 @@ export function AddAssetDialog({ kind, onAdd }: { kind: AddableKind; onAdd: (ass
               <Checkbox checked={confirmed} onCheckedChange={(c) => setConfirmed(c === true)} />
               <span>{source.confirm}</span>
             </label>
-            {kind === "model" && (
+            {copy.consent && (
               <label className="flex items-start gap-2.5">
                 <Checkbox checked={consent} onCheckedChange={(c) => setConsent(c === true)} />
                 <span>
-                  The person shown is an adult who agreed to be used for virtual try-on. <span className="text-muted-foreground">(Required)</span>
+                  {copy.consent} <span className="text-muted-foreground">(Required)</span>
                 </span>
               </label>
             )}
             <p className="flex items-start gap-2 text-muted-foreground">
               <ShieldCheck className="mt-px size-3.5 shrink-0" aria-hidden />
               {basis === "web" && !confirmed
-                ? "Without permission this image is saved as a reference only. You can look at it, but the tools won't make sketches or try-ons from it."
+                ? "Without permission this image is saved as a reference only. You can look at it, but the tools won't make anything from it."
                 : "Results made from this image are labelled AI-generated and keep its credit."}
             </p>
           </div>

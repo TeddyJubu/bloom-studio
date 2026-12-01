@@ -1,24 +1,19 @@
 import { useState, type ReactNode } from "react"
-import { Camera, ExternalLink, LoaderCircle, Mountain, PenTool, Shirt, Sparkles } from "lucide-react"
-import { AddAssetDialog, type AddableKind } from "@/components/AddAssetDialog"
+import { ExternalLink, LayoutGrid, LoaderCircle } from "lucide-react"
+import { AddAssetDialog } from "@/components/AddAssetDialog"
+import { ToolIcon } from "@/components/ToolIcon"
 import { Button } from "@/components/ui/button"
 import { Listbox, ListboxItem } from "@/components/ui/listbox"
-import { TOOLS } from "@/lib/data"
 import { checkRights } from "@/lib/rights"
-import type { Asset, Kind, Tone, ToolId } from "@/lib/types"
+import type { Tool } from "@/lib/tools"
+import type { Asset, Kind, Tone } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
-const ICONS: Record<ToolId, ReactNode> = {
-  "try-on": <Shirt />,
-  campaign: <Mountain />,
-  catalog: <Camera />,
-  "dress-to-sketch": <PenTool />,
-  "sketch-to-dress": <Sparkles />,
-}
 const DOT: Record<Tone, string> = { ok: "bg-emerald-500", warn: "bg-amber-500", blocked: "bg-rose-500" }
+const ALL = "all-tools"
 
 interface GridProps {
-  kind: AddableKind
+  kind: Kind
   title: string
   assets: Asset[]
   selectedId?: string
@@ -88,37 +83,47 @@ function PexelsSection({ assets, selectedId, onSelect, onLoad }: Pick<GridProps,
   )
 }
 
+const SECTIONS: { kind: Kind; title: string }[] = [
+  { kind: "dress", title: "Designs" },
+  { kind: "sketch", title: "Sketches" },
+  { kind: "fabric", title: "Fabrics & prints" },
+  { kind: "look", title: "Photos" },
+  { kind: "model", title: "Avatars" },
+]
+
 interface Props {
-  tool: ToolId
-  onToolChange: (tool: ToolId) => void
+  /** The open tool. Without one the gallery is showing. */
+  tool?: Tool
+  /** Pinned tools, then the open one. */
+  shortcuts: Tool[]
+  onOpen: (id: string | null) => void
   assets: Asset[]
-  selection: Partial<Record<Kind, string>>
-  onSelect: (kind: AddableKind, id: string) => void
+  selectedId: (kind: Kind) => string | undefined
+  onSelect: (kind: Kind, id: string) => void
   onAdd: (asset: Asset) => void
   onLoadPexels: () => Promise<void>
 }
 
-export function ToolLibrary({ tool, onToolChange, assets, selection, onSelect, onAdd, onLoadPexels }: Props) {
-  const of = (kind: Kind) => assets.filter((a) => a.kind === kind)
-  const models = of("model")
-  const pick = (kind: AddableKind) => (id: string) => onSelect(kind, id)
+export function ToolLibrary({ tool, shortcuts, onOpen, assets, selectedId, onSelect, onAdd, onLoadPexels }: Props) {
+  const shown = SECTIONS.filter((s) => !tool || tool.inputs.some((i) => i.kinds.includes(s.kind)))
+  const of = (kind: Kind, pexels = false) => assets.filter((a) => a.kind === kind && (a.collection === "pexels") === pexels)
+  const pick = (kind: Kind) => (id: string) => onSelect(kind, id)
   return (
     <div className="flex flex-col gap-5">
-      <Listbox aria-label="Tools" value={tool} onValueChange={(v) => onToolChange(v as ToolId)}>
-        {TOOLS.map((t) => (
+      <Listbox aria-label="Tools" value={tool?.id ?? ALL} onValueChange={(v) => onOpen(v === ALL ? null : v)}>
+        <ListboxItem value={ALL}>
+          <span className="grid size-9 shrink-0 place-items-center rounded-md bg-muted [&_svg]:size-4"><LayoutGrid aria-hidden /></span>
+          <span className="text-xs font-medium">All tools</span>
+        </ListboxItem>
+        {shortcuts.map((t) => (
           <ListboxItem key={t.id} value={t.id}>
-            <span className="grid size-9 shrink-0 place-items-center rounded-md bg-muted [&_svg]:size-4">{ICONS[t.id]}</span>
-            <span className="flex min-w-0 flex-col gap-0.5">
-              <span className="text-xs font-medium">{t.name}</span>
-              <span className="truncate text-[11px] text-muted-foreground">{t.description}</span>
-            </span>
+            <span className="grid size-9 shrink-0 place-items-center rounded-md bg-muted [&_svg]:size-4"><ToolIcon id={t.id} /></span>
+            <span className="truncate text-xs font-medium">{t.name}</span>
           </ListboxItem>
         ))}
       </Listbox>
-      <AssetGrid kind="dress" title="Designs" assets={of("dress")} selectedId={selection.dress} onSelect={pick("dress")} onAdd={onAdd} />
-      <AssetGrid kind="model" title="Avatars" assets={models.filter((a) => a.collection !== "pexels")} selectedId={selection.model} onSelect={pick("model")} onAdd={onAdd} />
-      <PexelsSection assets={models.filter((a) => a.collection === "pexels")} selectedId={selection.model} onSelect={pick("model")} onLoad={onLoadPexels} />
-      <AssetGrid kind="sketch" title="Sketches" assets={of("sketch")} selectedId={selection.sketch} onSelect={pick("sketch")} onAdd={onAdd} />
+      {shown.map((s) => <AssetGrid key={s.kind} {...s} assets={of(s.kind)} selectedId={selectedId(s.kind)} onSelect={pick(s.kind)} onAdd={onAdd} />)}
+      {shown.some((s) => s.kind === "model") && <PexelsSection assets={of("model", true)} selectedId={selectedId("model")} onSelect={pick("model")} onLoad={onLoadPexels} />}
     </div>
   )
 }
