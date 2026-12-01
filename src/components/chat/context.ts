@@ -1,5 +1,5 @@
 import { createContext, useContext, type MutableRefObject } from "react"
-import type { StepDraft, PlanRunState } from "@/lib/chat/runner"
+import type { StepDraft, PlanRunState, StyleOption } from "@/lib/chat/runner"
 import type { Asset } from "@/lib/types"
 
 export interface ChatRuntimeValue {
@@ -13,6 +13,7 @@ export interface ChatRuntimeValue {
   planRuns: Record<string, PlanRunState>
   setPlanDraft: (key: string, steps: StepDraft[]) => void
   runPlan: (key: string, planId: string, title: string, drafts: StepDraft[]) => Promise<void>
+  pickPlanOption: (key: string, option: StyleOption) => Promise<void>
   stopPlan: (key: string) => void
   onAddAsset: (asset: Asset) => void
   onSaveAsset: (asset: Asset) => void

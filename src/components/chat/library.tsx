@@ -11,7 +11,7 @@ import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { RadioCard, RadioGroup } from "@/components/ui/radio"
 import { Select } from "@/components/ui/select"
-import { normalizeStepDraft, parseStepRef, planKey, validatePlan, type RawPlanStep, type StepDraft, type StepRunState } from "@/lib/chat/runner"
+import { needsPick, normalizeStepDraft, parseStepRef, planKey, validatePlan, type RawPlanStep, type StepDraft, type StepRunState } from "@/lib/chat/runner"
 import { imageExtension } from "@/lib/download"
 import {
   AssetStripProps,
@@ -30,6 +30,7 @@ import type { Asset, Kind } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { AssetPicker, type UpstreamStepOption } from "./AssetPicker"
 import { useChatRuntime, useMessageId } from "./context"
+import { PlanChain, safeHexColour } from "./PlanChain"
 
 const SAVE_TO: Record<Kind, string> = {
   dress: "designs",
@@ -61,6 +62,7 @@ function extractRawSteps(nodes: unknown): RawPlanStep[] {
         images: p.images && typeof p.images === "object" ? p.images : undefined,
         choices: p.choices && typeof p.choices === "object" ? p.choices : undefined,
         note: typeof p.note === "string" ? p.note : undefined,
+        ...(p.options !== undefined ? { options: p.options } : {}),
       })
     }
   }
@@ -74,6 +76,9 @@ function StepStatusBadge({ status, demo }: { status: StepRunState["status"]; dem
         <LoaderCircle className="size-3 animate-spin" aria-hidden /> Running
       </span>
     )
+  }
+  if (status === "waiting") {
+    return <span className="tone tone-warn stamp">Waiting for pick</span>
   }
   if (status === "completed") {
     return <span className="tone tone-ok stamp">{demo ? "Done · demo" : "Done"}</span>
@@ -506,6 +511,52 @@ function PlanStepCard({
         </div>
       )}
 
+      {draft.options !== undefined && (
+        <div className="flex flex-col gap-1.5">
+          <span className="stamp text-muted-foreground">
+            {draft.picked ? "Chosen colour & fabric" : "Colour & fabric options (pick during run)"}
+          </span>
+          {draft.options.length > 0 ? (
+            <div className="flex flex-wrap gap-1.5">
+              {draft.options.map((opt, idx) => {
+                const isPicked = draft.picked?.label === opt.label && draft.picked?.note === opt.note
+                return (
+                  <span
+                    key={`${opt.label}-${idx}`}
+                    className={cn(
+                      "inline-flex items-center gap-1.5 rounded-md bg-card px-2 py-1 text-xs ring-1",
+                      isPicked ? "font-medium text-foreground ring-foreground" : "text-charcoal ring-border",
+                    )}
+                  >
+                    <span
+                      className="plan-chain-swatch"
+                      style={{ backgroundColor: safeHexColour(opt.colour) }}
+                      aria-hidden="true"
+                    />
+                    <span>{opt.label}</span>
+                  </span>
+                )
+              })}
+              {draft.picked &&
+                !draft.options.some((o) => o.label === draft.picked?.label && o.note === draft.picked?.note) && (
+                  <span className="inline-flex items-center gap-1.5 rounded-md bg-card px-2 py-1 text-xs font-medium text-foreground ring-1 ring-foreground">
+                    <span
+                      className="plan-chain-swatch"
+                      style={{ backgroundColor: safeHexColour(draft.picked.colour) }}
+                      aria-hidden="true"
+                    />
+                    <span>{draft.picked.label}</span>
+                  </span>
+                )}
+            </div>
+          ) : (
+            <p className="text-xs text-muted-foreground">
+              No set options. Use Surprise me when this step is reached.
+            </p>
+          )}
+        </div>
+      )}
+
       {tool.note && (
         <Field className="flex flex-col gap-1">
           <FieldLabel className="stamp text-muted-foreground">
@@ -514,8 +565,8 @@ function PlanStepCard({
           </FieldLabel>
           <Input
             value={draft.note}
-            disabled={locked}
-            placeholder={tool.note.placeholder}
+            disabled={locked || needsPick(draft)}
+            placeholder={needsPick(draft) ? "Picked when this step is reached" : tool.note.placeholder}
             onChange={(e) => onUpdate({ ...draft, note: e.currentTarget.value })}
           />
         </Field>
@@ -568,7 +619,7 @@ function ToolPlanCard({
 }) {
   const messageId = useMessageId()
   const isStreaming = useIsStreaming()
-  const { assets, connected, planDrafts, planRuns, setPlanDraft, runPlan, sessionId, runsLoaded, stopping, stopPlan } = useChatRuntime()
+  const { assets, assetsById, connected, planDrafts, planRuns, setPlanDraft, runPlan, pickPlanOption, sessionId, runsLoaded, stopping, stopPlan, onInspectAsset } = useChatRuntime()
 
   const key = planKey(sessionId ?? "", messageId, planId || "plan")
   const runState = sessionId ? planRuns[key] : undefined
@@ -583,7 +634,7 @@ function ToolPlanCard({
   const visibleRun = editing ? undefined : runState
   const terminal = visibleRun?.status === "completed" || visibleRun?.status === "failed" ||
     visibleRun?.status === "stopped" || visibleRun?.status === "interrupted"
-  const locked = isStreaming || runState?.status === "running" || (!!terminal && !editing)
+  const locked = isStreaming || runState?.status === "running" || runState?.status === "waiting" || (!!terminal && !editing)
   const displayCost = visibleRun?.costLabel ?? validation.cost.label
 
   const stepIndexById = useMemo(() => {
@@ -636,6 +687,8 @@ function ToolPlanCard({
     <span className="tone stamp">
       <LoaderCircle className="size-3 animate-spin" aria-hidden /> Running
     </span>
+  ) : visibleRun?.status === "waiting" ? (
+    <span className="tone tone-warn stamp">Waiting for pick</span>
   ) : visibleRun?.status === "completed" ? (
     <span className="tone tone-ok stamp">Completed</span>
   ) : visibleRun?.status === "failed" ? (
@@ -668,6 +721,19 @@ function ToolPlanCard({
           </div>
         </div>
       </header>
+
+      {(drafts.length >= 2 || drafts.some((d) => d.options !== undefined)) && (
+        <PlanChain
+          drafts={drafts}
+          validation={validation}
+          run={visibleRun}
+          assetsById={assetsById}
+          disabled={!runsLoaded || !sessionId || isStreaming}
+          stopping={stopping.has(key)}
+          onInspectAsset={onInspectAsset}
+          onPickOption={(option) => pickPlanOption(key, option)}
+        />
+      )}
 
       <div className="plan-step-list flex max-h-[min(46svh,28rem)] flex-col gap-2.5 overflow-y-auto overscroll-contain pr-1">
         {drafts.length === 0 && isStreaming && (
@@ -737,6 +803,10 @@ function ToolPlanCard({
             </span>
           ) : visibleRun?.status === "running" ? (
             <span>Running sequentially. A provider request already started may still charge; stopping prevents downstream steps.</span>
+          ) : visibleRun?.status === "waiting" ? (
+            <span className={visibleRun.error ? "text-foreground" : undefined}>
+              {visibleRun.error ?? "Paused for your choice. Pick an option above to continue."}
+            </span>
           ) : visibleRun?.status === "stopped" ? (
             <span>Stopped after the current step. Estimates aren't charges; check fal.ai for the actual amount.</span>
           ) : visibleRun?.status === "interrupted" ? (
@@ -761,10 +831,12 @@ function ToolPlanCard({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {visibleRun?.status === "running" && (
+          {(visibleRun?.status === "running" || visibleRun?.status === "waiting") && (
             <Button type="button" variant="outline" disabled={stopping.has(key)} onClick={() => stopPlan(key)}>
               <Square />
-              {stopping.has(key) ? "Stopping after this step" : "Stop after this step"}
+              {visibleRun.status === "waiting"
+                ? (stopping.has(key) ? "Stopping plan" : "Stop plan")
+                : (stopping.has(key) ? "Stopping after this step" : "Stop after this step")}
             </Button>
           )}
 
@@ -773,7 +845,13 @@ function ToolPlanCard({
               type="button"
               variant="outline"
               onClick={() => {
-                setPlanDraft(key, runState?.drafts ?? baseDrafts)
+                const resetDrafts = (runState?.drafts ?? baseDrafts).map((d) => {
+                  if (d.options === undefined && !d.picked) return d
+                  const next: StepDraft = { ...d, note: "" }
+                  delete next.picked
+                  return next
+                })
+                setPlanDraft(key, resetDrafts)
                 setEditing(true)
               }}
             >

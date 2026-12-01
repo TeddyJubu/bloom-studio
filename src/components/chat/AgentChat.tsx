@@ -38,11 +38,12 @@ import {
   isPlanResultMessage,
   mergeAssets,
 } from "@/lib/chat/context"
-import { executePlan, restorePlanRun, type PlanRunState, type StepDraft } from "@/lib/chat/runner"
+import { executePlan, pickOption, restorePlanRun, stopWaiting, type PlanRunState, type StepDraft, type StyleOption } from "@/lib/chat/runner"
 import { parseChatSegments, splitUserMessage } from "@/lib/chat/segments"
 import { clearSavedEveSession, putPlanRun, readAgentUrl, readSavedSession, saveEveSession } from "@/lib/chat/store"
 import { imageExtension } from "@/lib/download"
 import { checkRights } from "@/lib/rights"
+import { TOOLBOX } from "@/lib/tools"
 import type { Asset, Kind } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { ChatRuntimeContext, MessageIdContext, type StudioActivityRef } from "./context"
@@ -59,6 +60,7 @@ const UPLOAD_MENU: { kind: Kind; label: string }[] = [
 
 const STARTERS = [
   { prompt: "Put Emerald slip on Ava", requiresFal: false },
+  { prompt: "Turn my sketch into a dress and try it on", requiresFal: true },
   { prompt: "Change the background of an outfit to a sunlit street", requiresFal: true },
   { prompt: "Render Wrap dress flat in Lilac gingham fabric", requiresFal: false },
   { prompt: "Design a sage silk bias-cut slip dress and generate its flat sketch", requiresFal: true },
@@ -248,6 +250,13 @@ export function AgentChat({
   const [stopping, setStopping] = useState<ReadonlySet<string>>(new Set())
   const resettingRef = useRef(false)
   const sessionRef = useRef(saved.session?.sessionId)
+  const planRunsRef = useRef(planRuns)
+  planRunsRef.current = planRuns
+  /** Updates the ref at once too, so a pick or stop before the next render can't act on an old state. */
+  const showRun = useCallback((run: PlanRunState) => {
+    planRunsRef.current = { ...planRunsRef.current, [run.key]: run }
+    setPlanRuns((prev) => ({ ...prev, [run.key]: run }))
+  }, [setPlanRuns])
   const allAssets = useMemo(() => mergeAssets(library, chatAssets), [library, chatAssets])
   const assetsById = useMemo(() => new Map(allAssets.map((a) => [a.id, a])), [allAssets])
 
@@ -445,8 +454,20 @@ export function AgentChat({
     [suggest],
   )
 
-  const runPlan = useCallback(
-    async (key: string, planId: string, title: string, drafts: StepDraft[]) => {
+  const launchPlan = useCallback(
+    async ({
+      key,
+      planId,
+      title,
+      drafts,
+      resume,
+    }: {
+      key: string
+      planId: string
+      title: string
+      drafts: StepDraft[]
+      resume?: PlanRunState
+    }) => {
       if (
         !runsLoaded ||
         !sessionId ||
@@ -456,6 +477,7 @@ export function AgentChat({
         sessionRef.current !== sessionId ||
         activePlans.current.has(key)
       ) return
+      if (resume && (resume.sessionId !== sessionId || resume.status !== "running")) return
       const runSessionId = sessionId
       const control = { stop: false }
       activePlans.current.set(key, control)
@@ -475,12 +497,13 @@ export function AgentChat({
           drafts,
           assets: allAssets,
           connected,
+          resume,
           shouldStop: () => control.stop,
           onUpdate: async (nextState) => {
             latestObserved = nextState
             await putPlanRun(nextState)
             initialPersisted = true
-            setPlanRuns((prev) => ({ ...prev, [key]: nextState }))
+            showRun(nextState)
           },
           onAssetsProduced: async (produced, demo) => {
             produced.forEach((a) => latestMap.set(a.id, a))
@@ -493,29 +516,46 @@ export function AgentChat({
           },
         })
       } catch {
-        const previous = latestObserved
-          ? restorePlanRun(latestObserved)
-          : {
-              key,
-              planId,
-              title,
-              status: "failed" as const,
-              steps: [],
-              createdAssetIds: [],
-              sessionId: runSessionId,
-              drafts: structuredClone([...drafts]),
-              costLabel: "$0.00",
-              startedAt: Date.now(),
-            }
-        final = {
-          ...previous,
-          status: "failed",
-          finishedAt: Date.now(),
-          error: initialPersisted
-            ? "The browser couldn't save this run. Check fal.ai for any charges before trying it again."
-            : "The run could not start because the browser could not save it.",
+        if (resume && !initialPersisted) {
+          const waitingIdx = resume.steps.findIndex((s) => s.status !== "completed")
+          final = {
+            ...resume,
+            status: "waiting",
+            finishedAt: undefined,
+            error: "Couldn't save your choice. Try picking again.",
+            steps: resume.steps.map((s, idx) => (idx === waitingIdx ? { ...s, status: "waiting" } : s)),
+            drafts: (resume.drafts ?? drafts).map((d, idx) => {
+              if (idx !== waitingIdx) return d
+              const next: StepDraft = { ...d, note: "" }
+              delete next.picked
+              return next
+            }),
+          }
+        } else {
+          const previous = latestObserved
+            ? restorePlanRun(latestObserved)
+            : {
+                key,
+                planId,
+                title,
+                status: "failed" as const,
+                steps: [],
+                createdAssetIds: [],
+                sessionId: runSessionId,
+                drafts: structuredClone([...drafts]),
+                costLabel: "$0.00",
+                startedAt: Date.now(),
+              }
+          final = {
+            ...previous,
+            status: "failed",
+            finishedAt: Date.now(),
+            error: initialPersisted
+              ? "The browser couldn't save this run. Check fal.ai for any charges before trying it again."
+              : "The run could not start because the browser could not save it.",
+          }
         }
-        setPlanRuns((prev) => ({ ...prev, [key]: final! }))
+        showRun(final)
       } finally {
         activePlans.current.delete(key)
         activityRef.current.plans = Math.max(0, activityRef.current.plans - 1)
@@ -527,7 +567,7 @@ export function AgentChat({
         })
       }
 
-      if (final && serverStatus === "online") {
+      if (final && final.status !== "waiting" && serverStatus === "online") {
         void sendRawReport(formatPlanResultMessage(final, latestMap), runSessionId)
       }
     },
@@ -542,16 +582,93 @@ export function AgentChat({
       sendRawReport,
       serverStatus,
       sessionId,
-      setPlanRuns,
+      showRun,
     ],
   )
 
-  const stopPlan = useCallback((key: string) => {
-    const control = activePlans.current.get(key)
-    if (!control || control.stop) return
-    control.stop = true
-    setStopping((prev) => new Set(prev).add(key))
-  }, [])
+  const runPlan = useCallback(
+    async (key: string, planId: string, title: string, drafts: StepDraft[]) => {
+      await launchPlan({ key, planId, title, drafts })
+    },
+    [launchPlan],
+  )
+
+  const pickPlanOption = useCallback(
+    async (key: string, option: StyleOption) => {
+      if (
+        !runsLoaded ||
+        !sessionId ||
+        resettingRef.current ||
+        activityRef.current.deleting ||
+        activityRef.current.mutating ||
+        sessionRef.current !== sessionId ||
+        activePlans.current.has(key)
+      ) return
+      const existing = planRunsRef.current[key]
+      if (!existing || existing.sessionId !== sessionId) return
+      const picked = pickOption(existing, option)
+      if (!picked) return
+      await launchPlan({
+        key,
+        planId: existing.planId,
+        title: existing.title,
+        drafts: picked.drafts ?? existing.drafts ?? [],
+        resume: picked,
+      })
+    },
+    [activityRef, launchPlan, runsLoaded, sessionId],
+  )
+
+  const stopPlan = useCallback(
+    async (key: string) => {
+      const control = activePlans.current.get(key)
+      if (control) {
+        if (control.stop) return
+        control.stop = true
+        setStopping((prev) => new Set(prev).add(key))
+        return
+      }
+      if (
+        !runsLoaded ||
+        !sessionId ||
+        resettingRef.current ||
+        activityRef.current.deleting ||
+        activityRef.current.mutating ||
+        sessionRef.current !== sessionId
+      ) return
+      const existing = planRunsRef.current[key]
+      if (!existing || existing.sessionId !== sessionId || existing.status !== "waiting") return
+
+      const runSessionId = sessionId
+      activePlans.current.set(key, { stop: true })
+      activityRef.current.plans += 1
+      onActivityChange()
+      setStopping((prev) => new Set(prev).add(key))
+      const stopped = stopWaiting(existing)
+      let saved = false
+      try {
+        await putPlanRun(stopped)
+        saved = true
+        showRun(stopped)
+      } catch {
+        showRun({ ...existing, error: "The browser couldn't save the stopped run. Try again." })
+      } finally {
+        activePlans.current.delete(key)
+        activityRef.current.plans = Math.max(0, activityRef.current.plans - 1)
+        onActivityChange()
+        setStopping((prev) => {
+          const next = new Set(prev)
+          next.delete(key)
+          return next
+        })
+      }
+
+      if (saved && serverStatus === "online") {
+        void sendRawReport(formatPlanResultMessage(stopped, new Map(allAssets.map((a) => [a.id, a]))), runSessionId)
+      }
+    },
+    [activityRef, allAssets, onActivityChange, runsLoaded, sendRawReport, serverStatus, sessionId, showRun],
+  )
 
   const setPlanDraft = useCallback((key: string, steps: StepDraft[]) => {
     setPlanDrafts((prev) => ({ ...prev, [key]: steps }))
@@ -569,6 +686,7 @@ export function AgentChat({
       planRuns,
       setPlanDraft,
       runPlan,
+      pickPlanOption,
       stopPlan,
       onAddAsset,
       onSaveAsset,
@@ -590,6 +708,7 @@ export function AgentChat({
       planRuns,
       setPlanDraft,
       runPlan,
+      pickPlanOption,
       stopPlan,
       onAddAsset,
       onSaveAsset,
@@ -673,7 +792,7 @@ export function AgentChat({
               {agent.messages.length === 0 ? (
                 <div className="flex flex-col gap-4 rounded-xl bg-card p-5 ring-1 ring-foreground/10" style={{ boxShadow: "var(--studio-card)" }}>
                   <div className="flex flex-col gap-1">
-                    <span className="stamp text-muted-foreground">24 studio tools available</span>
+                    <span className="stamp text-muted-foreground">{TOOLBOX.length} studio tools available</span>
                     <h3 className="text-base font-medium text-foreground">What would you like to create?</h3>
                     <p className="text-xs text-charcoal">
                       Chat text and attachment details go to Claude. Connected image steps send their inputs to fal.ai only after you approve a plan.
