@@ -3,12 +3,19 @@ import { z } from "zod/v4"
 
 export const ASSET_KINDS = ["dress", "model", "sketch", "look", "fabric"] as const
 
+export const StyleOptionProps = z.object({
+  label: z.string().describe("Short display label for the colour and fabric option, e.g. 'Sage silk satin'"),
+  colour: z.string().describe("Hex colour code '#rrggbb' for the swatch chip, e.g. '#9caf88'"),
+  note: z.string().describe("Prompt note filled into the step when this option is picked"),
+})
+
 export const PlanStepProps = z.object({
   stepId: z.string().describe("Short unique id within the plan, e.g. 's1', 's2'"),
   tool: z.string().describe("Exact tool id from the studio toolbox, e.g. 'try-on', 'campaign', 'text-to-image'"),
   images: z.record(z.string(), z.string()).optional().describe("Map of slot key to asset id or '$step:<stepId>'"),
   choices: z.record(z.string(), z.string()).optional().describe("Map of choice id to selected option string"),
   note: z.string().optional().describe("Optional or required text prompt/note for the tool"),
+  options: z.array(StyleOptionProps).optional().describe("Optional 3-5 colour and fabric choices for the user to pick before this step runs"),
 })
 
 export const AssetStripProps = z.object({
@@ -84,7 +91,7 @@ export const CHAT_PROMPT_RULES = [
   "Always put root = ChatBlock([...]) as the very first line inside ```openui-lang fences.",
   "Every tool in PlanStep.tool MUST be an exact tool id from the Studio Toolbox list. Every slot key in images and option in choices MUST match that tool's definition.",
   "Every asset id in images, assetIds, leftId, or rightId MUST come verbatim from clientContext.assets (or '$step:<stepId>' referencing an earlier PlanStep in the same ToolPlan). Never invent ids.",
-  "Never guess or auto-fill an empty slot with an unrelated asset if the user did not choose one; omit the slot so the user can pick inside the card, or include an AssetUpload card if they want to add a new image.",
+  "Never guess or auto-fill an empty slot with an unrelated asset if the user did not choose one; omit the slot so the user can pick inside the card, or include an AssetUpload card if they want to add a new image. The one exception is the avatar in a sketch chain.",
   "Check clientContext.assets[*].rights before proposing a step. If an asset has allowed: false, explain the rights block clearly in prose instead of claiming it can run.",
   "Verify chained steps: the output kind (makes) of an earlier step referenced by '$step:<stepId>' MUST be allowed in the downstream slot's kinds.",
   "Keep brand names, logos, and real people's names or living artists out of every note field.",

@@ -1,5 +1,4 @@
-/** Same shape as StyleOption in runner.ts. */
-interface StyleOption { label: string; colour: string; note: string }
+import type { StyleOption } from "./runner"
 
 export const COLOURS = [
   { name: "sage", hex: "#9caf88" },

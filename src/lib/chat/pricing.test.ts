@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest"
+import { LIBRARY } from "@/lib/data"
 import { defaultChoices, TOOLBOX, toolById } from "@/lib/tools"
 import { estimatePlanCost, estimateStepCost, parsePriceRange } from "./pricing"
+import { normalizeStepDraft, validatePlan } from "./runner"
 
 describe("chat pricing", () => {
   it("parses every tool price string in TOOLBOX cleanly", () => {
@@ -57,4 +59,16 @@ describe("chat pricing", () => {
     expect(plan.hasVectorizingFee).toBe(true)
     expect(plan.label).toBe("~$0.12–$0.21 + vectorizing fee")
   })
+})
+
+it("prices a step whose note comes from a later pick, so approval covers it", () => {
+  const draft = normalizeStepDraft({
+    stepId: "s1", tool: "redesign", images: { dress: "dress-slip" },
+    options: [{ label: "Sage linen", colour: "#9caf88", note: "sage linen" }],
+  })
+  const noted = { ...draft, options: undefined, note: "sage linen" }
+  const before = validatePlan([draft], LIBRARY, true), after = validatePlan([noted], LIBRARY, true)
+  expect(after.cost.max).toBeGreaterThan(0)
+  expect(before.cost).toEqual(after.cost)
+  expect(before.steps[0].cost).toEqual(after.steps[0].cost)
 })

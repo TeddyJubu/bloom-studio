@@ -3,12 +3,19 @@ import { defaultChoices, runTool, shownChoices, toolById, type Brief, type Outco
 import type { Asset, Kind } from "@/lib/types"
 import { estimatePlanCost, estimateStepCost, type PlanCostEstimate, type StepCostEstimate } from "./pricing"
 
+export interface StyleOption {
+  label: string
+  colour: string
+  note: string
+}
+
 export interface RawPlanStep {
   stepId: string
   tool: string
   images?: Record<string, string>
   choices?: Record<string, string>
   note?: string
+  options?: unknown
 }
 
 export interface StepDraft {
@@ -17,9 +24,11 @@ export interface StepDraft {
   images: Record<string, string>
   choices: Record<string, string>
   note: string
+  options?: StyleOption[]
+  picked?: StyleOption
 }
 
-export type StepStatus = "pending" | "running" | "completed" | "failed" | "cancelled" | "interrupted"
+export type StepStatus = "pending" | "running" | "waiting" | "completed" | "failed" | "cancelled" | "interrupted"
 
 export interface StepRunState {
   stepId: string
@@ -30,13 +39,14 @@ export interface StepRunState {
   demo: boolean
   message?: string
   costLabel: string
+  startedAt?: number
 }
 
 export interface PlanRunState {
   key: string
   planId: string
   title: string
-  status: "idle" | "running" | "completed" | "failed" | "stopped" | "interrupted"
+  status: "idle" | "running" | "waiting" | "completed" | "failed" | "stopped" | "interrupted"
   steps: StepRunState[]
   createdAssetIds: string[]
   sessionId?: string
@@ -45,6 +55,67 @@ export interface PlanRunState {
   error?: string
   startedAt: number
   finishedAt?: number
+  connected?: boolean
+}
+
+export const needsPick = (d: StepDraft): boolean => d.options !== undefined && !d.picked
+
+const HEX_COLOUR_RE = /^#[0-9a-f]{6}$/i
+const MAX_OPTIONS = 5
+const MAX_OPTION_LABEL = 60
+const MAX_OPTION_NOTE = 160
+
+/** Validates, trims, bounds, and deduplicates model-supplied style options. */
+export function cleanOptions(raw: unknown): StyleOption[] {
+  if (!Array.isArray(raw)) return []
+  const cleaned: StyleOption[] = []
+  const seenLabels = new Set<string>()
+  for (const item of raw) {
+    if (!item || typeof item !== "object") continue
+    const rec = item as Record<string, unknown>
+    if (typeof rec.label !== "string" || typeof rec.colour !== "string" || typeof rec.note !== "string") continue
+    const label = rec.label.trim().slice(0, MAX_OPTION_LABEL).trim()
+    const colour = rec.colour.trim()
+    const note = rec.note.trim().slice(0, MAX_OPTION_NOTE).trim()
+    if (!label || !note || !HEX_COLOUR_RE.test(colour)) continue
+    const labelKey = label.toLowerCase()
+    if (seenLabels.has(labelKey)) continue
+    seenLabels.add(labelKey)
+    cleaned.push({ label, colour, note })
+    if (cleaned.length >= MAX_OPTIONS) break
+  }
+  return cleaned
+}
+
+/** Purely applies a chosen option to a waiting run, transitioning it out of waiting so double-picks return null. */
+export function pickOption(run: PlanRunState, option: StyleOption): PlanRunState | null {
+  if (run.status !== "waiting") return null
+  const idx = run.steps.findIndex((s) => s.status === "waiting")
+  if (idx === -1 || !run.drafts?.[idx] || !needsPick(run.drafts[idx])) return null
+  return {
+    ...run,
+    status: "running",
+    steps: run.steps.map((s, i) => (i === idx ? { ...s, status: "pending" } : s)),
+    drafts: run.drafts.map((d, i) =>
+      i === idx ? { ...d, picked: { ...option }, note: option.note } : d,
+    ),
+  }
+}
+
+/** Cancels waiting and pending steps on a paused run and marks the run stopped. */
+export function stopWaiting(run: PlanRunState): PlanRunState {
+  if (run.status !== "waiting") return run
+  return {
+    ...run,
+    status: "stopped",
+    error: undefined,
+    finishedAt: Date.now(),
+    steps: run.steps.map((step) =>
+      step.status === "waiting" || step.status === "pending"
+        ? { ...step, status: "cancelled", message: "Skipped after you stopped the plan." }
+        : step,
+    ),
+  }
 }
 
 export function planKey(sessionId: string, messageId: string, planId: string) {
@@ -127,6 +198,7 @@ export function normalizeStepDraft(raw: RawPlanStep): StepDraft {
     images: { ...(raw.images ?? {}) },
     choices,
     note: raw.note ?? "",
+    ...(raw.options !== undefined && raw.options !== null ? { options: cleanOptions(raw.options) } : {}),
   }
 }
 
@@ -177,6 +249,7 @@ export function validatePlan(
   const priorKinds = new Map<string, Kind>()
   const seenIds = new Set<string>()
   const steps: StepValidation[] = []
+  const costBriefs: { tool: Tool; brief: Brief }[] = []
   const errors: string[] = []
 
   if (drafts.length === 0) {
@@ -209,7 +282,10 @@ export function validatePlan(
     }
 
     const brief = normalizeBrief(tool, draft)
-    const cost = estimateStepCost(tool, brief, connected)
+    // A pick fills the note later, and some tools count images by it. Approval has to cover that.
+    const costBrief = needsPick(draft) ? { ...brief, note: brief.note || "picked later" } : brief
+    costBriefs.push({ tool, brief: costBrief })
+    const cost = estimateStepCost(tool, costBrief, connected)
 
     for (const slot of tool.inputs) {
       const value = draft.images[slot.key]
@@ -244,11 +320,16 @@ export function validatePlan(
       }
     }
 
-    if (tool.note?.required && !brief.note) {
-      stepErrors.push(`Fill in “${tool.note.label}” first.`)
+    if (draft.options !== undefined && !tool.note) {
+      stepErrors.push(`${tool.name} does not take a note, so it cannot have options.`)
     }
-    if (tool.count?.(brief) === 0) {
-      stepErrors.push("Choose at least one change first.")
+    if (!needsPick(draft)) {
+      if (tool.note?.required && !brief.note) {
+        stepErrors.push(`Fill in “${tool.note.label}” first.`)
+      }
+      if (tool.count?.(brief) === 0) {
+        stepErrors.push("Choose at least one change first.")
+      }
     }
     if (!connected && !tool.demo) {
       stepErrors.push(`Add your fal.ai API key in Settings to use ${tool.name}.`)
@@ -269,10 +350,7 @@ export function validatePlan(
     errors.push(...stepErrors)
   }
 
-  const planCost = estimatePlanCost(
-    steps.map((s) => ({ tool: s.tool, brief: s.brief })),
-    connected,
-  )
+  const planCost = estimatePlanCost(costBriefs, connected)
 
   return {
     valid: errors.length === 0 && drafts.length > 0,
@@ -290,10 +368,53 @@ export interface ExecutePlanOptions {
   drafts: readonly StepDraft[]
   assets: readonly Asset[]
   connected: boolean
+  resume?: PlanRunState
   runToolFn?: (tool: Tool, picked: Picked, brief: Brief, expectedConnected?: boolean) => Promise<Outcome>
   shouldStop?: () => boolean
   onUpdate: (state: PlanRunState) => void | Promise<void>
   onAssetsProduced: (assets: Asset[], demo: boolean) => Promise<void> | void
+}
+
+function preflightResume(
+  resume: PlanRunState,
+  runDrafts: readonly StepDraft[],
+  validation: PlanValidation,
+  connected: boolean,
+  startIndex: number,
+  stepOutputs: ReadonlyMap<string, Asset>,
+): string | null {
+  if (resume.connected !== connected) {
+    return "The fal.ai connection changed while paused. Review and pick again or stop the plan."
+  }
+  if (resume.steps.length !== runDrafts.length) {
+    return "Plan steps no longer match the paused run."
+  }
+  for (let j = startIndex; j < runDrafts.length; j++) {
+    if (resume.steps[j]?.status === "completed") continue
+    const vStep = validation.steps[j]
+    if (!vStep?.valid) {
+      return vStep?.errors[0] ?? "Plan cannot continue yet."
+    }
+    const tool = vStep.tool!
+    for (const slot of tool.inputs) {
+      const refStepId = parseStepRef(runDrafts[j].images[slot.key])
+      if (!refStepId) continue
+      const refIdx = runDrafts.findIndex((d) => d.stepId === refStepId)
+      if (refIdx < 0 || resume.steps[refIdx]?.status !== "completed") continue
+      const asset = stepOutputs.get(refStepId)
+      if (!asset) {
+        return `Step "${refStepId}" did not keep an image for ${slot.label.toLowerCase()}.`
+      }
+      if (!slot.kinds.includes(asset.kind)) {
+        return `"${asset.name}" is a ${asset.kind}, which cannot be used as ${slot.label.toLowerCase()}.`
+      }
+      const rights = checkRights(asset)
+      if (!rights.allowed) {
+        return `${asset.name}: ${rights.reason}`
+      }
+    }
+  }
+  return null
 }
 
 export async function executePlan({
@@ -304,56 +425,104 @@ export async function executePlan({
   drafts,
   assets,
   connected,
+  resume,
   runToolFn = runTool,
   shouldStop,
   onUpdate,
   onAssetsProduced,
 }: ExecutePlanOptions): Promise<PlanRunState> {
-  const startedAt = Date.now()
-  const runDrafts = structuredClone([...drafts])
+  const sourceDrafts = resume ? (resume.drafts ?? drafts) : drafts
+  const runDrafts = structuredClone([...sourceDrafts])
   const validation = validatePlan(runDrafts, assets, connected)
-  const initialSteps: StepRunState[] = runDrafts.map((d, idx) => ({
-    stepId: d.stepId,
-    toolId: d.tool,
-    toolName: validation.steps[idx]?.tool?.name ?? d.tool,
-    status: "pending",
-    assetIds: [],
-    demo: false,
-    costLabel: validation.steps[idx]?.cost.label ?? "$0.00",
-  }))
-
-  let state: PlanRunState = {
-    key,
-    planId,
-    title,
-    status: "running",
-    steps: initialSteps,
-    createdAssetIds: [],
-    sessionId,
-    drafts: runDrafts,
-    costLabel: validation.cost.label,
-    startedAt,
-  }
-
-  if (!validation.valid) {
-    state = {
-      ...state,
-      status: "failed",
-      error: validation.errors[0] ?? "Plan cannot run yet.",
-      finishedAt: Date.now(),
-      steps: initialSteps.map((s, idx) => ({
-        ...s,
-        status: idx === 0 ? "failed" : "cancelled",
-        message: idx === 0 ? validation.errors[0] : "Skipped.",
-      })),
-    }
-    await onUpdate(state)
-    return state
-  }
-
   const assetsById = new Map(assets.map((a) => [a.id, a]))
   const stepOutputs = new Map<string, Asset>()
-  const createdAssetIds: string[] = []
+  const createdAssetIds: string[] = resume ? [...resume.createdAssetIds] : []
+
+  let state: PlanRunState
+  let startIndex = 0
+
+  if (resume) {
+    startIndex = resume.steps.findIndex((s) => s.status !== "completed")
+    if (startIndex === -1) return resume
+
+    for (const step of resume.steps) {
+      if (step.status !== "completed") continue
+      const outId = step.assetIds[0]
+      const asset = outId ? assetsById.get(outId) : undefined
+      if (asset) stepOutputs.set(step.stepId, asset)
+    }
+
+    state = {
+      ...resume,
+      status: "running",
+      error: undefined,
+      finishedAt: undefined,
+      drafts: runDrafts,
+      steps: resume.steps.map((s) =>
+        s.status === "completed" ? s : { ...s, status: "pending", message: undefined },
+      ),
+    }
+
+    const preflightError = preflightResume(resume, runDrafts, validation, connected, startIndex, stepOutputs)
+    if (preflightError) {
+      const undoneDrafts = runDrafts.map((d, idx) => {
+        if (idx !== startIndex) return d
+        const next: StepDraft = { ...d, note: "" }
+        delete next.picked
+        return next
+      })
+      state = {
+        ...state,
+        status: "waiting",
+        error: preflightError,
+        drafts: undoneDrafts,
+        steps: state.steps.map((s, idx) => (idx === startIndex ? { ...s, status: "waiting", message: undefined } : s)),
+      }
+      await onUpdate(state)
+      return state
+    }
+  } else {
+    const startedAt = Date.now()
+    const initialSteps: StepRunState[] = runDrafts.map((d, idx) => ({
+      stepId: d.stepId,
+      toolId: d.tool,
+      toolName: validation.steps[idx]?.tool?.name ?? d.tool,
+      status: "pending",
+      assetIds: [],
+      demo: false,
+      costLabel: validation.steps[idx]?.cost.label ?? "$0.00",
+    }))
+
+    state = {
+      key,
+      planId,
+      title,
+      status: "running",
+      steps: initialSteps,
+      createdAssetIds: [],
+      sessionId,
+      drafts: runDrafts,
+      costLabel: validation.cost.label,
+      startedAt,
+      connected,
+    }
+
+    if (!validation.valid) {
+      state = {
+        ...state,
+        status: "failed",
+        error: validation.errors[0] ?? "Plan cannot run yet.",
+        finishedAt: Date.now(),
+        steps: initialSteps.map((s, idx) => ({
+          ...s,
+          status: idx === 0 ? "failed" : "cancelled",
+          message: idx === 0 ? validation.errors[0] : "Skipped.",
+        })),
+      }
+      await onUpdate(state)
+      return state
+    }
+  }
 
   const publish = async (next: PlanRunState) => {
     state = next
@@ -375,13 +544,23 @@ export async function executePlan({
     })
   }
 
-  for (let i = 0; i < runDrafts.length; i++) {
+  for (let i = startIndex; i < runDrafts.length; i++) {
+    if (state.steps[i]?.status === "completed") continue
     if (shouldStop?.()) {
       await stop()
       return state
     }
 
     const draft = runDrafts[i]
+    if (needsPick(draft)) {
+      await publish({
+        ...state,
+        status: "waiting",
+        createdAssetIds: [...createdAssetIds],
+        steps: state.steps.map((s, idx) => (idx === i ? { ...s, status: "waiting", message: undefined } : s)),
+      })
+      return state
+    }
     const vStep = validation.steps[i]
     const tool = vStep.tool!
     const brief = vStep.brief
@@ -432,7 +611,9 @@ export async function executePlan({
 
     await publish({
       ...state,
-      steps: state.steps.map((s, idx) => (idx === i ? { ...s, status: "running", message: undefined } : s)),
+      steps: state.steps.map((s, idx) =>
+        idx === i ? { ...s, status: "running", message: undefined, startedAt: Date.now() } : s,
+      ),
     })
 
     if (shouldStop?.()) {
