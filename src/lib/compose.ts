@@ -7,7 +7,7 @@ export class PixelsBlocked extends Error {
   }
 }
 
-function loadImage(src: string) {
+export function loadImage(src: string) {
   return new Promise<HTMLImageElement>((resolve, reject) => {
     const img = new Image()
     if (/^https?:/.test(src)) img.crossOrigin = "anonymous"
@@ -17,14 +17,14 @@ function loadImage(src: string) {
   })
 }
 
-function makeCanvas(width: number, height: number) {
+export function makeCanvas(width: number, height: number) {
   const el = document.createElement("canvas")
   el.width = width
   el.height = height
   return { el, ctx: el.getContext("2d", { willReadFrequently: true })! }
 }
 
-function toPng(el: HTMLCanvasElement) {
+export function toPng(el: HTMLCanvasElement) {
   try {
     return el.toDataURL("image/png")
   } catch {
@@ -49,7 +49,7 @@ function cornerColor(data: Uint8ClampedArray, width: number, height: number) {
 }
 
 /** Remove a plain backdrop (and its soft shadow) and crop to what's left. */
-function cutOut(img: HTMLImageElement) {
+export function cutOut(img: HTMLImageElement) {
   const { el, ctx } = makeCanvas(img.naturalWidth, img.naturalHeight)
   ctx.drawImage(img, 0, 0)
   let pixels: ImageData

@@ -79,6 +79,14 @@ export async function textToImage(prompt: string, { ratio, count }: Settings): P
   return { images: made, error: `Made ${made.length} of ${count} images. ${(failed.reason as Error).message}` }
 }
 
+/** Any image endpoint. Reads `images` or `image`, and keeps the bytes. Pass only fields the endpoint documents. */
+export async function runImage(model: string, input: object): Promise<string> {
+  const out = await call<{ images?: { url?: string }[]; image?: { url?: string } }>(model, input)
+  const url = out?.images?.find((i) => i?.url)?.url ?? out?.image?.url
+  if (!url) throw Error("fal.ai returned no image. Try different wording.")
+  return keep(url)
+}
+
 export const editImage = async (prompt: string, image_urls: string[], ratio = "3:4") =>
   (await images(`${IMAGE}/edit`, { prompt, image_urls, image_size: SIZES[ratio] }))[0]
 

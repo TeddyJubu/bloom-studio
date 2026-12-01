@@ -10,7 +10,7 @@ import { dataUrl } from "@/lib/fal"
 import type { Asset, Basis, Kind } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
-export type AddableKind = Exclude<Kind, "look">
+export type AddableKind = Exclude<Kind, "look" | "fabric">
 
 const COPY: Record<AddableKind, { title: string; hint: string; accept: string[] }> = {
   dress: { title: "Add a dress", hint: "A clear front view on a plain background works best.", accept: ["image/*"] },

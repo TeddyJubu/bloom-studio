@@ -1,0 +1,43 @@
+import { afterEach, expect, it, vi } from "vitest"
+import type { Asset } from "../types"
+import { runTool, TOOLBOX, together, type Tool } from "./index"
+afterEach(() => vi.unstubAllGlobals())
+const asset = (over: Partial<Asset> = {}): Asset => ({ id: "a", kind: "dress", name: "A", src: "a", aiGenerated: false, rights: { basis: "own", confirmed: true }, ...over })
+const out = { asset: asset(), demo: false }
+const tool = (over: Partial<Tool> = {}): Tool => ({ id: "t", name: "T", description: "", groups: [], inputs: [{ key: "g", label: "Design", kinds: ["dress"] }], makes: "dress", runLabel: "Run", price: "", make: vi.fn(async () => out), ...over })
+const key = (fal: string) => vi.stubGlobal("localStorage", { getItem: () => JSON.stringify({ fal }) })
+const brief = { note: "", choice: {} }
+it("checks rights before anything else, optional images included", async () => {
+  key("k")
+  const t = tool({ inputs: [{ key: "g", label: "Design", kinds: ["dress"] }, { key: "x", label: "More", kinds: ["look"], optional: true }] })
+  const r = await runTool(t, { g: asset(), x: asset({ kind: "look", name: "Bad" }) }, brief)
+  expect(r.message).toMatch(/^Bad: /)
+  expect(t.make).not.toHaveBeenCalled()
+})
+it.each<[string, Partial<Tool>, string]>([
+  ["a missing image", { inputs: [{ key: "z", label: "Fabric", kinds: ["fabric"] }] }, "Pick an image for fabric."],
+  ["a missing note", { note: { label: "Edit", placeholder: "", required: true } }, "Fill in “Edit” first."],
+  ["nothing to do", { count: () => 0 }, "Choose at least one change first."],
+])("doesn't spend money on %s", async (_n, over, message) => {
+  key("k")
+  const t = tool(over)
+  expect(await runTool(t, { g: asset() }, brief)).toEqual({ asset: null, demo: false, message })
+  expect(t.make).not.toHaveBeenCalled()
+})
+it("without a key uses the demo, or says what is needed", async () => {
+  key("")
+  const demo = vi.fn(async () => ({ ...out, demo: true })), t = tool({ demo })
+  expect((await runTool(t, { g: asset() }, brief)).demo).toBe(true)
+  expect(t.make).not.toHaveBeenCalled()
+  expect((await runTool(tool(), { g: asset() }, brief)).message).toBe("Add your fal.ai API key in Settings to use T.")
+})
+it("shows a failure and keeps partial sets", async () => {
+  key("k")
+  expect((await runTool(tool({ make: async () => { throw Error("boom") } }), { g: asset() }, brief)).message).toBe("boom")
+  expect(await together([async () => asset(), async () => { throw Error("no") }])).toMatchObject({ asset: { id: "a" }, message: "Made 1 of 2 images. no" })
+})
+it("has unique ids, and unique slot keys in each tool", () => {
+  const ids = TOOLBOX.map((t) => t.id)
+  expect(new Set(ids).size).toBe(ids.length)
+  for (const t of TOOLBOX) expect(new Set(t.inputs.map((s) => s.key)).size).toBe(t.inputs.length)
+})

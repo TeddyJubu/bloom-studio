@@ -3,8 +3,8 @@ const ok = (label: string): RightsCheck => ({ allowed: true, label, tone: "ok" }
 const no = (label: string, tone: "warn" | "blocked", reason: string): RightsCheck => ({ allowed: false, label, tone, reason })
 
 export function checkRights({ rights, kind }: Asset): RightsCheck {
-  if (kind === "model" && rights.basis !== "generated" && !rights.personConsent)
-    return no("Needs consent", "blocked", "Photos of real people need their consent before they're used for try-on.")
+  if ((kind === "model" || kind === "look") && rights.basis !== "generated" && !rights.personConsent)
+    return no("Needs consent", "blocked", "Photos of real people need their consent before the tools use them.")
   switch (rights.basis) {
     case "generated": return ok("AI-generated")
     case "own": return rights.confirmed ? ok("Your image") : no("Unconfirmed", "warn", "Confirm that you own this image.")

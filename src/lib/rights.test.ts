@@ -20,6 +20,8 @@ describe("checkRights", () => {
     ["model no consent", make({ confirmed: true }, "model"), false, "Needs consent", "blocked"],
     ["model consent", make({ confirmed: true, personConsent: true }, "model"), true, "Your image", "ok"],
     ["model consent, unconfirmed", make({ personConsent: true }, "model"), false, "Unconfirmed", "warn"],
+    ["photo no consent", make({ confirmed: true }, "look"), false, "Needs consent", "blocked"],
+    ["photo consent", make({ confirmed: true, personConsent: true }, "look"), true, "Your image", "ok"],
     ["generated model", make({ basis: "generated" }, "model"), true, "AI-generated", "ok"],
   ])("%s", (_n, a, allowed, label, tone) => expect(checkRights(a)).toMatchObject({ allowed, label, tone }))
 })

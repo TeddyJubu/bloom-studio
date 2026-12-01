@@ -1,4 +1,4 @@
-export type Kind = "dress" | "model" | "sketch" | "look"
+export type Kind = "dress" | "model" | "sketch" | "look" | "fabric"
 export type Basis = "own" | "licensed" | "public-domain" | "web" | "generated"
 export type Tone = "ok" | "warn" | "blocked"
 export type ToolId = "try-on" | "campaign" | "catalog" | "dress-to-sketch" | "sketch-to-dress"

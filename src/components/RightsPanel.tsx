@@ -6,7 +6,7 @@ import { checkRights } from "@/lib/rights"
 import type { Asset, Basis, Kind } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
-const KIND: Record<Kind, string> = { dress: "Dress", model: "Model", sketch: "Sketch", look: "Try-on result" }
+const KIND: Record<Kind, string> = { dress: "Dress", model: "Model", sketch: "Sketch", look: "Photo or look", fabric: "Fabric" }
 const SOURCE: Record<Basis, string> = {
   own: "Owned by you",
   licensed: "Licensed",

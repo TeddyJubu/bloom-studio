@@ -1,0 +1,37 @@
+# Toolbox contract
+
+Every tool is a `Tool` (`src/lib/tools/contract.ts`) in one file per group, joined in `index.ts`.
+`runTool` checks rights, inputs, note and key, then calls `make`. Never call `make` directly.
+
+| Branch | Owns (nobody else edits these) |
+| --- | --- |
+| tools/fabric | `lib/tools/fabric*.ts`, `lib/compose-fabric.ts`, `public/fashion/fabric-*`, `LIBRARY` in `lib/data.ts` |
+| tools/design | `lib/tools/design*.ts`, `lib/provider.ts`, `lib/provider.test.ts` |
+| tools/image | `lib/tools/image*.ts`, `lib/compose-image.ts` |
+| tools/realtime | `lib/tools/realtime*.ts`, `lib/realtime*.ts`, `components/RealTimeDesign.tsx`, `styles/realtime.css` |
+| tools/gallery | `App.tsx`, the other components, `lib/tools/existing*.ts`, `lib/pins*.ts`, `styles/gallery.css`, `main.tsx` |
+
+Shared and read-only: `contract.ts`, `index.ts`, `types.ts`, `rights.ts`, `fal.ts`, `compose.ts`, `refine.css`. `fal.ts` exports
+`runImage(model, input)` for any image endpoint, and `editImage` / `textToImage` for MAI-Image-2.7.
+Send images as JPEG data URLs from `compose.toJpeg(src)` (PNG where the endpoint says so). Put endpoint ids at the top of your file.
+
+## Endpoints (schemas and prices checked against fal.ai, 2026-12-01)
+
+| Endpoint | Input | Price |
+| --- | --- | --- |
+| `fal-ai/nano-banana/edit` | `prompt, image_urls[], aspect_ratio` (auto, 21:9, 16:9, 3:2, 4:3, 5:4, 1:1, 4:5, 3:4, 2:3, 9:16), `output_format` png, `sync_mode` | $0.0398/image |
+| `bria/fibo-edit/sketch_to_colored_image` | `image_url` only: no prompt, no sync_mode | $0.04/image |
+| `bria/fibo-edit-1.5/virtual-try-on` | `person_image_url, garment_image_urls[1-3], instruction, aspect_ratio, sync_mode` | $0.04/image |
+| `pixelcut/background-removal` | `image_url` (JPEG or PNG), `output_format: "rgba", sync_mode` | $0.016/image |
+| `fal-ai/recraft/upscale/crisp` | `image_url` must be PNG, `sync_mode, enable_safety_checker` | $0.004/image |
+| `fal-ai/z-image/turbo/tiling/lora` | `prompt, image_size` ("square_hd" = 1024²), `tiling_mode: "both", output_format, sync_mode` | $0.025/megapixel |
+| `openai/gpt-image-2.6/sunburst/edit` | `prompt, image_urls[], mask_url` (white = edit, black = keep), `image_size: "auto", quality, output_format, sync_mode` | $1/unit; units per image not published |
+| `fal-ai/flux-2/klein/4b/edit` | `prompt, image_urls[1-4], image_size {width,height}, seed, output_format, sync_mode` | $0.01/megapixel |
+| MAI-Image-2.7 (`editImage`, `textToImage`) | see `fal.ts`; up to 5 images | about $0.04-0.07/image |
+
+Never turn off or relax a model's safety settings. Set `enable_safety_checker: true` where it exists.
+
+## Honesty
+
+Describe what a tool does, not more. Sketch rendering, flats, fabric and print previews are visualisations, not tech packs, CAD,
+repeat-accurate artwork or colour-accurate production files. Where no dedicated endpoint exists, say so in a short note in the description.
