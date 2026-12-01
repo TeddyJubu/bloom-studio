@@ -6,7 +6,7 @@ import { checkRights } from "@/lib/rights"
 import type { Asset, Basis, Kind } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
-const KIND: Record<Kind, string> = { dress: "Dress", model: "Model", sketch: "Sketch", look: "Photo or look", fabric: "Fabric" }
+const KIND: Record<Kind, string> = { dress: "Design", model: "Avatar", sketch: "Sketch", look: "Photo or look", fabric: "Fabric or print" }
 const SOURCE: Record<Basis, string> = {
   own: "Owned by you",
   licensed: "Licensed",
@@ -58,7 +58,7 @@ function AssetRights({ asset }: { asset: Asset }) {
           )}
         />
         <Row label="AI-generated" value={asset.aiGenerated ? "Yes" : "No"} />
-        <Row label="Person consent" value={asset.kind === "model" && rights.basis !== "generated" ? (rights.personConsent ? "Given" : "Missing") : undefined} />
+        <Row label="Person consent" value={(asset.kind === "model" || asset.kind === "look") && rights.basis !== "generated" ? (rights.personConsent ? "Given" : "Missing") : undefined} />
         {asset.note && <Row label="Note" value={asset.note} />}
       </dl>
     </section>
