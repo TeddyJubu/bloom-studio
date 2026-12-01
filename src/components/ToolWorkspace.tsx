@@ -5,6 +5,7 @@ import { RealTimeDesign } from "@/components/RealTimeDesign"
 import { inOrder } from "@/components/slots"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { ChoiceField } from "@/components/ui/choice"
+import { Price } from "@/components/ui/count"
 import { Input } from "@/components/ui/input"
 import { Notice, Status } from "@/components/ui/status"
 import { Working } from "@/components/ui/working"
@@ -152,6 +153,7 @@ export function ToolWorkspace(props: Props) {
                   {asset
                     ? <img key={asset.id} src={asset.src} alt={asset.name} className={cn("size-full", CONTAINED.includes(asset.kind) ? "object-contain" : "object-cover", asset.kind === "sketch" && "p-6")} />
                     : <p className="max-w-56 px-4 text-center text-sm text-muted-foreground">{running ? <Working label="Working on it" /> : result?.message ?? "Your result shows up here."}</p>}
+                  {asset && running && <span className="absolute bottom-3 left-3 photo-tag flex p-1.5!"><Working label="Working on it" /></span>}
                   {asset && (
                     <span className="absolute top-3 left-3 photo-tag stamp">
                       AI-generated{result?.demo ? " · demo" : ""}
@@ -202,7 +204,7 @@ export function ToolWorkspace(props: Props) {
               )}
               <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
                 <p id={hint} className="min-w-40 flex-1 text-xs text-muted-foreground">
-                  {costLabel}
+                  <Price label={costLabel} />
                   {reason && <span className="block text-foreground">{reason}</span>}
                 </p>
                 <Button type="submit" size="lg" aria-describedby={hint} loading={running} disabled={!!reason || !!blocked || running}>

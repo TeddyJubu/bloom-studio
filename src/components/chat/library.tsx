@@ -6,6 +6,7 @@ import { z } from "zod/v4"
 import { AddAssetDialog } from "@/components/AddAssetDialog"
 import { ToolIcon } from "@/components/ToolIcon"
 import { Button, buttonVariants } from "@/components/ui/button"
+import { Price } from "@/components/ui/count"
 import { Input } from "@/components/ui/input"
 import { ChoiceField } from "@/components/ui/choice"
 import { Notice, Status, StepBadge } from "@/components/ui/status"
@@ -718,7 +719,7 @@ function ToolPlanCard({
       <footer className="flex shrink-0 flex-col gap-2.5 border-t pt-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0 flex-1 text-xs text-muted-foreground">
           <p className="font-medium text-foreground">
-            {visibleRun ? "Approved estimate" : "Estimated total"}: {displayCost}
+            {visibleRun ? "Approved estimate" : "Estimated total"}: <Price label={displayCost} />
           </p>
           <p aria-live={showChain ? undefined : "polite"} aria-atomic="true" className="mt-1">
           {isStreaming ? (

@@ -40,6 +40,7 @@ export function HistoryArchive({ entry, onUse, onOpenTools, query, savedCount }:
         <figure className="mx-auto flex min-h-[12rem] w-full min-w-0 flex-1 flex-col px-1">
           <div className="flex min-h-[12rem] min-w-0 max-h-[65svh] flex-1 items-center justify-center overflow-hidden rounded-lg bg-muted/40 p-2 ring-1 ring-foreground/5">
             <img
+              key={entry.id}
               src={entry.src}
               alt={entry.title}
               className="h-full w-full max-h-full max-w-full object-contain"

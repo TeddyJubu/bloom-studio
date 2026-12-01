@@ -11,10 +11,12 @@ import { inOrder, resolvePicks, slotFor, type Picks } from "@/components/slots"
 import { ToolGallery } from "@/components/ToolGallery"
 import { ToolLibrary } from "@/components/ToolLibrary"
 import { ToolWorkspace, type Result } from "@/components/ToolWorkspace"
+import { RunToast, type Finished } from "@/components/ui/run-toast"
 import { Notice } from "@/components/ui/status"
 import { readApiKeys } from "@/lib/api-keys"
 import { archiveEntries, type ArchiveEntry } from "@/lib/archive"
 import { mergeAssets } from "@/lib/chat/context"
+import { planNews } from "@/lib/chat/news"
 import type { PlanRunState } from "@/lib/chat/runner"
 import { clearChatStore, clearSavedEveSession, deleteChatAsset, loadChatStore, putChatAsset, readAgentUrl, updateChatAssetIfExists } from "@/lib/chat/store"
 import { HISTORY, LIBRARY } from "@/lib/data"
@@ -67,6 +69,20 @@ export function App() {
   const [draftAddition, setDraftAddition] = useState<Asset | null>(null)
   const [chatResetNonce, setChatResetNonce] = useState(0)
   const [serverStatus, setServerStatus] = useState<"checking" | "online" | "offline">("checking")
+  const [finished, setFinished] = useState<Finished | null>(null)
+  const here = mode === "agent" ? "agent" : mode === "tools" ? openId : null
+  const hereRef = useRef(here)
+  hereRef.current = here
+  const announce = useCallback((news: Omit<Finished, "id">) => {
+    // ponytail: one toast, the newest wins. Stack them if people run many tools at once.
+    if (hereRef.current !== news.place) setFinished((last) => ({ ...news, id: (last?.id ?? 0) + 1 }))
+  }, [])
+  const seenRunsRef = useRef(planRuns)
+  useEffect(() => {
+    const news = planNews(seenRunsRef.current, planRuns)
+    seenRunsRef.current = planRuns
+    if (news) announce({ ...news, ok: news.title === "Plan finished", place: "agent" })
+  }, [planRuns, announce])
   const latestAssetsRef = useRef({ library, chatAssets })
   latestAssetsRef.current = { library, chatAssets }
   const allAgentAssets = useMemo(() => mergeAssets(library, chatAssets), [library, chatAssets])
@@ -177,6 +193,7 @@ export function App() {
       setDraftAddition(null)
       setEditingAsset(null)
       setRunErrors({})
+      setFinished(null)
     } catch {
       setStorageError(true)
       throw Error("Couldn't delete all saved images and local chat. No in-memory data was cleared; try again.")
@@ -309,13 +326,16 @@ export function App() {
       const next = await runTool(t, picked, brief, keys.fal !== "")
       if (!next.asset) {
         setRunErrors((current) => ({ ...current, [t.id]: next.message ?? "No image came back. Try again when ready." }))
+        announce({ title: `${t.name} didn't finish`, ok: false, place: t.id })
         return
       }
       setResults((r) => ({ ...r, [t.id]: { ...next, from: inOrder(t, picked) } }))
+      announce({ title: `${t.name} is ready`, ok: true, place: t.id })
       // Last first, so the first image of a set ends up on top of the history.
       if (!next.demo) for (const asset of [next.asset, ...(next.others ?? [])].reverse()) await keep(asset)
     } catch (error) {
       setRunErrors((current) => ({ ...current, [t.id]: error instanceof Error ? error.message : "The tool could not run." }))
+      announce({ title: `${t.name} didn't finish`, ok: false, place: t.id })
     } finally {
       runningRef.current.delete(t.id)
       setRunning((s) => { const rest = new Set(s); rest.delete(t.id); return rest })
@@ -472,6 +492,19 @@ export function App() {
       {gallery || mode === "agent" || mode === "history" ? null : mode === "tools" ? (
         <RightsPanel assets={result?.asset ? [...ready.filter((a) => a.id !== result.asset?.id), result.asset] : ready} />
       ) : null}
+      {finished && (
+        <RunToast
+          key={finished.id}
+          finished={finished}
+          here={here}
+          onView={() => {
+            if (finished.place === "agent") return setMode("agent")
+            if (openId !== finished.place) open(finished.place)
+            setMode("tools")
+          }}
+          onClose={() => setFinished((current) => current?.id === finished.id ? null : current)}
+        />
+      )}
       {editingAsset && (
         <AddAssetDialog
           key={editingAsset.id}

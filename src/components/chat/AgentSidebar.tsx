@@ -1,5 +1,6 @@
 import { ChevronDown } from "lucide-react"
 import { AddAssetDialog } from "@/components/AddAssetDialog"
+import { Count } from "@/components/ui/count"
 import { checkRights } from "@/lib/rights"
 import type { Asset, Kind, Tone } from "@/lib/types"
 import { cn } from "@/lib/utils"
@@ -25,7 +26,7 @@ export function AgentSidebar({ assets, onPickAsset, onAddAsset }: Props) {
     <details className="agent-library">
       <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-md bg-paper-white px-3 py-2 text-sm font-medium text-foreground ring-1 ring-border">
         <span className="flex-1">Agent library</span>
-        <span className="stamp text-muted-foreground">{assets.length} assets</span>
+        <span className="stamp text-muted-foreground"><Count value={assets.length} /> assets</span>
         <ChevronDown className="size-4 text-muted-foreground" aria-hidden />
       </summary>
       <div className="agent-library-content mt-3 flex flex-col gap-4">
@@ -35,7 +36,7 @@ export function AgentSidebar({ assets, onPickAsset, onAddAsset }: Props) {
             <section key={kind} className="flex flex-col gap-1.5">
               <div className="flex items-center justify-between px-1">
                 <h2 className="stamp">
-                  {title} <span className="text-muted-foreground">{list.length}</span>
+                  {title} <span className="text-muted-foreground"><Count value={list.length} /></span>
                 </h2>
                 <AddAssetDialog kind={kind} onAdd={onAddAsset} />
               </div>

@@ -4,6 +4,7 @@ import { AddAssetDialog } from "@/components/AddAssetDialog"
 import { AssetActions } from "@/components/AssetActions"
 import { ToolIcon } from "@/components/ToolIcon"
 import { Button } from "@/components/ui/button"
+import { Count } from "@/components/ui/count"
 import { Notice } from "@/components/ui/status"
 import { Listbox, ListboxItem } from "@/components/ui/listbox"
 import { checkRights } from "@/lib/rights"
@@ -35,7 +36,7 @@ function AssetGrid({
   return (
     <section className="flex flex-col gap-2">
       <div className="flex items-center justify-between px-1">
-        <h2 className="stamp">{title} <span className="text-muted-foreground">{assets.length}</span></h2>
+        <h2 className="stamp">{title} <span className="text-muted-foreground"><Count value={assets.length} /></span></h2>
         {onAdd && <AddAssetDialog kind={kind} onAdd={onAdd} />}
       </div>
       {children}
