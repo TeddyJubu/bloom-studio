@@ -167,6 +167,7 @@ const KIND_PRESERVING_TOOLS = new Set([
   "background-changer",
   "extender",
   "upscaler",
+  "turnaround",
   "multi-angle",
 ])
 
