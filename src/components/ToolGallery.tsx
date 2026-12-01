@@ -10,16 +10,16 @@ function ToolCard({ tool, pinned, onOpen, onPin }: CardProps) {
   return (
     <li className="tool-card" data-tool={tool.id}>
       <ToolCover id={tool.id} />
-      <div className="flex flex-1 flex-col gap-1.5 p-3">
+      <div className="flex flex-1 flex-col gap-2 p-4">
         <div className="flex items-center gap-2">
           <span className="tool-badge"><ToolIcon id={tool.id} /></span>
-          <h3 className="min-w-0 text-sm font-semibold">
+          <h3 className="min-w-0 text-sm font-w450">
             {/* Its ::after covers the card, so the whole card opens the tool. */}
             <button type="button" className="tool-open" aria-describedby={`tool-${tool.id}`} onClick={onOpen}>{tool.name}</button>
           </h3>
         </div>
-        <p id={`tool-${tool.id}`} className="line-clamp-2 text-xs text-muted-foreground" title={tool.description}>{tool.description}</p>
-        <p className="mt-auto pt-1 text-[11px] text-muted-foreground">{tool.price}</p>
+        <p id={`tool-${tool.id}`} className="line-clamp-3 text-xs text-muted-foreground" title={tool.description}>{tool.description}</p>
+        <p className="mt-auto pt-1 stamp text-muted-foreground">{tool.price}</p>
       </div>
       <span className="tool-pin"><PinButton name={tool.name} pinned={pinned} onToggle={onPin} /></span>
     </li>
@@ -44,8 +44,8 @@ export function ToolGallery({ group, onGroupChange, pins, onPin, onOpen, returnT
   return (
     <Tabs ref={root} value={group} onValueChange={(v) => onGroupChange(v as Group)} className="flex min-h-0 w-full min-w-0 flex-1 flex-col gap-3 pt-1">
       <header className="shrink-0 px-1">
-        <h2 className="text-lg font-semibold">Tools</h2>
-        <p className="text-sm text-muted-foreground">Pick one to start. Pin the ones you use most.</p>
+        <h2 className="text-heading font-w450">Tools</h2>
+        <p className="mt-1 text-sm text-muted-foreground">Pick one to start. Pin the ones you use most.</p>
       </header>
       <TabsList aria-label="Tool categories" className="gallery-tabs mx-1 w-fit max-w-full shrink-0 auto-cols-auto overflow-x-auto">
         {GROUPS.map((g) => <Tab key={g} value={g} className="px-3 whitespace-nowrap">{g}</Tab>)}

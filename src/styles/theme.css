@@ -1,8 +1,10 @@
 @import "tailwindcss";
 @import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
 
-/* :where() keeps these at the build's specificity, so later utilities still win. */
+/* Light only. Without this line, dark: utilities would follow the system setting. */
 @custom-variant dark (&:is(.dark *));
+/* :where() keeps these at the build's specificity, so later utilities still win. */
 @custom-variant data-horizontal (&:where([data-orientation="horizontal"]));
 @custom-variant data-vertical (&:where([data-orientation="vertical"]));
 @custom-variant data-checked (&:where([data-checked]:not([data-checked="false"])));
@@ -10,79 +12,85 @@
 @custom-variant data-active (&:where([data-active]:not([data-active="false"])));
 @custom-variant data-disabled (&:where([data-disabled]:not([data-disabled="false"])));
 
+/* ---------- Design system ---------- */
+/* static: every token is emitted, used by a utility or not. */
+@theme static {
+  --color-paper-white: #fafafa;
+  --color-pure-white: #ffffff;
+  --color-hairline: #ebebeb;
+  --color-ash: #c9c9c9;
+  --color-smoke: #a8a8a8;
+  --color-graphite: #8f8f8f;
+  --color-slate: #7d7d7d;
+  --color-stone: #666666;
+  --color-charcoal: #4d4d4d;
+  --color-obsidian: #171717;
+  --color-carbon: #000000;
+  --color-terminal-green: #297a3a;
+
+  --font-geist-sans: "Geist Variable", "Geist Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-geist-mono: "Geist Mono Variable", "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --font-weight-w450: 450;
+
+  --text-eyebrow: 11px; --text-eyebrow--line-height: 1.5;
+  --text-heading: 30px; --text-heading--line-height: 1.1; --text-heading--letter-spacing: -1.5px;
+  --text-heading-lg: 56px; --text-heading-lg--line-height: 1; --text-heading-lg--letter-spacing: -3.36px;
+  --text-display: 64px; --text-display--line-height: 1; --text-display--letter-spacing: -3.84px;
+  /* Tailwind's own names: caption, small body, body. */
+  --text-xs: 13px; --text-xs--line-height: 1.54;
+  --text-sm: 14px; --text-sm--line-height: 1.43;
+  --text-base: 16px; --text-base--line-height: 1.5;
+
+  --radius-sm: 2px; --radius-md: 6px; --radius-lg: 6px;
+  --radius-xl: 6px; --radius-2xl: 6px; --radius-full: 9999px;
+
+  /* No drop shadows: shadow-sm, -md, -lg and -xl no longer exist. */
+  --shadow-*: initial;
+  --shadow-subtle: 0 0 0 1px rgb(0 0 0 / .08), 0 0 0 2px #fafafa;
+  --shadow-subtle-2: 0 0 0 1px #ebebeb;
+}
+
+/* Not in @theme: there, --spacing-4 would turn p-4 from 16px into 4px. */
 :root {
-  --background: oklch(100% 0 0);
-  --foreground: oklch(14.5% 0 0);
-  --card: oklch(100% 0 0);
-  --card-foreground: oklch(14.5% 0 0);
-  --popover: oklch(100% 0 0);
-  --popover-foreground: oklch(14.5% 0 0);
-  --primary: oklch(20.5% 0 0);
-  --primary-foreground: oklch(98.5% 0 0);
-  --secondary: oklch(97% 0 0);
-  --secondary-foreground: oklch(20.5% 0 0);
-  --muted: oklch(97% 0 0);
-  --muted-foreground: oklch(55.6% 0 0);
-  --accent: oklch(97% 0 0);
-  --accent-foreground: oklch(20.5% 0 0);
-  --destructive: oklch(57.7% .245 27.325);
-  --border: oklch(92.2% 0 0);
-  --input: oklch(92.2% 0 0);
-  --ring: oklch(70.8% 0 0);
-  --chart-1: oklch(87% 0 0);
-  --chart-2: oklch(55.6% 0 0);
-  --chart-3: oklch(43.9% 0 0);
-  --chart-4: oklch(37.1% 0 0);
-  --chart-5: oklch(26.9% 0 0);
-  --radius: .625rem;
-  --sidebar: oklch(98.5% 0 0);
-  --sidebar-foreground: oklch(14.5% 0 0);
-  --sidebar-primary: oklch(20.5% 0 0);
-  --sidebar-primary-foreground: oklch(98.5% 0 0);
-  --sidebar-accent: oklch(97% 0 0);
-  --sidebar-accent-foreground: oklch(20.5% 0 0);
-  --sidebar-border: oklch(92.2% 0 0);
-  --sidebar-ring: oklch(70.8% 0 0);
+  --spacing-4: 4px; --spacing-6: 6px; --spacing-8: 8px; --spacing-12: 12px;
+  --spacing-14: 14px; --spacing-16: 16px; --spacing-20: 20px; --spacing-24: 24px;
+  --spacing-32: 32px; --spacing-40: 40px; --spacing-44: 44px; --spacing-208: 208px;
+  --page-max-width: 1280px; --section-gap: 96px; --card-padding: 16px; --element-gap: 12px;
+  --radius-nav: 2px; --radius-cards: 6px; --radius-buttons: 6px; --radius-pills: 9999px;
+  /* Decorative, for marketing pages only. Nothing in the studio uses them. */
+  --gradient-spectrum-gradient: linear-gradient(90deg, rgb(0 255 149) 0%, rgb(255 208 0) 25%, rgb(255 23 68) 50%, rgb(149 0 255) 75%, rgb(0 229 255) 100%);
+  --gradient-solar-edge: linear-gradient(90deg, rgb(255 220 48) 0%, rgb(56 162 255) 100%);
+  --surface-page-canvas: var(--color-paper-white);
+  --surface-card-surface: var(--color-pure-white);
+  --surface-inverted-surface: var(--color-obsidian);
 }
 
-.dark {
-  --background: oklch(14.5% 0 0);
-  --foreground: oklch(98.5% 0 0);
-  --card: oklch(20.5% 0 0);
-  --card-foreground: oklch(98.5% 0 0);
-  --popover: oklch(20.5% 0 0);
-  --popover-foreground: oklch(98.5% 0 0);
-  --primary: oklch(92.2% 0 0);
-  --primary-foreground: oklch(20.5% 0 0);
-  --secondary: oklch(26.9% 0 0);
-  --secondary-foreground: oklch(98.5% 0 0);
-  --muted: oklch(26.9% 0 0);
-  --muted-foreground: oklch(70.8% 0 0);
-  --accent: oklch(26.9% 0 0);
-  --accent-foreground: oklch(98.5% 0 0);
-  --destructive: oklch(70.4% .191 22.216);
-  --border: oklch(100% 0 0/.1);
-  --input: oklch(100% 0 0/.15);
-  --ring: oklch(55.6% 0 0);
-  --chart-1: oklch(87% 0 0);
-  --chart-2: oklch(55.6% 0 0);
-  --chart-3: oklch(43.9% 0 0);
-  --chart-4: oklch(37.1% 0 0);
-  --chart-5: oklch(26.9% 0 0);
-  --sidebar: oklch(20.5% 0 0);
-  --sidebar-foreground: oklch(98.5% 0 0);
-  --sidebar-primary: oklch(48.8% .243 264.376);
-  --sidebar-primary-foreground: oklch(98.5% 0 0);
-  --sidebar-accent: oklch(26.9% 0 0);
-  --sidebar-accent-foreground: oklch(98.5% 0 0);
-  --sidebar-border: oklch(100% 0 0/.1);
-  --sidebar-ring: oklch(55.6% 0 0);
+/* ---------- Roles ---------- */
+/* What the components ask for, in terms of the tokens above. */
+:root {
+  color-scheme: light;
+  --background: var(--color-paper-white);
+  --foreground: var(--color-obsidian);
+  --card: var(--color-pure-white);
+  --card-foreground: var(--color-obsidian);
+  --popover: var(--color-pure-white);
+  --popover-foreground: var(--color-obsidian);
+  --primary: var(--color-obsidian);
+  --primary-foreground: var(--color-pure-white);
+  --secondary: var(--color-hairline);
+  --secondary-foreground: var(--color-obsidian);
+  --muted: var(--color-hairline);
+  --muted-foreground: var(--color-stone);
+  --accent: var(--color-hairline);
+  --accent-foreground: var(--color-obsidian);
+  --destructive: var(--color-obsidian);
+  --border: var(--color-hairline);
+  --input: var(--color-hairline);
+  --ring: var(--color-obsidian);
 }
-
 @theme inline {
-  --font-sans: "Geist Variable", sans-serif;
-  --radius-sm: calc(var(--radius) * .6); --radius-md: calc(var(--radius) * .8); --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4); --radius-2xl: calc(var(--radius) * 1.8);
   --color-background: var(--background); --color-foreground: var(--foreground);
   --color-card: var(--card); --color-card-foreground: var(--card-foreground);
   --color-popover: var(--popover); --color-popover-foreground: var(--popover-foreground);
@@ -93,8 +101,18 @@
   --color-destructive: var(--destructive); --color-border: var(--border); --color-input: var(--input); --color-ring: var(--ring);
 }
 
+/* Labels, metadata, badges and keys. Sans is for reading; this is for stamping. */
+@utility stamp {
+  font-family: var(--font-geist-mono);
+  font-size: var(--text-eyebrow);
+  line-height: 1.5;
+  font-weight: 400;
+  letter-spacing: .071em;
+  text-transform: uppercase;
+}
+
 @layer base {
   * { @apply border-border outline-ring/50; }
   body { @apply bg-background text-foreground; }
-  html { @apply font-sans; }
+  html { @apply font-sans; font-feature-settings: "calt" 0, "rlig", "ss11"; }
 }

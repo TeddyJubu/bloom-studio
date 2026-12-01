@@ -9,7 +9,7 @@ import type { Tool } from "@/lib/tools"
 import type { Asset, Kind, Tone } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
-const DOT: Record<Tone, string> = { ok: "bg-emerald-500", warn: "bg-amber-500", blocked: "bg-rose-500" }
+const DOT: Record<Tone, string> = { ok: "dot-ok", warn: "dot-warn", blocked: "dot-blocked" }
 const ALL = "all-tools"
 
 interface GridProps {
@@ -26,7 +26,7 @@ function AssetGrid({ kind, title, assets, selectedId, onSelect, onAdd, children 
   return (
     <section className="flex flex-col gap-2">
       <div className="flex items-center justify-between px-1">
-        <h3 className="text-xs font-semibold">{title} <span className="font-normal text-muted-foreground">{assets.length}</span></h3>
+        <h3 className="stamp">{title} <span className="text-muted-foreground">{assets.length}</span></h3>
         {onAdd && <AddAssetDialog kind={kind} onAdd={onAdd} />}
       </div>
       {children}
@@ -37,8 +37,8 @@ function AssetGrid({ kind, title, assets, selectedId, onSelect, onAdd, children 
             return (
               <ListboxItem key={asset.id} value={asset.id} title={`${asset.name} · ${check.label}`} className="relative flex-col gap-1 p-1">
                 <img src={asset.src} alt="" className={cn("aspect-[3/4] w-full rounded-md object-cover", kind === "sketch" && "bg-white object-contain")} />
-                <span className="w-full truncate text-center text-[11px]">{asset.name}</span>
-                <span className={cn("absolute top-2 right-2 size-2 rounded-full ring-2 ring-card", DOT[check.tone])} aria-hidden />
+                <span className="w-full truncate text-center text-[12px]/4">{asset.name}</span>
+                <span className={cn("absolute top-2 right-2 size-2 rounded-full", DOT[check.tone])} aria-hidden />
               </ListboxItem>
             )
           })}
@@ -66,16 +66,16 @@ function PexelsSection({ assets, selectedId, onSelect, onLoad }: Pick<GridProps,
   return (
     <AssetGrid kind="model" title="Pexels models" assets={assets} selectedId={selectedId} onSelect={onSelect}>
       {assets.length === 0 && (
-        <div className="flex flex-col gap-2 rounded-lg border border-dashed p-2.5 text-[11px] text-muted-foreground">
+        <div className="flex flex-col gap-2 rounded-lg border border-dashed p-2.5 text-xs text-muted-foreground">
           <p>Eight full-body stock models, free under the Pexels License. They are reference only: the licence doesn't include the person's consent for try-on.</p>
           <Button variant="outline" size="sm" onClick={load} disabled={loading}>
             {loading && <LoaderCircle className="animate-spin" />} Load Pexels models
           </Button>
-          {error && <p role="alert" className="text-rose-700">{error}</p>}
+          {error && <p role="alert" className="notice">{error}</p>}
         </div>
       )}
       {selected?.rights.sourceUrl && (
-        <a href={selected.rights.sourceUrl} target="_blank" rel="noreferrer" className="flex items-center gap-1 px-1 text-[11px] text-muted-foreground hover:text-foreground">
+        <a href={selected.rights.sourceUrl} target="_blank" rel="noreferrer" className="flex items-center gap-1 px-1 text-xs text-muted-foreground hover:text-foreground">
           {selected.rights.credit} <ExternalLink className="size-3" aria-hidden />
         </a>
       )}

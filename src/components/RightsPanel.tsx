@@ -26,8 +26,8 @@ function Row({ label, value }: { label: string; value: ReactNode }) {
   if (!value) return null
   return (
     <div className="flex justify-between gap-3 text-xs">
-      <dt className="shrink-0 text-muted-foreground">{label}</dt>
-      <dd className="min-w-0 truncate text-right">{value}</dd>
+      <dt className="shrink-0 stamp text-muted-foreground">{label}</dt>
+      <dd className="min-w-0 truncate text-right font-mono text-[12px]">{value}</dd>
     </div>
   )
 }
@@ -40,10 +40,10 @@ function AssetRights({ asset }: { asset: Asset }) {
       <div className="flex items-center gap-2.5">
         <img src={asset.src} alt="" className={cn("size-10 rounded-md object-cover", asset.kind === "sketch" && "bg-white object-contain")} />
         <div className="min-w-0">
-          <h3 className="truncate text-xs font-semibold">{asset.name}</h3>
-          <p className="text-[11px] text-muted-foreground">{KIND[asset.kind]}</p>
+          <h3 className="truncate text-sm font-w450">{asset.name}</h3>
+          <p className="stamp text-muted-foreground">{KIND[asset.kind]}</p>
         </div>
-        <span className={cn("ml-auto shrink-0 rounded px-1.5 py-0.5 text-[11px] font-medium", TONE[check.tone])}>{check.label}</span>
+        <span className={cn("ml-auto shrink-0 tone stamp", TONE[check.tone])}>{check.label}</span>
       </div>
       <dl className="flex flex-col gap-1.5">
         <Row label="Source" value={SOURCE[rights.basis]} />
@@ -65,14 +65,14 @@ function AssetRights({ asset }: { asset: Asset }) {
   )
 }
 
-/** Status pill colors, shared with the tool inputs. */
-export const TONE = { ok: "bg-emerald-50 text-emerald-800", warn: "bg-amber-50 text-amber-900", blocked: "bg-rose-50 text-rose-800" }
+/** Status pill styles, shared with the tool inputs. */
+export const TONE = { ok: "tone-ok", warn: "tone-warn", blocked: "tone-blocked" }
 
 export function RightsPanel({ assets }: { assets: Asset[] }) {
   return (
     <Card className="gap-0 py-0">
       <div className="px-4 py-3.5">
-        <h2 className="text-sm font-semibold">Rights & credits</h2>
+        <h2 className="text-sm font-w450">Rights & credits</h2>
         <p className="text-xs text-muted-foreground">For the images in this tool</p>
       </div>
       <Separator />
@@ -83,7 +83,7 @@ export function RightsPanel({ assets }: { assets: Asset[] }) {
       </div>
       <Separator />
       <div className="flex flex-col gap-2 p-4 text-xs text-muted-foreground">
-        <h3 className="flex items-center gap-1.5 font-semibold text-foreground">
+        <h3 className="flex items-center gap-1.5 text-foreground">
           <ShieldCheck className="size-3.5" aria-hidden /> How the studio respects copyright
         </h3>
         <ul className="flex list-disc flex-col gap-1 pl-4">

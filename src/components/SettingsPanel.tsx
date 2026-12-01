@@ -16,7 +16,7 @@ function Section({ title, action, children }: { title: string; action?: ReactNod
   return (
     <section className="flex flex-col gap-3 border-b p-4 last:border-b-0">
       <div className="flex items-center justify-between">
-        <h2 className="text-xs font-semibold">{title}</h2>
+        <h2 className="stamp">{title}</h2>
         {action}
       </div>
       {children}
@@ -38,8 +38,8 @@ export function SettingsPanel({ settings, previewSrc, seedLocked, onChange, onTo
     <Card className="gap-0 py-0">
       <div className="flex items-center justify-between px-4 py-3">
         <AvatarGroup>
-          <Avatar size="sm"><AvatarFallback className="bg-amber-100 text-amber-900">NT</AvatarFallback></Avatar>
-          <Avatar size="sm"><AvatarFallback className="bg-sky-100 text-sky-900">SK</AvatarFallback></Avatar>
+          <Avatar size="sm"><AvatarFallback className="text-foreground">NT</AvatarFallback></Avatar>
+          <Avatar size="sm"><AvatarFallback className="bg-foreground text-background">SK</AvatarFallback></Avatar>
         </AvatarGroup>
         <Button variant="outline" size="sm">Share</Button>
       </div>
@@ -68,7 +68,7 @@ export function SettingsPanel({ settings, previewSrc, seedLocked, onChange, onTo
               {STYLES.map((s) => (
                 <RadioCard key={s.value} value={s.value} className="relative aspect-[1.15] overflow-hidden rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50 data-checked:ring-2 data-checked:ring-foreground data-checked:ring-offset-2 data-checked:ring-offset-card">
                   <img src={previewSrc} alt="" className="size-full object-cover object-[50%_35%]" style={{ filter: s.filter }} />
-                  <span className="absolute bottom-1.5 left-1.5 rounded bg-black/65 px-1.5 py-0.5 text-[11px] font-semibold text-white">{s.label}</span>
+                  <span className="absolute bottom-1.5 left-1.5 photo-tag stamp">{s.label}</span>
                 </RadioCard>
               ))}
             </RadioGroup>
@@ -78,8 +78,8 @@ export function SettingsPanel({ settings, previewSrc, seedLocked, onChange, onTo
               {["1", "2", "3", "4"].map((n) => <SegmentedItem key={n} value={n}>{n}</SegmentedItem>)}
             </Segmented>
             <div className="flex items-center justify-between text-xs">
-              <span id="strength-label" className="text-muted-foreground">Prompt strength</span>
-              <span className="font-medium tabular-nums">{settings.strength.toFixed(1)}</span>
+              <span id="strength-label" className="stamp text-muted-foreground">Prompt strength</span>
+              <span className="font-mono tabular-nums">{settings.strength.toFixed(1)}</span>
             </div>
             <Slider thumbLabel="Prompt strength" min={1} max={12} step={0.5} value={settings.strength} onValueChange={(strength) => onChange({ strength })} />
           </Section>
@@ -87,7 +87,7 @@ export function SettingsPanel({ settings, previewSrc, seedLocked, onChange, onTo
             <div className="flex gap-1.5">
               <div className="relative flex-1">
                 <Dices className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden />
-                <Input aria-label="Seed" inputMode="numeric" value={settings.seed} onChange={(e) => onChange({ seed: e.currentTarget.value.replace(/\D/g, "") })} className="pl-8 tabular-nums" />
+                <Input aria-label="Seed" inputMode="numeric" value={settings.seed} onChange={(e) => onChange({ seed: e.currentTarget.value.replace(/\D/g, "") })} className="pl-8 font-mono tabular-nums" />
               </div>
               <Button variant="outline" size="icon" aria-label="New random seed" onClick={onRandomizeSeed} disabled={seedLocked}><Dices /></Button>
               <Button variant="outline" size="icon" aria-label={seedLocked ? "Unlock seed" : "Lock seed"} aria-pressed={seedLocked} onClick={onToggleSeedLock}>

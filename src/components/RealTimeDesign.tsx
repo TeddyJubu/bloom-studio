@@ -163,15 +163,15 @@ export function RealTimeDesign({ sketch, connected, onSave }: RealTimeDesignProp
           onPointerDown={start} onPointerMove={move} onPointerUp={end} onPointerCancel={end} />
         <section aria-label="Draft" aria-busy={busy !== ""} className="rt-result">
           {shown
-            ? <><img src={shown.src} alt={shown.name} /><span className="rt-tag">AI-generated · {result.stage === "Final" ? "final" : "draft"}</span></>
+            ? <><img src={shown.src} alt={shown.name} /><span className="rt-tag photo-tag stamp">AI-generated · {result.stage === "Final" ? "final" : "draft"}</span></>
             : <p>{busy ? "Working on it…" : connected ? "Draw on the left, then make a draft." : "Add your fal.ai API key in Settings to make drafts. You can draw and save sketches without one."}</p>}
         </section>
       </div>
 
-      {message && <p role="status" className="text-xs text-amber-900">{message}</p>}
+      {message && <p role="status" className="text-xs text-foreground">{message}</p>}
 
       <label className="flex flex-col gap-1">
-        <span className="text-[11px] font-medium text-muted-foreground">Fabric and colour (optional)</span>
+        <span className="stamp text-muted-foreground">Fabric and colour (optional)</span>
         <Input value={note} onChange={(e) => setNote(e.currentTarget.value)} placeholder="e.g. lavender linen (no brand names or logos)" className="h-9" />
       </label>
 

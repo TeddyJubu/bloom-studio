@@ -46,7 +46,7 @@ export function SettingsDialog({ onSave, onDeleteImages }: Props) {
         <form className="mt-4 flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); save() }}>
           {FIELDS.map(({ id, label, ...field }) => (
             <label key={id}>
-              <span className="mb-1.5 block text-xs font-medium">{label}</span>
+              <span className="mb-1.5 block stamp">{label}</span>
               <Input
                 {...field}
                 name={`${id}-api-key`}
@@ -61,7 +61,7 @@ export function SettingsDialog({ onSave, onDeleteImages }: Props) {
           <p className="text-xs text-muted-foreground">
             Keys and images are stored unencrypted in this browser only. Each key is sent only to its own service, and fal.ai bills roughly $0.04 to $0.07 per image. Clear a field and save to remove its key.
           </p>
-          {error && <p role="alert" className="rounded-lg bg-rose-50 p-2.5 text-xs text-rose-900">{error}</p>}
+          {error && <p role="alert" className="notice text-xs">{error}</p>}
           <div className="flex flex-wrap justify-end gap-2">
             <Button type="button" variant="ghost" className="mr-auto" disabled={deleting === "done"} onClick={remove}>
               {deleting === "done" ? "Images deleted" : deleting === "confirm" ? "Delete them all?" : "Delete saved images"}

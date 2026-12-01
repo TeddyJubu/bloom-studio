@@ -172,7 +172,7 @@ export function App() {
       />
       <main className="flex min-h-0 min-w-0 flex-col items-center">
         {mode === "history" && <CanvasToolbar />}
-        {storageError && <p role="alert" className="mt-3 rounded-lg bg-rose-50 p-2.5 text-xs text-rose-900">This browser isn't saving images. Download anything you want to keep.</p>}
+        {storageError && <p role="alert" className="mt-3 notice text-xs">This browser isn't saving images. Download anything you want to keep.</p>}
         {gallery ? (
           <ToolGallery group={group} onGroupChange={setGroup} pins={pins} onPin={pin} onOpen={open} returnTo={lastId} />
         ) : mode === "tools" && tool ? (
@@ -201,7 +201,7 @@ export function App() {
           <>
             <div className="grid min-h-0 w-full flex-1 place-items-center py-4 [container-type:size]">
               <figure
-                className="overflow-hidden rounded-2xl bg-muted shadow-[0_18px_40px_-18px_rgb(0_0_0/0.3)] ring-1 ring-foreground/5 transition-[width] duration-300 motion-reduce:transition-none"
+                className="overflow-hidden rounded-2xl bg-muted ring-1 ring-foreground/5 transition-[width] duration-300 motion-reduce:transition-none"
                 style={{ aspectRatio: ratio.aspect, width: `min(100cqw, ${ratio.aspect} * 100cqh, ${Math.round(MAX_WIDTH * ratio.aspect)}px)` }}
               >
                 <img src={selected.src} alt={`Generated image: ${selected.prompt}`} className="size-full object-cover transition-[filter] duration-300" style={{ filter: style.filter }} />

@@ -15,7 +15,7 @@ const TOOLS_BAR = [
 export function CanvasToolbar() {
   const [active, setActive] = useState("select")
   return (
-    <Toolbar aria-label="Canvas tools" className="flex items-center gap-0.5 rounded-xl bg-card p-1 shadow-sm ring-1 ring-foreground/10">
+    <Toolbar aria-label="Canvas tools" className="flex items-center gap-0.5 rounded-xl bg-card p-1 ring-1 ring-foreground/10">
       {TOOLS_BAR.map((t) => (
         <ToolButton key={t.id} label={t.label} aria-pressed={active === t.id} onClick={() => setActive(t.id)}>{t.icon}</ToolButton>
       ))}
@@ -25,7 +25,7 @@ export function CanvasToolbar() {
       <ToolButton label="Undo" disabled><ArrowLeft /></ToolButton>
       <ToolButton label="Redo"><ArrowRight /></ToolButton>
       <ToolbarSeparator className="mx-1 h-5 w-px bg-border" />
-      <ToolbarButton className={cn(buttonVariants({ variant: "outline" }), "px-3 text-xs font-semibold")}>Download</ToolbarButton>
+      <ToolbarButton className={cn(buttonVariants({ variant: "outline" }), "px-3 text-xs")}>Download</ToolbarButton>
     </Toolbar>
   )
 }

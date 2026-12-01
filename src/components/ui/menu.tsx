@@ -8,7 +8,7 @@ export function MenuContent({ className, side, align, sideOffset, ...props }: Pa
   return (
     <Base.Portal>
       <Base.Positioner side={side} align={align} sideOffset={sideOffset} className="z-50">
-        <Base.Popup className={cn("z-50 min-w-56 rounded-xl bg-popover p-1 text-popover-foreground shadow-lg ring-1 ring-foreground/10 outline-none origin-(--transform-origin) transition-[opacity,scale] duration-150 data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:scale-95 data-ending-style:opacity-0 motion-reduce:transition-none", className)} {...props} />
+        <Base.Popup className={cn("z-50 min-w-56 rounded-xl bg-popover p-1 text-popover-foreground ring-1 ring-foreground/10 outline-none origin-(--transform-origin) transition-[opacity,scale] duration-150 data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:scale-95 data-ending-style:opacity-0 motion-reduce:transition-none", className)} {...props} />
       </Base.Positioner>
     </Base.Portal>
   )

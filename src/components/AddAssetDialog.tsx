@@ -24,7 +24,7 @@ const SOURCES: { value: Basis; label: string; confirm: string }[] = [
   { value: "public-domain", label: "Public domain / CC0", confirm: "This image is public domain or CC0." },
   { value: "web", label: "Found online", confirm: "I have the owner's permission to use it this way." },
 ]
-const LABEL = "mb-1.5 block text-xs font-medium"
+const LABEL = "mb-1.5 block stamp"
 
 export function AddAssetDialog({ kind, onAdd }: { kind: Kind; onAdd: (asset: Asset) => void }) {
   const [open, setOpen] = useState(false)

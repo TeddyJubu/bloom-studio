@@ -3,7 +3,7 @@ import { Radio } from "@base-ui/react/radio"
 import { RadioGroup as Base } from "@base-ui/react/radio-group"
 import { cn, type PartProps } from "@/lib/utils"
 
-const indicator = cn("absolute -z-10 rounded-md bg-background shadow-sm transition-all duration-200", "motion-reduce:transition-none")
+const indicator = cn("absolute -z-10 rounded-md bg-background transition-all duration-200", "motion-reduce:transition-none")
 
 type Props = Omit<PartProps<typeof Base>, "onValueChange" | "value"> & { value: string; onValueChange: (v: string) => void }
 export function Segmented({ className, children, value, onValueChange, ...props }: Props) {

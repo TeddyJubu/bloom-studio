@@ -12,7 +12,7 @@ import type { Brief, Choice, Outcome, Picked, Slot, Tool } from "@/lib/tools"
 import type { Asset, Kind } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
-const CAPTION = "text-[11px] font-medium text-muted-foreground uppercase"
+const CAPTION = "stamp text-muted-foreground"
 const SAVE_TO: Record<Kind, string> = { dress: "designs", sketch: "sketches", fabric: "fabrics", look: "photos", model: "avatars" }
 const CONTAINED: Kind[] = ["sketch", "look"]
 
@@ -43,7 +43,7 @@ function SlotCard({ slot, asset, small, target, onTarget, onClear }: SlotProps) 
   const check = asset && checkRights(asset)
   const body = (
     <>
-      <span className={CAPTION}>{slot.label}{slot.optional && <span className="font-normal"> (optional)</span>}</span>
+      <span className={CAPTION}>{slot.label}{slot.optional && <span> (optional)</span>}</span>
       {asset
         ? <img src={asset.src} alt="" className={cn("aspect-[3/4] w-full rounded-xl object-cover", asset.kind === "sketch" && "bg-white object-contain")} />
         : <span className="slot-empty grid aspect-[3/4] place-items-center rounded-xl border border-dashed p-2 text-center text-xs text-muted-foreground">{target || !onTarget ? "Pick an image in the library" : "Choose, then pick an image"}</span>}
@@ -54,7 +54,7 @@ function SlotCard({ slot, asset, small, target, onTarget, onClear }: SlotProps) 
   return (
     <div className={cn("slot-card relative flex flex-col gap-1", small ? "w-24" : "w-28")}>
       {onTarget ? <button type="button" aria-pressed={target} onClick={onTarget} className={cn(layout, "rounded-xl")}>{body}</button> : <div className={layout}>{body}</div>}
-      {check && <span className={cn("w-fit rounded px-1.5 py-0.5 text-[11px] font-medium", TONE[check.tone])}>{check.label}</span>}
+      {check && <span className={cn("w-fit tone stamp", TONE[check.tone])}>{check.label}</span>}
       {slot.optional && asset && (
         <span className="slot-clear"><Button variant="outline" size="icon-xs" aria-label={`Clear ${slot.label}`} onClick={onClear}><X /></Button></span>
       )}
@@ -109,9 +109,9 @@ export function ToolWorkspace(props: Props) {
   const set = result?.asset ? [result.asset, ...(result.others ?? [])] : []
   const asset = set[shown] ?? set[0]
   const alert = blocked && (
-    <p role="alert" className="flex items-start gap-2 rounded-lg bg-rose-50 p-2.5 text-xs text-rose-900">
+    <p role="alert" className="flex items-start gap-2 notice text-xs">
       <ShieldAlert className="mt-px size-4 shrink-0" aria-hidden />
-      <span><strong>{blocked.asset.name}:</strong> {blocked.check.reason}</span>
+      <span><strong className="font-medium">{blocked.asset.name}:</strong> {blocked.check.reason}</span>
     </p>
   )
   const many = tool.inputs.length > 2
@@ -132,10 +132,10 @@ export function ToolWorkspace(props: Props) {
       </div>
       <header className="flex shrink-0 items-baseline justify-between gap-3">
         <div className="min-w-0">
-          <h2 ref={heading} tabIndex={-1} className="text-lg font-semibold outline-none">{tool.name}</h2>
-          <p className="text-sm text-muted-foreground">{tool.description}</p>
+          <h2 ref={heading} tabIndex={-1} className="text-heading font-w450 outline-none">{tool.name}</h2>
+          <p className="mt-1 text-sm text-muted-foreground">{tool.description}</p>
         </div>
-        <span className="shrink-0 rounded-md bg-muted px-2 py-1 text-xs font-medium">{connected ? "via fal.ai" : tool.demo ? "Demo mode" : "Needs a key"}</span>
+        <span className="shrink-0 rounded-md bg-muted px-2.5 py-1 stamp">{connected ? "via fal.ai" : tool.demo ? "Demo mode" : "Needs a key"}</span>
       </header>
 
       {realTime ? (
@@ -164,7 +164,7 @@ export function ToolWorkspace(props: Props) {
                     ? <img key={asset.id} src={asset.src} alt={asset.name} className={cn("size-full", CONTAINED.includes(asset.kind) ? "object-contain" : "object-cover", asset.kind === "sketch" && "p-6")} />
                     : <p className="max-w-56 px-4 text-center text-sm text-muted-foreground">{running ? "Working on it…" : result?.message ?? "Your result shows up here."}</p>}
                   {asset && (
-                    <span className="absolute top-3 left-3 rounded bg-black/65 px-1.5 py-0.5 text-[11px] font-semibold text-white">
+                    <span className="absolute top-3 left-3 photo-tag stamp">
                       AI-generated{result?.demo ? " · demo" : ""}
                     </span>
                   )}
@@ -182,7 +182,7 @@ export function ToolWorkspace(props: Props) {
               {asset && (
                 <div className="flex shrink-0 flex-col gap-2">
                   {result?.message && (
-                    <p className="flex items-start gap-1.5 text-xs text-amber-900">
+                    <p className="flex items-start gap-1.5 text-xs text-foreground">
                       <Info className="mt-px size-3.5 shrink-0" aria-hidden /> {result.message}
                     </p>
                   )}
@@ -210,7 +210,7 @@ export function ToolWorkspace(props: Props) {
             <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); if (reason || blocked || running) return; setShown(0); onRun() }}>
               {tool.note && (
                 <label className="flex flex-col gap-1">
-                  <span className={CAPTION}>{tool.note.label}{!tool.note.required && <span className="font-normal"> (optional)</span>}</span>
+                  <span className={CAPTION}>{tool.note.label}{!tool.note.required && <span> (optional)</span>}</span>
                   <Input value={brief.note} required={tool.note.required} onChange={(e) => onNote(e.currentTarget.value)} placeholder={tool.note.placeholder} className="h-9" />
                 </label>
               )}

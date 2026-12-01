@@ -31,7 +31,7 @@ export function PromptBar({ onGenerate }: { onGenerate: (prompt: string) => Prom
   }
   const submit = () => attempt("generate", async (p) => { await onGenerate(p); return "" })
   return (
-    <form className="w-[485px] rounded-2xl bg-card p-2.5 shadow-md ring-1 ring-foreground/10" onSubmit={(e) => { e.preventDefault(); submit() }}>
+    <form className="w-[485px] rounded-2xl bg-card p-2.5 ring-1 ring-foreground/10" onSubmit={(e) => { e.preventDefault(); submit() }}>
       {refs.length > 0 && (
         <div className="flex flex-wrap gap-1.5 px-1.5 pt-1">
           {refs.map((ref) => (
@@ -61,7 +61,7 @@ export function PromptBar({ onGenerate }: { onGenerate: (prompt: string) => Prom
         placeholder="Describe the image you want to create..."
         className="w-full resize-none bg-transparent px-1.5 pt-1.5 pb-2 text-sm outline-none placeholder:text-muted-foreground"
       />
-      {error && <p role="alert" className="mb-2 rounded-lg bg-rose-50 p-2 text-xs text-rose-900">{error}</p>}
+      {error && <p role="alert" className="notice mb-2 text-xs">{error}</p>}
       <div className="flex items-center gap-2">
         <Menu>
           <MenuTrigger aria-label="Add reference" className={cn(buttonVariants({ variant: "outline", size: "icon-lg" }), "rounded-lg")}><Plus /></MenuTrigger>
@@ -75,9 +75,9 @@ export function PromptBar({ onGenerate }: { onGenerate: (prompt: string) => Prom
           </MenuContent>
         </Menu>
         <Button type="button" variant="outline" size="lg" className="gap-2 px-3" disabled={!prompt.trim() || busy !== null} onClick={() => attempt("enhance", enhancePrompt)}>
-          {busy === "enhance" ? <LoaderCircle className="animate-spin" /> : <Zap className="text-emerald-600" />}Enhance prompt
+          {busy === "enhance" ? <LoaderCircle className="animate-spin" /> : <Zap />}Enhance prompt
         </Button>
-        <Button type="button" variant="ghost" size="lg" className="ml-auto gap-2">
+        <Button type="button" variant="ghost" size="lg" className="ml-auto gap-2 font-mono text-xs">
           MAI-Image-2.7 <ChevronDown className="text-muted-foreground" />
         </Button>
         <Button type="button" variant="ghost" size="icon-lg" aria-label="Dictate prompt"><Mic className="text-muted-foreground" /></Button>
