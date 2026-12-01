@@ -113,6 +113,10 @@ describe("chat plan runner", () => {
     expect(validChain.steps[0].predictedOutputKind).toBe("dress")
   })
 
+  it.each([["dress-slip", "dress"], ["look-ava-slip", "look"], ["model-ava", "look"]])("knows angles of %s come out as a %s", (image, kind) => {
+    expect(validatePlan([normalizeStepDraft({ stepId: "s1", tool: "multi-angle", images: { image } })], LIBRARY, true)).toMatchObject({ valid: true, steps: [{ predictedOutputKind: kind }] })
+  })
+
   it("executes chained steps sequentially through runToolFn and stops on failure", async () => {
     const madeDress: Asset = {
       id: "gen-dress-1",

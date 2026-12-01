@@ -25,6 +25,8 @@ const COVERS: Record<string, { art: ReactNode; wide?: boolean }> = {
   redesign: { art: pair(cell(c("wrap")), cell(c("redesign"))) },
   silhouette: { art: pair(cell(c("coat")), cell(c("silhouette"))) },
   "back-view": { art: pair(cell(<>{c("coat")}<b className="cover-tag photo-tag stamp">Front</b></>), cell(<>{c("back")}<b className="cover-tag photo-tag stamp">Back</b></>)) },
+  turnaround: { art: pair(cell(c("wrap")), cells([whole("views-side"), whole("views-back")], "stack")) },
+  "multi-angle": { art: pair(cell(photo("fashion/tryon-zara-wrap.png")), cells([c("angle-right"), c("angle-left")], "stack")) },
   "matching-set": { art: pair(cell(c("coat")), cells([c("set-1"), c("set-2"), c("set-3"), c("set-4")], "quad")) },
   "sketch-print": { art: pair(cell(<>{flat("wrap")}{swatch("covers/print.jpg")}</>), cell(c("sketch-print"))) },
   "sketch-fabric": { art: pair(cell(<>{flat("slip")}{swatch("covers/denim.jpg")}</>), cell(c("sketch-fabric"))) },
@@ -33,6 +35,8 @@ const COVERS: Record<string, { art: ReactNode; wide?: boolean }> = {
   "image-editor": { art: pair(cell(c("ava")), cell(c("image-editor"))) },
   extractor: { art: pair(cell(c("ava")), cell(c("extractor"))) },
   "background-remover": { art: pair(cell(c("wrap")), cell(photo("covers/background-remover.png"), "checks")) },
+  // The wrap's real cut-out on white: what this tool's own cut-out method makes.
+  "white-background": { art: pair(cell(c("wrap")), cell(photo("covers/background-remover.png"))) },
   "background-changer": { art: pair(cell(c("ava")), cell(c("background-changer"))) },
   extender: { wide: true, art: <>{c("extender")}<span className="cover-original" /></> },
   upscaler: { wide: true, art: <><span className="cover-close">{c("upscaler", "50% 45%")}<span className="cover-before">{c("upscaler-before", "50% 45%")}</span></span><span className="cover-divider" /></> },

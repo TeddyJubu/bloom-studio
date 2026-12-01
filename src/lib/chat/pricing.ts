@@ -83,7 +83,7 @@ export function estimateStepCost(tool: Tool, brief: Brief, connected: boolean): 
       label: "$0.00 (demo)",
     }
   }
-  const parsed = parsePriceRange(tool.price)
+  const parsed = parsePriceRange(tool.priceFor?.(brief) ?? tool.price)
   const min = parsed.min * imageCount
   const max = parsed.max * imageCount
   return {

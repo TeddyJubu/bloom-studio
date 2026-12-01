@@ -20,6 +20,8 @@ export interface Tool {
   choices?: Choice[]
   /** Shown before running, e.g. "About $0.04 per image". */
   price: string
+  /** The price of this brief, for tools where a choice changes it. */
+  priceFor?: (brief: Brief) => string
   /** How many paid images this brief makes. Defaults to 1; 0 means there is nothing to do yet. */
   count?: (brief: Brief) => number
   /** Runs the connected model. Only runTool calls it: rights and key are already checked. May throw; the message is shown. */

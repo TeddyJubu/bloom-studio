@@ -5,7 +5,9 @@ vi.mock("../compose-image", async (actual) => ({
   ...(await actual<typeof import("../compose-image")>()),
   asPng: vi.fn(async (s: string) => `png:${s}`), pad: vi.fn(async (s: string, r: number) => `pad:${s}:${r.toFixed(2)}`), cutBackdrop: vi.fn(async (s: string) => `cut:${s}`),
 }))
-import { frame, pad } from "../compose-image"
+import { estimateStepCost } from "../chat/pricing"
+import { toJpeg } from "../compose"
+import { fit, frame, pad } from "../compose-image"
 import { defaultChoices, GUARD, PRODUCT, runTool, shownChoices } from "./contract"
 import { DRAWN, image } from "./image"
 afterEach(() => { vi.unstubAllGlobals(); vi.clearAllMocks() })
@@ -40,7 +42,7 @@ it.each<[string, string, object, Kind]>([
   expect(r).toMatchObject({ demo: false, asset: { kind, src: png, aiGenerated: true, derivedFrom: ["a"], rights: { basis: "generated", credit: "Cr" } } })
 })
 it("covers every registered tool, each in Image Editing with a price", () => {
-  expect(image.map((t) => t.id)).toEqual(["image-editor", "extractor", "background-remover", "background-changer", "extender", "upscaler", "illustration"])
+  expect(image.map((t) => t.id)).toEqual(["image-editor", "extractor", "background-remover", "white-background", "background-changer", "extender", "upscaler", "illustration"])
   for (const t of image) { expect(t.groups).toContain("Image Editing"); expect(t.price).toContain("$") }
 })
 it("keeps garments as garments", async () => {
@@ -69,6 +71,45 @@ it("never sends a photo of a person without consent", async () => {
     expect(fetch).not.toHaveBeenCalled()
   }
 })
+const REDRAW = "Redraw without pegs"
+it("puts the cut-out on white itself, so the photo isn't redrawn", async () => {
+  const fetch = connect()
+  expect(await run("white-background", { asset: asset("dress") })).toMatchObject({ demo: false, message: undefined, asset: { kind: "dress", src: `jpeg:${png}`, rights: { credit: "Cr" } } })
+  expect(fetch).toHaveBeenCalledTimes(1)
+  expect(sent(fetch)).toEqual({ url: "pixelcut/background-removal", body: { image_url: "jpeg:a", output_format: "rgba", sync_mode: true } })
+})
+it("keeps a paid cut-out it can't put on white, and doesn't hide a failed request", async () => {
+  connect()
+  vi.mocked(toJpeg).mockImplementationOnce(async () => "jpeg:a").mockRejectedValueOnce(Error("blocked"))
+  expect(await run("white-background", { asset: asset("dress") })).toMatchObject({ asset: { src: png }, message: expect.stringMatching(/transparent/) })
+  connect("k", {})
+  expect(await run("white-background", { asset: asset("dress") })).toMatchObject({ asset: null, message: expect.stringMatching(/no image/) })
+})
+it("redraws on white as a product by itself", async () => {
+  const fetch = connect()
+  expect(await run("white-background", { asset: asset("dress"), choice: { method: REDRAW } })).toMatchObject({ message: undefined, asset: { kind: "dress", src: `jpeg:${png}` } })
+  expect(fetch).toHaveBeenCalledTimes(2)
+  expect(fetch.mock.calls[1][0]).toBe("https://fal.run/pixelcut/background-removal")
+  expect(JSON.parse(fetch.mock.calls[1][1].body)).toEqual({ image_url: png, output_format: "rgba", sync_mode: true })
+  expect(sent(fetch)).toEqual({ url: "fal-ai/nano-banana/edit", body: nano("jpeg:a", "3:4") })
+  expect(sent(fetch).body.prompt).toMatch(/Do not .+/)
+  expect(sent(fetch).body.prompt.endsWith(` ${PRODUCT.replace("plain light backdrop", "plain white backdrop")}`)).toBe(true)
+})
+it("keeps a paid redraw when the cut-out after it fails", async () => {
+  connect()
+  vi.stubGlobal("fetch", async (url: string) => url.includes("pixelcut") ? { ok: false, status: 422, json: async () => ({ detail: "refused" }) } : { ok: true, status: 200, json: async () => ({ images: [{ url: png }] }) })
+  expect(await run("white-background", { asset: asset("dress"), choice: { method: REDRAW } })).toMatchObject({ asset: { src: png }, message: "The background may not be pure white. fal.ai: refused" })
+})
+it.each([[1408, 768], [768, 1344], [4000, 4000], [1024, 1024], [500, 400], [8000, 100]])("fits %i by %i into one billed megapixel", (w, h) => {
+  const f = fit(w, h)
+  expect(f.w * f.h).toBeLessThanOrEqual(1e6)
+  expect([f.w % 16, f.h % 16]).toEqual([0, 0])
+  expect(f.w).toBeLessThanOrEqual(w)
+})
+it("prices each way of making white", () => {
+  const t = tool("white-background"), cost = (method: string) => estimateStepCost(t, { note: "", choice: { method } }, true).label
+  expect(t.choices![0].options.map(cost)).toEqual(["~$0.02", "~$0.06"])
+})
 it("needs words for your own background, and combines them with a preset", async () => {
   let fetch = connect()
   expect((await run("background-changer", { choice: { backdrop: "Describe it below" } })).message).toBe("Choose at least one change first.")
@@ -86,10 +127,11 @@ it("doesn't pay to extend a picture that already has the shape", async () => {
 })
 it.each([[100, 200, 1, { W: 200, H: 200, x: 50, y: 0 }], [200, 100, 1, { W: 200, H: 200, x: 0, y: 50 }], [300, 400, 16 / 9, { W: 711, H: 400, x: 206, y: 0 }]])(
   "frames %i by %i at %d without cropping", (w, h, r, out) => expect(frame(w, h, r)).toEqual(out))
-it("without a key only the background remover has a demo", async () => {
+it("without a key only the cut-outs have a demo", async () => {
   const fetch = connect("")
   expect(await run("background-remover", { asset: asset("dress") })).toMatchObject({ demo: true, asset: { kind: "dress", src: "cut:a" } })
-  for (const t of image.filter((t) => t.id !== "background-remover")) expect((await run(t.id)).message).toMatch(/^Add your fal.ai API key/)
+  expect(await run("white-background", { asset: asset("dress"), choice: { method: REDRAW } })).toMatchObject({ demo: true, message: expect.stringMatching(/^The demo can't redraw/), asset: { kind: "dress", src: "jpeg:cut:a" } })
+  for (const t of image.filter((t) => !["background-remover", "white-background"].includes(t.id))) expect((await run(t.id)).message).toMatch(/^Add your fal.ai API key/)
   expect(fetch).not.toHaveBeenCalled()
 })
 it("loosens only the likeness wording for drawings", () => {
