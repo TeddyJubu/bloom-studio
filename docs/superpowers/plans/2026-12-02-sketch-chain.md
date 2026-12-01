@@ -61,6 +61,8 @@ export function randomOption(random?: () => number): StyleOption  // import type
       avatar. Say it hasn't seen the sketch. Not connected: skip s1, sample sketch only, and leave an unmatched avatar for the user. Positional arguments: options is the sixth.
 - [ ] Tests: guard last and `Do not` present; blocked rights send nothing; no key sends nothing; no vectorize call; `DRAWN` still exported from image.ts; styles in context, no pixels.
 
+**Changed after Task A:** `styles` became `wears` (the avatar's own clothes). See the spec's Rules.
+
 ### Task B: schema and runner
 **Files:** `src/lib/chat/schema.ts`, `src/lib/chat/runner.ts`, and tests `schema.test.ts`, `runner.test.ts`.
 - [ ] Implement the shared interface. `normalizeStepDraft`: `options` present and not null → `cleanOptions(raw.options)` (maybe `[]`).

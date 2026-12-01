@@ -16,7 +16,8 @@ export interface ClientContextAsset {
     reason?: string
   }
   derivedFrom?: string[]
-  styles?: string[]
+  /** The avatar's own clothes: try-on can leave old sleeves on bare arms. Never anything about the person. */
+  wears?: string[]
 }
 
 export interface AgentClientContext {
@@ -69,7 +70,7 @@ export function buildAgentClientContext({
           ...(r.reason ? { reason: r.reason } : {}),
         },
         ...(asset.derivedFrom?.length ? { derivedFrom: asset.derivedFrom } : {}),
-        ...(asset.styles?.length ? { styles: asset.styles } : {}),
+        ...(asset.wears?.length ? { wears: asset.wears } : {}),
       }
     }),
     recentPlans: recentPlans

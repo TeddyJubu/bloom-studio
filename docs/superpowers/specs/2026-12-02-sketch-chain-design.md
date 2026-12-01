@@ -10,9 +10,10 @@ linked chain with a processing effect on the image being made.
 ## Rules
 - One approval at the start shows the total (about $0.12-0.21). Picking never asks again and never changes the price.
 - Every step runs through `runTool`. No retries, no rewording after a refusal. No paid calls while building this.
-- The sketch goes to fal.ai only. Claude sees names, kinds, rights and avatar style tags, never pixels.
-- Avatars are matched by editorial style tags and the user's words, never skin tone, ethnicity, age or body. The avatar
-  can be changed before approval.
+- The sketch goes to fal.ai only. Claude sees names, kinds, rights and what each avatar wears, never pixels.
+- Avatars are matched by their own clothes only (short sleeves for bare-armed garments, because try-on can leave old
+  sleeves behind), never skin tone, ethnicity, age or body. Equal matches are a free choice. The three avatars are styled
+  alike, so style or occasion tags would have had no basis but looks. The avatar can be changed before approval.
 - Options are free (chip and words, no generated previews).
 
 ## Parts

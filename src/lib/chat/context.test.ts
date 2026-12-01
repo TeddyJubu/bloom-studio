@@ -5,16 +5,16 @@ import { buildAgentClientContext } from "./context"
 
 const photo: Asset = { id: "up", kind: "sketch", name: "Upload", src: "data:image/png;base64,PIXELS", aiGenerated: false, rights: { basis: "own", confirmed: true } }
 const context = buildAgentClientContext({ connected: true, library: LIBRARY, chatAssets: [photo], recentPlans: [] })
-const styles = (id: string) => context.assets.find((a) => a.id === id)
+const asset = (id: string) => context.assets.find((a) => a.id === id)
 
-it("gives the agent each avatar's editorial styles", () => {
-  expect(styles("model-ava")?.styles).toEqual(["evening", "minimal", "tailored"])
-  expect(styles("model-mei")?.styles).toEqual(["everyday", "casual", "streetwear"])
-  expect(styles("model-zara")?.styles).toEqual(["romantic", "summer", "occasion"])
+it("gives the agent each avatar's own clothes, and nothing about the person", () => {
+  expect(asset("model-ava")?.wears).toEqual(["long sleeves", "full-length trousers"])
+  expect(asset("model-mei")?.wears).toEqual(["long sleeves", "ankle-length trousers"])
+  expect(asset("model-zara")?.wears).toEqual(["short sleeves", "full-length trousers"])
 })
-it("leaves styles out of assets without them", () => {
-  expect(styles("dress-slip")).not.toHaveProperty("styles")
-  expect(styles("up")).not.toHaveProperty("styles")
+it("leaves it out of assets without it", () => {
+  expect(asset("dress-slip")).not.toHaveProperty("wears")
+  expect(asset("up")).not.toHaveProperty("wears")
 })
 it("never sends pixels or image sources", () => {
   const json = JSON.stringify(context)
