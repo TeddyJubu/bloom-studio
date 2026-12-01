@@ -1,13 +1,13 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import { LIBRARY, DEFAULT_SHOT } from "./data"
 import type { Asset } from "./types"
-vi.mock("./compose", () => ({ composeCampaign: vi.fn(async () => "data:c"), composeCatalog: vi.fn(async () => "data:k"), PixelsBlocked: class extends Error {} }))
+vi.mock("./compose", () => ({ composeCampaign: vi.fn(async () => "data:c"), composeCatalog: vi.fn(async () => "data:k"), toJpeg: vi.fn(async (s: string) => `jpeg:${s}`), PixelsBlocked: class extends Error {} }))
 import { composeCampaign, composeCatalog } from "./compose"
 import { provider } from "./provider"
 const get = (id: string) => LIBRARY.find((a) => a.id === id)!
 const bad = (kind: Asset["kind"]): Asset => ({ ...get("dress-slip"), kind, name: "Bad", rights: { basis: "web", confirmed: false } })
 beforeEach(() => vi.useFakeTimers())
-afterEach(() => { vi.useRealTimers(); vi.clearAllMocks() })
+afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); vi.clearAllMocks() })
 const run = async <T>(p: Promise<T>) => { await vi.runAllTimersAsync(); return p }
 it.each([
   ["try-on", () => provider.tryOn(bad("dress"), get("model-ava"))],
@@ -44,4 +44,44 @@ it("campaign keeps the note and says the demo ignores it", async () => {
 it("turns a drawing failure into a message", async () => {
   vi.mocked(composeCampaign).mockRejectedValueOnce(Error("boom"))
   expect(await run(provider.campaign(get("dress-slip"), DEFAULT_SHOT, ""))).toEqual({ asset: null, demo: true, message: "Couldn't compose the image: boom" })
+})
+
+const connect = (status: number, body: unknown) => {
+  const fetch = vi.fn(async (_url: string, _init: { headers: Record<string, string>; body: string }) => ({ ok: status < 400, status, json: async () => body }))
+  vi.stubGlobal("localStorage", { getItem: () => JSON.stringify({ fal: "id:secret" }) })
+  vi.stubGlobal("fetch", fetch)
+  return fetch
+}
+it.each([
+  ["try-on", () => provider.tryOn(bad("dress"), get("model-ava"))],
+  ["try-on, second input", () => provider.tryOn(get("dress-slip"), bad("model"))],
+  ["to sketch", () => provider.dressToSketch(bad("dress"))],
+  ["to dress", () => provider.sketchToDress(bad("sketch"), "")],
+  ["campaign", () => provider.campaign(bad("dress"), DEFAULT_SHOT, "")],
+  ["catalog", () => provider.catalogShot(get("dress-slip"), bad("model"), DEFAULT_SHOT)],
+])("connected: %s sends nothing when an input is blocked", async (_n, call) => {
+  const fetch = connect(200, {})
+  expect((await call()).message).toMatch(/^Bad: /)
+  expect(fetch).not.toHaveBeenCalled()
+})
+it("connected: runs any pair on fal and drops the demo key", async () => {
+  const fetch = connect(200, { images: [{ url: "data:image/png;base64,x" }] })
+  const r = await provider.tryOn(get("dress-slip"), get("model-mei"))
+  expect(r).toMatchObject({ demo: false, asset: { kind: "look", src: "data:image/png;base64,x", derivedFrom: ["dress-slip", "model-mei"] } })
+  expect(r.asset?.demoKey).toBeUndefined()
+  const [url, init] = fetch.mock.calls[0]
+  expect(url).toBe("https://fal.run/microsoft/mai-image-2.7/edit")
+  expect(init.headers.Authorization).toBe("Key id:secret")
+  expect(JSON.parse(init.body).image_urls).toEqual(["jpeg:fashion/dress-slip.png", "jpeg:fashion/model-mei.png"])
+})
+it.each([
+  [401, {}, "fal.ai rejected the API key. Check it in Settings."],
+  [403, { detail: "Exhausted balance" }, "fal.ai: Exhausted balance"],
+  [422, { detail: [{ msg: "too big" }] }, "fal.ai: too big"],
+  [500, null, "fal.ai: error 500"],
+  [200, { images: [] }, "fal.ai returned no image. Try different wording."],
+])("connected: explains a %i", async (status, body, message) => {
+  const fetch = connect(status, body)
+  expect(await provider.campaign(get("dress-slip"), DEFAULT_SHOT, "")).toEqual({ asset: null, demo: false, message })
+  expect(fetch).toHaveBeenCalledTimes(1)
 })

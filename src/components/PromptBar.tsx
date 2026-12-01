@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from "react"
-import { ArrowUp, ChevronDown, ImagePlus, Mic, Palette, Plus, UserRound, X, Zap } from "lucide-react"
+import { ArrowUp, ChevronDown, ImagePlus, LoaderCircle, Mic, Palette, Plus, UserRound, X, Zap } from "lucide-react"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu"
+import { enhancePrompt } from "@/lib/claude"
 import { cn } from "@/lib/utils"
 
 type Reference = "image" | "style" | "character"
@@ -11,14 +12,24 @@ const REFERENCES: Record<Reference, { label: string; action: string; icon: React
   character: { label: "Character reference", action: "Add character reference", icon: <UserRound /> },
 }
 
-export function PromptBar({ onGenerate }: { onGenerate: (prompt: string) => void }) {
+export function PromptBar({ onGenerate }: { onGenerate: (prompt: string) => Promise<void> }) {
   const [prompt, setPrompt] = useState("")
   const [refs, setRefs] = useState<Reference[]>([])
-  const submit = () => {
-    if (!prompt.trim()) return
-    onGenerate(prompt.trim())
-    setPrompt("")
+  const [busy, setBusy] = useState<"generate" | "enhance" | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const attempt = async (kind: "generate" | "enhance", work: (prompt: string) => Promise<string>) => {
+    if (!prompt.trim() || busy) return
+    setBusy(kind)
+    setError(null)
+    try {
+      setPrompt(await work(prompt.trim()))
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setBusy(null)
+    }
   }
+  const submit = () => attempt("generate", async (p) => { await onGenerate(p); return "" })
   return (
     <form className="w-[485px] rounded-2xl bg-card p-2.5 shadow-md ring-1 ring-foreground/10" onSubmit={(e) => { e.preventDefault(); submit() }}>
       {refs.length > 0 && (
@@ -38,6 +49,7 @@ export function PromptBar({ onGenerate }: { onGenerate: (prompt: string) => void
       <textarea
         aria-label="Prompt"
         rows={2}
+        readOnly={busy !== null}
         value={prompt}
         onChange={(e) => setPrompt(e.currentTarget.value)}
         onKeyDown={(e) => {
@@ -49,6 +61,7 @@ export function PromptBar({ onGenerate }: { onGenerate: (prompt: string) => void
         placeholder="Describe the image you want to create..."
         className="w-full resize-none bg-transparent px-1.5 pt-1.5 pb-2 text-sm outline-none placeholder:text-muted-foreground"
       />
+      {error && <p role="alert" className="mb-2 rounded-lg bg-rose-50 p-2 text-xs text-rose-900">{error}</p>}
       <div className="flex items-center gap-2">
         <Menu>
           <MenuTrigger aria-label="Add reference" className={cn(buttonVariants({ variant: "outline", size: "icon-lg" }), "rounded-lg")}><Plus /></MenuTrigger>
@@ -61,14 +74,14 @@ export function PromptBar({ onGenerate }: { onGenerate: (prompt: string) => void
             ))}
           </MenuContent>
         </Menu>
-        <Button type="button" variant="outline" size="lg" className="gap-2 px-3">
-          <Zap className="text-emerald-600" />Enhance prompt<ChevronDown className="text-muted-foreground" />
+        <Button type="button" variant="outline" size="lg" className="gap-2 px-3" disabled={!prompt.trim() || busy !== null} onClick={() => attempt("enhance", enhancePrompt)}>
+          {busy === "enhance" ? <LoaderCircle className="animate-spin" /> : <Zap className="text-emerald-600" />}Enhance prompt
         </Button>
         <Button type="button" variant="ghost" size="lg" className="ml-auto gap-2">
-          Brainwave 2.5 <ChevronDown className="text-muted-foreground" />
+          MAI-Image-2.7 <ChevronDown className="text-muted-foreground" />
         </Button>
         <Button type="button" variant="ghost" size="icon-lg" aria-label="Dictate prompt"><Mic className="text-muted-foreground" /></Button>
-        <Button type="submit" size="icon-lg" aria-label="Generate" disabled={!prompt.trim()}><ArrowUp /></Button>
+        <Button type="submit" size="icon-lg" aria-label="Generate" aria-busy={busy === "generate"} disabled={!prompt.trim() || busy !== null}>{busy === "generate" ? <LoaderCircle className="animate-spin" /> : <ArrowUp />}</Button>
       </div>
     </form>
   )

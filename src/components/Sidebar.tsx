@@ -16,14 +16,16 @@ interface Props {
   mode: Mode
   onModeChange: (mode: Mode) => void
   tools: ReactNode
+  settings: ReactNode
 }
 
-export function Sidebar({ items, selectedId, onSelect, mode, onModeChange, tools }: Props) {
+export function Sidebar({ items, selectedId, onSelect, mode, onModeChange, tools, settings }: Props) {
   return (
     <Card className="gap-0 py-0">
       <div className="flex flex-col gap-3 p-4">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-3">
           <Atom className="size-6" strokeWidth={2} aria-hidden />
+          {settings}
           <Button variant="ghost" size="icon-sm" aria-label="Toggle sidebar"><PanelLeft /></Button>
         </div>
         <div>

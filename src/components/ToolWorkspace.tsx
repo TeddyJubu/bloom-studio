@@ -87,12 +87,13 @@ interface Props {
   result: ToolResult | null
   running: boolean
   saved: boolean
+  connected: boolean
   onRun: (note: string) => void
   onSave: () => void
   onUseOnModel: () => void
 }
 
-export function ToolWorkspace({ tool, inputs, shot, onShotChange, result, running, saved, onRun, onSave, onUseOnModel }: Props) {
+export function ToolWorkspace({ tool, inputs, shot, onShotChange, result, running, saved, connected, onRun, onSave, onUseOnModel }: Props) {
   const [note, setNote] = useState("")
   const info = TOOLS.find((t) => t.id === tool)!
   const slots = TOOL_INPUTS[tool]
@@ -109,7 +110,7 @@ export function ToolWorkspace({ tool, inputs, shot, onShotChange, result, runnin
           <h2 className="text-lg font-semibold">{info.name}</h2>
           <p className="text-sm text-muted-foreground">{info.description}</p>
         </div>
-        <span className="rounded-md bg-muted px-2 py-1 text-xs font-medium">via {info.provider}</span>
+        <span className="rounded-md bg-muted px-2 py-1 text-xs font-medium">{connected ? "via fal.ai" : "Demo mode"}</span>
       </header>
 
       <div className="flex min-h-0 flex-1 gap-5">

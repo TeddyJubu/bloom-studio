@@ -6,6 +6,7 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, Dia
 import { FileDrop } from "@/components/ui/file-drop"
 import { Input } from "@/components/ui/input"
 import { RadioDot, RadioGroup } from "@/components/ui/radio"
+import { dataUrl } from "@/lib/fal"
 import type { Asset, Basis, Kind } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
@@ -57,14 +58,16 @@ export function AddAssetDialog({ kind, onAdd }: { kind: AddableKind; onAdd: (ass
     setConfirmed(false)
     setConsent(false)
   }
-  const add = () => {
+  const add = async () => {
     if (!ready) return
+    // Stored as data: blob URLs stop working on reload, and the models need the bytes.
+    const src = await dataUrl(file).catch(() => null)
+    if (!src) return setFile(null)
     onAdd({
       id: crypto.randomUUID(),
       kind,
       name: name.trim(),
-      // Its own URL: the preview's is revoked when the dialog resets.
-      src: URL.createObjectURL(file),
+      src,
       aiGenerated: false,
       rights: {
         basis,

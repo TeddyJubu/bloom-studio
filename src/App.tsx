@@ -1,23 +1,30 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Layers2, Scaling, WandSparkles } from "lucide-react"
 import { CanvasToolbar } from "@/components/CanvasToolbar"
 import { PromptBar } from "@/components/PromptBar"
 import { RightsPanel } from "@/components/RightsPanel"
+import { SettingsDialog } from "@/components/SettingsDialog"
 import { SettingsPanel } from "@/components/SettingsPanel"
 import { Sidebar, type Mode } from "@/components/Sidebar"
 import { ToolLibrary } from "@/components/ToolLibrary"
 import { ToolWorkspace } from "@/components/ToolWorkspace"
 import { Button } from "@/components/ui/button"
+import { readApiKeys } from "@/lib/api-keys"
 import { DEFAULT_SETTINGS, DEFAULT_SHOT, HISTORY, LIBRARY, RATIOS, STYLES, TOOL_INPUTS } from "@/lib/data"
-import { loadPexels, readPexels } from "@/lib/pexels"
+import { all, clear, put } from "@/lib/db"
+import { textToImage } from "@/lib/fal"
+import { loadPexels, PEXELS_STORE, readPexels } from "@/lib/pexels"
 import { provider } from "@/lib/provider"
 import type { Asset, HistoryItem, Kind, ToolId, ToolResult } from "@/lib/types"
 
 const MAX_WIDTH = 560
 const randomSeed = () => String(Math.floor(Math.random() * 1e5))
-
-/** Not connected yet: sub-project 2 generates an image here. */
-const generate = (_prompt: string): HistoryItem | null => null
+const historyItem = (prompt: string, src: string, ratio: string): HistoryItem => ({
+  id: crypto.randomUUID(), prompt, src, ratio,
+  createdAt: new Date().toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }),
+})
+/** Saved rows go first in the list they join, without repeating any already there. */
+const missing = <T extends { id: string }>(rows: T[], list: T[]) => rows.filter((r) => !list.some((x) => x.id === r.id))
 
 export function App() {
   const [items, setItems] = useState(HISTORY)
@@ -35,6 +42,32 @@ export function App() {
   const [results, setResults] = useState<Partial<Record<ToolId, ToolResult>>>({})
   const [running, setRunning] = useState(false)
   const [savedIds, setSavedIds] = useState<ReadonlySet<string>>(new Set())
+  const [keys, setKeys] = useState(readApiKeys)
+  const [storageError, setStorageError] = useState(false)
+  useEffect(() => {
+    let current = true
+    Promise.all([all("library"), all("history")]).then(([assets, history]) => {
+      if (!current) return
+      setLibrary((l) => [...l, ...missing(assets, l)])
+      setItems((l) => [...missing(history, l).reverse(), ...l])
+    }).catch(() => current && setStorageError(true))
+    return () => { current = false }
+  }, [])
+  const addAsset = (asset: Asset) => {
+    setLibrary((l) => [...l, asset])
+    put("library", asset).catch(() => setStorageError(true))
+  }
+  const addHistory = (item: HistoryItem) => {
+    setItems((l) => [item, ...l])
+    put("history", item).catch(() => setStorageError(true))
+  }
+  const deleteImages = async () => {
+    await clear()
+    localStorage.removeItem(PEXELS_STORE)
+    setLibrary(LIBRARY)
+    setItems(HISTORY)
+    setSavedIds(new Set())
+  }
   const inputs = TOOL_INPUTS[tool].map((slot) => library.find((a) => a.id === selection[slot.kind]))
   const ready = inputs.filter((a): a is Asset => !!a)
   const result = results[tool] ?? null
@@ -50,18 +83,23 @@ export function App() {
       : await provider.sketchToDress(a, note)
     // `tool` is the one that was open when this run started.
     setResults((r) => ({ ...r, [tool]: next }))
+    // Real results cost money, so keep them without being asked.
+    const made = next.demo ? null : next.asset
+    if (made?.kind === "look") addHistory(historyItem(made.rights.credit ? `${made.name} · Credit: ${made.rights.credit}` : made.name, made.src, tool === "campaign" ? "4:5" : "3:4"))
+    else if (made) { addAsset(made); setSavedIds((s) => new Set(s).add(made.id)) }
     setRunning(false)
   }
   const save = () => {
     const asset = result?.asset
     if (!asset || savedIds.has(asset.id)) return
-    setLibrary((l) => [...l, asset])
+    addAsset(asset)
     setSavedIds((s) => new Set(s).add(asset.id))
   }
 
   return (
     <div className="grid h-svh min-h-[680px] min-w-[1100px] grid-cols-[230px_1fr_250px] gap-3 bg-muted/60 p-3">
-      <Sidebar items={items} selectedId={selected.id} onSelect={setSelectedId} mode={mode} onModeChange={setMode} 
+      <Sidebar items={items} selectedId={selected.id} onSelect={setSelectedId} mode={mode} onModeChange={setMode}
+        settings={<SettingsDialog onSave={setKeys} onDeleteImages={deleteImages} />}
         tools={
           <ToolLibrary
             tool={tool}
@@ -70,7 +108,7 @@ export function App() {
             selection={selection}
             onSelect={(kind, id) => setSelection((s) => ({ ...s, [kind]: id }))}
             onAdd={(asset) => {
-              setLibrary((l) => [...l, asset])
+              addAsset(asset)
               if (asset.kind !== "look") setSelection((s) => ({ ...s, [asset.kind]: asset.id }))
             }}
             onLoadPexels={async () => {
@@ -82,6 +120,7 @@ export function App() {
       />
       <main className="flex min-h-0 flex-col items-center">
         <CanvasToolbar />
+        {storageError && <p role="alert" className="mt-3 rounded-lg bg-rose-50 p-2.5 text-xs text-rose-900">This browser isn't saving images. Download anything you want to keep.</p>}
         {mode === "tools" ? (
           <ToolWorkspace
             key={tool}
@@ -92,6 +131,7 @@ export function App() {
             result={result}
             running={running}
             saved={!!result?.asset && savedIds.has(result.asset.id)}
+            connected={keys.fal !== ""}
             onRun={run}
             onSave={save}
             onUseOnModel={() => {
@@ -119,12 +159,13 @@ export function App() {
             </div>
             <div className="mt-4">
               <PromptBar
-                onGenerate={(prompt) => {
-                  const item = generate(prompt)
-                  if (!item) return
-                  setItems((list) => [item, ...list])
-                  setSelectedId(item.id)
+                onGenerate={async (prompt) => {
+                  const { images, error } = await textToImage(prompt, settings)
+                  const made = images.map((src) => historyItem(prompt, src, settings.ratio))
+                  made.forEach(addHistory)
+                  setSelectedId(made[made.length - 1].id)
                   if (!seedLocked) setSettings((s) => ({ ...s, seed: randomSeed() }))
+                  if (error) throw Error(error)
                 }}
               />
             </div>

@@ -1,0 +1,89 @@
+import { readApiKeys } from "./api-keys"
+import type { Settings } from "./types"
+
+/** Billed by size: $0.035 per 1024x1024 image, plus $8 per million input image tokens for edits (fal.ai, Dec 2026). */
+const IMAGE = "microsoft/mai-image-2.7"
+/** About a megapixel each. The model needs multiples of 16 and at least 768 px a side. */
+export const SIZES: Record<string, { width: number; height: number }> = {
+  "1:1": { width: 1024, height: 1024 },
+  "4:5": { width: 896, height: 1120 },
+  "3:4": { width: 864, height: 1152 },
+  "3:2": { width: 1248, height: 832 },
+  "16:9": { width: 1536, height: 864 },
+}
+const VECTOR = "fal-ai/recraft/vectorize"
+// Image calls cost money, so nothing here retries.
+const TIMEOUT = 180_000
+
+function reason(body: unknown): string {
+  const detail = (body as { detail?: unknown } | null)?.detail
+  if (typeof detail === "string") return detail
+  if (Array.isArray(detail)) return detail.map((d) => d?.msg).filter(Boolean).join(", ")
+  return ""
+}
+
+async function call<T>(model: string, input: object): Promise<T> {
+  const key = readApiKeys().fal
+  if (!key) throw Error("Add your fal.ai API key in Settings.")
+  let res: Response
+  let body: unknown
+  try {
+    res = await fetch(`https://fal.run/${model}`, {
+      method: "POST",
+      headers: { Authorization: `Key ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify(input),
+      signal: AbortSignal.timeout(TIMEOUT),
+    })
+    body = await res.json().catch((e) => { if ((e as Error).name === "TimeoutError") throw e; return null })
+  } catch (e) {
+    throw Error((e as Error).name === "TimeoutError" ? "fal.ai took too long. It may still charge for this image." : "Couldn't reach fal.ai. Check your connection.")
+  }
+  if (res.status === 401) throw Error("fal.ai rejected the API key. Check it in Settings.")
+  if (res.status === 429) throw Error("fal.ai is limiting requests. Wait a moment and try again.")
+  if (!res.ok) throw Error(`fal.ai: ${reason(body) || `error ${res.status}`}`)
+  return body as T
+}
+
+/** Hosted files expire, so keep the bytes. Falls back to the link rather than lose a paid result. */
+async function keep(url: string): Promise<string> {
+  if (url.startsWith("data:")) return url
+  try {
+    const res = await fetch(url)
+    if (!res.ok) return url
+    return await dataUrl(await res.blob())
+  } catch { return url }
+}
+export function dataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(reader.result as string)
+    reader.onerror = () => reject(reader.error)
+    reader.readAsDataURL(blob)
+  })
+}
+
+async function images(model: string, input: object): Promise<string[]> {
+  const out = await call<{ images?: { url?: string }[] }>(model, { sync_mode: true, output_format: "png", ...input })
+  const urls = (out?.images ?? []).map((i) => i.url).filter((u): u is string => !!u)
+  if (!urls.length) throw Error("fal.ai returned no image. Try different wording.")
+  return Promise.all(urls.map(keep))
+}
+
+/** The model makes one image per request and takes no seed. Keeps what worked if some requests fail. */
+export async function textToImage(prompt: string, { ratio, count }: Settings): Promise<{ images: string[]; error: string | null }> {
+  const runs = await Promise.allSettled(Array.from({ length: count }, () => images(`${IMAGE}/text-to-image`, { prompt, image_size: SIZES[ratio] })))
+  const made = runs.flatMap((r) => (r.status === "fulfilled" ? r.value : []))
+  const failed = runs.find((r) => r.status === "rejected")
+  if (!failed) return { images: made, error: null }
+  if (!made.length) throw failed.reason
+  return { images: made, error: `Made ${made.length} of ${count} images. ${(failed.reason as Error).message}` }
+}
+
+export const editImage = async (prompt: string, image_urls: string[], ratio = "3:4") =>
+  (await images(`${IMAGE}/edit`, { prompt, image_urls, image_size: SIZES[ratio] }))[0]
+
+export async function vectorize(image_url: string): Promise<string> {
+  const out = await call<{ image?: { url?: string } }>(VECTOR, { image_url })
+  if (!out?.image?.url) throw Error("fal.ai returned no vector image.")
+  return keep(out.image.url)
+}

@@ -72,7 +72,7 @@ function PexelsSection({ assets, selectedId, onSelect, onLoad }: Pick<GridProps,
     <AssetGrid kind="model" title="Pexels models" assets={assets} selectedId={selectedId} onSelect={onSelect}>
       {assets.length === 0 && (
         <div className="flex flex-col gap-2 rounded-lg border border-dashed p-2.5 text-[11px] text-muted-foreground">
-          <p>Eight full-body stock models, free under the Pexels License.</p>
+          <p>Eight full-body stock models, free under the Pexels License. They are reference only: the licence doesn't include the person's consent for try-on.</p>
           <Button variant="outline" size="sm" onClick={load} disabled={loading}>
             {loading && <LoaderCircle className="animate-spin" />} Load Pexels models
           </Button>

@@ -1,5 +1,7 @@
-import { composeCampaign, composeCatalog, PixelsBlocked } from "./compose"
+import { readApiKeys } from "./api-keys"
+import { composeCampaign, composeCatalog, PixelsBlocked, toJpeg } from "./compose"
 import { DEMO, FRAMINGS, POSES, SCENES } from "./data"
+import { editImage, vectorize } from "./fal"
 import { combineCredits, firstBlocked } from "./rights"
 import type { Asset, Kind, Shot, ToolResult } from "./types"
 
@@ -19,29 +21,51 @@ async function drawn(fn: () => Promise<ToolResult>): Promise<ToolResult> {
   }
 }
 
+const connected = () => readApiKeys().fal !== ""
+/** Run a connected model. Only call after `refuse`: this sends the images to fal.ai. */
+async function live(inputs: Asset[], prompt: string, make: (src: string) => Asset, opts: { ratio?: string; vector?: boolean } = {}): Promise<ToolResult> {
+  try {
+    const src = await editImage(`${prompt} ${NO_BRANDS}`, await Promise.all(inputs.map((a) => toJpeg(a.src))), opts.ratio)
+    // The vector model takes files under 5 MB.
+    return { asset: make(opts.vector ? await vectorize(await toJpeg(src)) : src), demo: false }
+  } catch (e) {
+    return { asset: null, demo: false, message: (e as Error).message }
+  }
+}
+const NO_BRANDS = "Don't add text, logos or brand names."
+const WEAR = "Image 1 is a garment or design. Image 2 is a person. Make a photorealistic studio photo of the person in image 2 wearing the design from image 1. Keep the person's face, body, skin tone and hair, and the design's exact colour, cut, fabric and details. Plain light backdrop."
+
 // Rights are checked first in every method. Keep that when replacing a body.
 export const provider = {
   async tryOn(dress: Asset, model: Asset): Promise<ToolResult> {
     const no = refuse([dress, model]); if (no) return no
+    if (connected()) return live([dress, model], `${WEAR} Full body, same pose as image 2.`, (src) => made("look", `${model.name} in ${dress.name}`, src, [dress, model]))
     await wait(900)
     const src = DEMO.tryOn[`${model.demoKey}+${dress.demoKey}`]
     return src ? { asset: made("look", `${model.name} in ${dress.name}`, src, [dress, model]), demo: true } : needsModel("try-on model")
   },
   async dressToSketch(dress: Asset): Promise<ToolResult> {
     const no = refuse([dress]); if (no) return no
+    if (connected()) return live([dress], "Draw this garment as a technical fashion flat: front view, symmetrical, clean even black outlines with seams, darts and closures, on pure white. No shading, no colour, no person, no hanger.",
+      (src) => made("sketch", `${dress.name} flat`, src, [dress]), { vector: true })
     await wait(900)
     const src = dress.demoKey ? DEMO.sketch[dress.demoKey] : undefined
     return src ? { asset: made("sketch", `${dress.name} flat`, src, [dress], dress.demoKey), demo: true } : needsModel("vector model such as Arrow")
   },
   async sketchToDress(sketch: Asset, note: string): Promise<ToolResult> {
     const no = refuse([sketch]); if (no) return no
+    const label = note.trim() ? note.trim().slice(0, 32) : `${sketch.name} render`
+    if (connected()) return live([sketch], `Turn this sketch into a photorealistic product photo of the finished garment: front view, no person, plain light backdrop. Follow the sketch's shape and seams exactly.${note.trim() ? ` Fabric and colour: ${note.trim()}.` : ""}`,
+      (src) => made("dress", label, src, [sketch]))
     await wait(900)
     const src = sketch.demoKey ? DEMO.dress[sketch.demoKey] : undefined
-    return src ? { asset: made("dress", note.trim() ? note.trim().slice(0, 32) : `${sketch.name} render`, src, [sketch], sketch.demoKey), demo: true } : needsModel("render model")
+    return src ? { asset: made("dress", label, src, [sketch], sketch.demoKey), demo: true } : needsModel("render model")
   },
   async campaign(dress: Asset, shot: Shot, note: string): Promise<ToolResult> {
     const no = refuse([dress]); if (no) return no
     const scene = SCENES.find((s) => s.id === shot.scene)!
+    if (connected()) return live([dress], `Make a photorealistic fashion campaign photo of this exact garment in this setting: ${scene.name}. Keep its colour, cut, fabric and details.${note.trim() ? ` Art direction: ${note.trim()}.` : ""}`,
+      (src) => ({ ...made("look", `${dress.name} · ${scene.name}`, src, [dress]), note: note.trim() || undefined }), { ratio: "4:5" })
     return drawn(async () => {
       const asset = made("look", `${dress.name} · ${scene.name}`, await composeCampaign(dress.src, shot.scene), [dress])
       asset.note = note.trim() || undefined
@@ -50,9 +74,11 @@ export const provider = {
   },
   async catalogShot(dress: Asset, model: Asset, shot: Shot): Promise<ToolResult> {
     const no = refuse([dress, model]); if (no) return no
+    const framing = FRAMINGS.find((f) => f.id === shot.framing)!, pose = POSES.find((p) => p.id === shot.pose)!
+    if (connected()) return live([dress, model], `${WEAR} E-commerce catalog shot. Pose: ${pose.name}. Framing: ${framing.name}.`,
+      (src) => made("look", `${model.name} in ${dress.name} · ${framing.name}`, src, [dress, model]))
     const key = `${model.demoKey}+${dress.demoKey}`, src = DEMO.tryOn[key], subject = DEMO.subject[key]
     if (!src || !subject) return needsModel("try-on model")
-    const framing = FRAMINGS.find((f) => f.id === shot.framing)!, pose = POSES.find((p) => p.id === shot.pose)!
     return drawn(async () => ({
       asset: made("look", `${model.name} in ${dress.name} · ${framing.name}`, await composeCatalog(src, subject, shot.framing), [dress, model]), demo: true,
       message: shot.pose === "front" ? undefined : `Demo keeps the original front pose. A connected try-on model renders “${pose.name}”.` }))

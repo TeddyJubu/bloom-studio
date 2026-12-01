@@ -152,3 +152,19 @@ export async function composeCatalog(src: string, subject: Subject, framingId: s
   ctx.drawImage(img, -cropX * scale, -cropY * scale, iw * scale, ih * scale)
   return toPng(el)
 }
+
+/** A flat JPEG small enough to send to a model. Handles SVG sketches, uploads and stock photos. */
+export async function toJpeg(src: string, max = 1536) {
+  const img = await loadImage(src)
+  const iw = img.naturalWidth || 1024, ih = img.naturalHeight || 1365
+  const scale = Math.min(1, max / Math.max(iw, ih))
+  const { el, ctx } = makeCanvas(Math.round(iw * scale), Math.round(ih * scale))
+  ctx.fillStyle = "#fff"
+  ctx.fillRect(0, 0, el.width, el.height)
+  ctx.drawImage(img, 0, 0, el.width, el.height)
+  try {
+    return el.toDataURL("image/jpeg", 0.92)
+  } catch {
+    throw new PixelsBlocked()
+  }
+}
