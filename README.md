@@ -30,7 +30,8 @@
   in an app, not reselling the components. Don't edit it: set its colours and shadows
   through props, `style` or the stylesheets. Motion marks a change or a reply to the
   pointer, never a loop for decoration, and must hold still under reduced motion.
-  `StepBadge`, `Working` and `Count` in `ui/` wrap three of them. The other four are used directly.
+  `StepBadge`, `Working`, `Count` and `RunToast` in `ui/` wrap four of them; the rest are
+  used directly. The icons they import resolve to `src/lib/hugeicons.tsx`, not the 80 MB package.
 - No free Arc match, so still the studio's own: Listbox, picture swatches (`RadioCard`),
   Toolbar, Separator, Card. FileDrop stays for paste, the chat box for auto-resize.
 

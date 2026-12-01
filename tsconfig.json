@@ -1,3 +1,3 @@
 { "compilerOptions": { "target": "ES2023", "lib": ["ES2023", "DOM", "DOM.Iterable"], "module": "ESNext",
   "moduleResolution": "bundler", "jsx": "react-jsx", "strict": true, "noUnusedLocals": true, "skipLibCheck": true,
-  "noEmit": true, "types": ["vite/client"], "paths": { "@/*": ["./src/*"] } }, "include": ["src"] }
+  "noEmit": true, "types": ["vite/client"], "paths": { "@/*": ["./src/*"], "@hugeicons/react": ["./src/lib/hugeicons.tsx"], "@hugeicons/core-free-icons": ["./src/lib/hugeicons.tsx"] } }, "include": ["src"] }

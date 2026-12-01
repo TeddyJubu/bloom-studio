@@ -1,15 +1,14 @@
-import { Check, LoaderCircle, TriangleAlert, X } from "lucide-react"
+import { Check, TriangleAlert, X } from "lucide-react"
 import { Alert } from "@/components/arc/alert/alert"
 import { Badge } from "@/components/arc/badge/badge"
 import StatusMark, { type StatusMarkStatus } from "@/components/reactbits/StatusMark"
 import { cn } from "@/lib/utils"
 
-const Busy = () => <LoaderCircle className="animate-spin motion-reduce:animate-none" />
 const TONE = {
   ok: { tone: "success", icon: <Check /> },
   warn: { tone: "neutral", icon: <TriangleAlert /> },
   blocked: { tone: "danger", icon: <X /> },
-  busy: { tone: "neutral", icon: <Busy /> },
+  busy: { tone: "neutral", icon: undefined },
   none: { tone: "neutral", icon: undefined },
 } as const
 

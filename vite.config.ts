@@ -8,4 +8,4 @@ const arcLayer: Plugin = {
   enforce: "pre",
   transform: (code, id) => /\/components\/arc\/.*\.module\.css$/.test(id.split("?")[0]) ? { code: `@layer components {${code}}`, map: null } : undefined,
 }
-export default defineConfig({ base: "./", plugins: [arcLayer, react(), tailwindcss()], resolve: { alias: { "@": "/src" } } })
+export default defineConfig({ base: "./", plugins: [arcLayer, react(), tailwindcss()], resolve: { alias: { "@hugeicons/react": "/src/lib/hugeicons.tsx", "@hugeicons/core-free-icons": "/src/lib/hugeicons.tsx", "@": "/src" } } })

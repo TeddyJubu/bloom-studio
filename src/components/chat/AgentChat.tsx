@@ -824,7 +824,7 @@ export function AgentChat({
         )}
 
         <ScrollArea stickToEnd={agent.messages.length > 0} className="agent-scroll min-h-0 flex-1">
-          <ScrollAreaViewport role="log" aria-label="Agent conversation" className="agent-viewport">
+          <ScrollAreaViewport role="log" aria-label="Agent conversation" className="agent-viewport scroll-fade">
             <ScrollAreaContent className="mx-auto flex w-full max-w-[820px] flex-col gap-5 py-3 pr-3">
               {agent.messages.length === 0 ? (
                 <div className="flex flex-col gap-4 rounded-xl bg-card p-5 ring-1 ring-foreground/10" style={{ boxShadow: "var(--studio-card)" }}>
