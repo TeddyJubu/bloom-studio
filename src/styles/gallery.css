@@ -143,7 +143,7 @@
 .cover-pencil > img + img { mix-blend-mode: color-dodge; filter: grayscale(1) invert(1) blur(3px); }
 
 /* ---------- Tool pages ---------- */
-.tool-page { scrollbar-gutter: stable; }
+.tool-page { scrollbar-gutter: stable; overflow-x: hidden; }
 .tool-stage { flex: 1 0 auto; min-height: 360px; }
 .slot-card img, .slot-empty { object-position: 50% 0; }
 .slot-card > button { cursor: pointer; }
@@ -159,6 +159,7 @@ section[aria-label="Result"] > .result-strip { justify-content: safe center; }
 @media (width < 700px) {
   /* Full height is for side-by-side columns; here the page scrolls instead. */
   .tool-page { overflow: visible; }
+  .tool-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
   .tool-stage { min-height: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
