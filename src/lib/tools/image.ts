@@ -2,7 +2,7 @@ import { toJpeg } from "../compose"
 import { asPng, cutBackdrop, pad } from "../compose-image"
 import { runImage } from "../fal"
 import type { Asset, Kind } from "../types"
-import { GUARD, made, PRODUCT, type Outcome, type Slot, type Tool } from "./contract"
+import { dont, GUARD, made, PRODUCT, type Outcome, type Slot, type Tool } from "./contract"
 
 const NANO = "fal-ai/nano-banana/edit"
 const CUTOUT = "pixelcut/background-removal"
@@ -42,7 +42,7 @@ export const image: Tool[] = [
     inputs: [PICTURE], makes: "look", runLabel: "Edit image", price: NANO_PRICE,
     note: { label: "What to change", placeholder: "e.g. make the coat navy (no brand names or logos)", required: true },
     make: async ({ image: a }, { note }) => result(a, "edited", await nano(
-      `Edit this fashion image. Make only this change: ${sentence(note)}. Keep everything else the same, including framing, light and background. ${GUARD}`, [await toJpeg(a.src)])),
+      `Edit this fashion image. Make only this change: ${sentence(note)}. Keep everything else the same, including framing, light and background. ${dont("leave any of the old version showing under, over or beside the change", "change anything that wasn't asked for", "crop, zoom or shift the picture", "change the person's pose or expression")} ${GUARD}`, [await toJpeg(a.src)])),
   },
   {
     id: "extractor", name: "Clothing Extractor", groups: ["Garment Design", "Image Editing"],
@@ -50,7 +50,7 @@ export const image: Tool[] = [
     inputs: [{ key: "image", label: "Photo", kinds: ["look"] }], makes: "dress", runLabel: "Extract garment", price: NANO_PRICE,
     note: { label: "Which garment", placeholder: "e.g. the jacket" },
     make: async ({ image: a }, { note }) => result(a, "garment", await nano(
-      `Take ${note ? `this garment from the photo: ${sentence(note)}` : "the main garment from the photo"}. Show only that garment, front view, as if photographed empty. Keep its cut, colour, fabric, print and details. Leave out the person, every body part and everything else. ${PRODUCT}`,
+      `Take ${note ? `this garment from the photo: ${sentence(note)}` : "the main garment from the photo"}. Show only that garment, front view, as if photographed empty. Keep its cut, colour, fabric, print and details. Leave out the person, every body part and everything else. ${dont("keep other clothes, layers, shoes, jewellery or bags", "keep the photo's background, shadow of the person or pose", "invent sleeves, straps or details that aren't visible", "change the colour, print or length")} ${PRODUCT}`,
       [await toJpeg(a.src)], "3:4"), "dress"),
   },
   {
@@ -73,7 +73,7 @@ export const image: Tool[] = [
     make: async ({ image: a }, { note, choice }) => {
       const scene = [BACKDROP[choice.backdrop], sentence(note)].filter(Boolean).join(", ")
       return result(a, "new background", await nano(
-        `Replace only the background of this image with ${scene}. Keep the subject's position, size, pose and clothing the same, and match the light to the new background. ${GUARD}`, [await toJpeg(a.src)]))
+        `Replace only the background of this image with ${scene}. Keep the subject's position, size, pose and clothing the same, and match the light to the new background. ${dont("leave any of the old background, its shadow or a halo around the subject", "let the background show through the subject", "change, crop or resize the subject", "add people, animals or objects in front of the subject")} ${GUARD}`, [await toJpeg(a.src)]))
     },
   },
   {
@@ -84,7 +84,7 @@ export const image: Tool[] = [
     make: async ({ image: a }, { choice }) => {
       const shape = Object.hasOwn(SHAPE, choice.shape) ? choice.shape : "16:9"
       return result(a, shape, await nano(
-        `The middle of this picture is the original. The smeared bands at its edges are placeholders. Replace the bands completely with a natural continuation of the scene, matching its colour, light and grain so no seam or darker area shows. Keep the original the same size, in the same place and unchanged. Don't add people. ${GUARD}`,
+        `The middle of this picture is the original. The smeared bands at its edges are placeholders. Replace the bands completely with a natural continuation of the scene, matching its colour, light and grain so no seam or darker area shows. Keep the original the same size, in the same place and unchanged. ${dont("add people", "leave smears, stripes, seams, frames or blurred bands", "mirror or repeat the subject", "move, crop, resize or redraw the original")} ${GUARD}`,
         [await pad(a.src, SHAPE[shape])], shape))
     },
   },
@@ -100,6 +100,6 @@ export const image: Tool[] = [
     inputs: [PICTURE], makes: "look", runLabel: "Illustrate", price: NANO_PRICE,
     choices: [{ id: "medium", label: "Style", options: Object.keys(MEDIUM) }],
     make: async ({ image: a }, { choice }) => result(a, "illustration", await nano(
-      `Redraw this whole image by hand as ${MEDIUM[choice.medium] ?? MEDIUM.Pencil}. Draw everything in that medium, including the face, hair, skin and clothing: simplified, with visible marks of the medium and no photographic texture. It must not look like a photo, or a photo on a painted background. Keep the garment's cut, print and details${choice.medium === "Ink line" || choice.medium === "Pencil" ? "" : ", its colour"} and the same pose and framing. ${DRAWN}`, [await toJpeg(a.src)]), "look"),
+      `Redraw this whole image by hand as ${MEDIUM[choice.medium] ?? MEDIUM.Pencil}. Draw everything in that medium, including the face, hair, skin and clothing: simplified, with visible marks of the medium and no photographic texture. It must not look like a photo, or a photo on a painted background. Keep the garment's cut, print and details${choice.medium === "Ink line" || choice.medium === "Pencil" ? "" : ", its colour"} and the same pose and framing. ${dont("leave any photographic part", "put a photo on a painted background", "change the garment's design", "add a signature, notes or a second figure")} ${DRAWN}`, [await toJpeg(a.src)]), "look"),
   },
 ]

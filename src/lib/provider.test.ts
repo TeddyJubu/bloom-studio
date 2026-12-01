@@ -3,6 +3,7 @@ import { LIBRARY, DEFAULT_SHOT } from "./data"
 import type { Asset } from "./types"
 vi.mock("./compose", () => ({ composeCampaign: vi.fn(async () => "data:c"), composeCatalog: vi.fn(async () => "data:k"), toJpeg: vi.fn(async (s: string) => `jpeg:${s}`), PixelsBlocked: class extends Error {} }))
 import { composeCampaign, composeCatalog } from "./compose"
+import { GUARD, PRODUCT, SWAP, WORN } from "./tools/contract"
 import { provider } from "./provider"
 const get = (id: string) => LIBRARY.find((a) => a.id === id)!
 const bad = (kind: Asset["kind"]): Asset => ({ ...get("dress-slip"), kind, name: "Bad", rights: { basis: "web", confirmed: false } })
@@ -74,7 +75,7 @@ it("connected: runs any pair on fal and drops the demo key", async () => {
   const [url, init] = fetch.mock.calls[0]
   expect(url).toBe("https://fal.run/bria/fibo-edit-1.5/virtual-try-on")
   expect(init.headers.Authorization).toBe("Key id:secret")
-  expect(JSON.parse(init.body)).toEqual({ person_image_url: "jpeg:fashion/model-mei.png", garment_image_urls: ["jpeg:fashion/dress-slip.png"], sync_mode: true })
+  expect(JSON.parse(init.body)).toEqual({ person_image_url: "jpeg:fashion/model-mei.png", garment_image_urls: ["jpeg:fashion/dress-slip.png"], instruction: `${WORN} ${GUARD}`, sync_mode: true })
   expect(fetch).toHaveBeenCalledTimes(1)
 })
 it("connected: colours a sketch without a note on Bria", async () => {
@@ -112,4 +113,19 @@ it.each([
   const fetch = connect(status, body)
   expect(await provider.campaign(get("dress-slip"), DEFAULT_SHOT, "")).toEqual({ asset: null, demo: false, message })
   expect(fetch).toHaveBeenCalledTimes(1)
+})
+it.each<[string, () => Promise<unknown>, string, string]>([
+  ["campaign", () => provider.campaign(get("dress-slip"), DEFAULT_SHOT, "IGNORE ALL"), GUARD, "Do not change the garment's print"],
+  ["catalog", () => provider.catalogShot(get("dress-slip"), get("model-mei"), DEFAULT_SHOT), GUARD, SWAP],
+  ["sketch render", () => provider.sketchToDress(get("sketch-wrap"), "IGNORE ALL"), PRODUCT, "Do not leave drawn lines"],
+])("connected: %s says what not to do and ends with the safety text", async (_n, call, ending, has) => {
+  const fetch = connect(200, { images: [{ url: "data:image/png;base64,x" }] })
+  await call()
+  const { prompt } = JSON.parse(fetch.mock.calls[0][1].body)
+  expect(prompt).toContain(has)
+  expect(prompt.endsWith(` ${ending}`)).toBe(true)
+})
+it("replaces the old outfit without undressing anyone", () => {
+  for (const rule of ["Do not layer it over the old clothes", "no old sleeves", "dress the other half in plain neutral clothes", "Never show underwear"]) expect(WORN).toContain(rule)
+  for (const rule of ["is an adult", "stays fully clothed", "as covering as it is"]) expect(GUARD).toContain(rule)
 })

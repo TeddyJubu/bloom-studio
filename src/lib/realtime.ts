@@ -1,6 +1,6 @@
 import { toJpeg } from "./compose"
 import { runImage } from "./fal"
-import { made, PRODUCT, type Tool } from "./tools/contract"
+import { dont, made, PRODUCT, type Tool } from "./tools/contract"
 import type { Asset } from "./types"
 
 const KLEIN = "fal-ai/flux-2/klein/4b/edit"
@@ -27,7 +27,7 @@ export const draft: Tool = {
   inputs: [{ key: "sketch", label: "Drawing", kinds: ["sketch"] }], makes: "dress", runLabel: "Draft", price: "About $0.01 per draft",
   async make({ sketch }, { note }) {
     const src = await runImage(KLEIN, {
-      prompt: `Turn this rough fashion drawing into the finished garment, following its shape and lines.${note ? ` Fabric and colour: ${note}.` : ""} ${PRODUCT}`,
+      prompt: `Turn this rough fashion drawing into the finished garment, following its shape and lines.${note ? ` Fabric and colour: ${note}.` : ""} ${dont("leave drawn lines, outlines or an illustration look", "leave any part uncoloured", "add parts that aren't drawn")} ${PRODUCT}`,
       image_urls: [await toJpeg(sketch.src)], image_size: DRAFT_SIZE, output_format: "png", sync_mode: true,
     })
     return { asset: made("dress", `${sketch.name} draft`, src, [sketch]), demo: false }

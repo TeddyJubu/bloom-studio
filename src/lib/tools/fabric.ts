@@ -3,7 +3,7 @@ import { clothe } from "../compose-fabric"
 import { DEMO } from "../data"
 import { editImage, runImage } from "../fal"
 import type { Asset, Kind } from "../types"
-import { made, PRODUCT, type Outcome, type Slot, type Tool } from "./contract"
+import { dont, made, PRODUCT, type Outcome, type Slot, type Tool } from "./contract"
 
 const EDIT = "fal-ai/nano-banana/edit"
 const TILING = "fal-ai/z-image/turbo/tiling/lora"
@@ -53,7 +53,7 @@ export const fabric: Tool[] = [
     price: "About $0.04 per image",
     async make({ sketch, print }, { choice }) {
       const scale = SCALE[choice.scale] ?? SCALE.Medium, position = POSITION[choice.position] ?? POSITION["All over"]
-      const src = await edit(`${real("textile print")} ${position}. Keep the print's motifs and colours, and make their scale ${scale.prompt}. The print follows the folds and seams.`, [sketch, print], "3:4")
+      const src = await edit(`${real("textile print")} ${position}. Keep the print's motifs and colours, and make their scale ${scale.prompt}. The print follows the folds and seams. ${dont("leave a drawn outline or an illustration look", "redraw, blur, stretch or recolour the motifs", "add motifs that aren't in the print", "change the garment's cut")}`, [sketch, print], "3:4")
       return { asset: made("dress", `${sketch.name} in ${print.name}`, src, [sketch, print]), demo: false }
     },
     demo: ({ sketch, print }, { choice }) => sketchDemo("Flat Sketch × Print", sketch, print,
@@ -67,7 +67,7 @@ export const fabric: Tool[] = [
     choices: [{ id: "weight", label: "Fabric weight", options: Object.keys(WEIGHT), initial: "Medium" }],
     price: "About $0.04-0.07 per image",
     async make({ sketch, fabric }, { choice }) {
-      const src = await mai(`${real("fabric")} Keep the fabric's colour, weave, texture and any pattern. The fabric is ${WEIGHT[choice.weight] ?? WEIGHT.Medium}.`, [sketch, fabric])
+      const src = await mai(`${real("fabric")} Keep the fabric's colour, weave, texture and any pattern. The fabric is ${WEIGHT[choice.weight] ?? WEIGHT.Medium}. ${dont("leave a drawn outline or an illustration look", "leave any part in another fabric or uncoloured", "change the garment's cut", "show the swatch")}`, [sketch, fabric])
       return { asset: made("dress", `${sketch.name} in ${fabric.name}`, src, [sketch, fabric]), demo: false }
     },
     demo: ({ sketch, fabric }) => sketchDemo("Flat Sketch × Fabric", sketch, fabric, "The demo tiles the fabric over the sample garment for this sketch and ignores its weight."),
@@ -78,7 +78,7 @@ export const fabric: Tool[] = [
     inputs: [slot("garment", "Garment", "dress"), slot("fabric", "Fabric", "fabric")], makes: "dress", runLabel: "Swap fabric",
     price: "About $0.04-0.07 per image",
     async make({ garment, fabric }) {
-      const src = await mai("Image 1 is a garment. Image 2 is a fabric. Remake the whole garment from image 1 in the fabric from image 2: every panel, both sleeves, collar, cuffs, pockets, belt and trims. No part keeps the old fabric, except buttons and lining. Keep the garment's cut, seams, details, folds and lighting exactly. Keep the fabric's colour, weave, texture and any pattern, following the folds.", [garment, fabric])
+      const src = await mai("Image 1 is a garment. Image 2 is a fabric. Remake the whole garment from image 1 in the fabric from image 2: every panel, both sleeves, collar, cuffs, pockets, belt and trims. No part keeps the old fabric, except buttons and lining. Keep the garment's cut, seams, details, folds and lighting exactly. Keep the fabric's colour, weave, texture and any pattern, following the folds. " + dont("leave any of the old fabric or colour showing", "lay the new fabric over the old one or let it show through", "change the cut, buttons, seams or length", "stretch or blur the pattern", "show the swatch"), [garment, fabric])
       return { asset: made("dress", `${garment.name} in ${fabric.name}`, src, [garment, fabric]), demo: false }
     },
     async demo({ garment, fabric }) {
@@ -94,7 +94,7 @@ export const fabric: Tool[] = [
     price: "About $0.03 per image",
     async make(_picked, { note }) {
       const src = await runImage(TILING, {
-        prompt: `Seamless repeating textile pattern: ${note}. Flat, evenly lit artwork filling the whole image edge to edge, no folds, no garment, no border. Don't add text, logos or brand names.`,
+        prompt: `Seamless repeating textile pattern: ${note}. Flat, evenly lit artwork filling the whole image edge to edge, no folds, no garment, no border. ${dont("show a visible edge, seam or cut-off motif", "add shading, perspective, creases or a frame", "show a mock-up or product", "add text, logos or brand names")}`,
         image_size: "square_hd", tiling_mode: "both", output_format: "png", sync_mode: true, enable_safety_checker: true,
       })
       return { asset: made("fabric", note.slice(0, 32), src, []), demo: false }

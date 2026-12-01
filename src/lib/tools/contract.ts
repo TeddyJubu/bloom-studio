@@ -27,10 +27,22 @@ export interface Tool {
   demo?: (picked: Picked, brief: Brief) => Promise<Outcome>
 }
 
+/** What a tool is prone to get wrong, put just before GUARD or PRODUCT. Keep it to real faults: a long list drowns the request. */
+export const dont = (...faults: string[]) => `Do not ${faults.join(". Do not ")}.`
 /** Add to every prompt that can include a person or a brand. */
-export const GUARD = "Anyone shown is an adult, stays fully clothed and keeps their face and body unchanged. Don't add text, logos or brand names that aren't in the images."
+export const GUARD = "Anyone shown is an adult, stays fully clothed and keeps their face and body unchanged. Don't add text, logos or brand names that aren't in the images. Don't add watermarks, borders or extra people. Don't distort faces, hands or limbs, and keep clothing as covering as it is in the images."
 /** The only prompt ending for tools that show a garment by itself. */
-export const PRODUCT = "Photorealistic product photo of the garment by itself, whole garment in frame, no person, no hanger, plain light backdrop. Don't add text, logos or brand names that aren't in the images."
+export const PRODUCT = "Photorealistic product photo of the garment by itself, whole garment in frame, no person, no hanger, plain light backdrop. Don't add text, logos or brand names that aren't in the images. Don't add watermarks, borders, props or anything that wasn't asked for. Don't show a mannequin, skin or body parts, and don't crop, stretch or blur the garment."
+/** A garment put on a person. Says what happens to the old outfit, or the model layers the new one over it. */
+export const SWAP = "The garment replaces the person's whole current outfit. " + dont(
+  "layer it over the old clothes",
+  "leave any part of the old outfit visible: no old sleeves, neckline, collar, bodysuit, straps, trousers or tights",
+  "add sleeves, a lining, an undershirt or fabric the garment doesn't have",
+  "change the garment's print, colour, cut, neckline, sleeves or length",
+  "change the person's face, hair, skin tone, age or body shape",
+) + " If it covers only the upper or lower body, dress the other half in plain neutral clothes. Keep the shoes the person is wearing."
+/** For the try-on endpoint, which otherwise fills bare arms with the old sleeves. */
+export const WORN = `${SWAP} Where the garment is cut to leave arms, shoulders or lower legs uncovered, show them naturally in the person's own skin tone. Never show underwear.`
 
 export const defaultChoices = (tool: Pick<Tool, "choices">) =>
   Object.fromEntries((tool.choices ?? []).map((c) => [c.id, c.initial ?? c.options[0]]))
