@@ -345,9 +345,24 @@
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(100deg, transparent 30%, var(--color-hairline) 50%, transparent 70%);
+  background: linear-gradient(100deg, transparent 20%, color-mix(in srgb, var(--foreground) 18%, transparent) 50%, transparent 80%);
   animation: studio-busy 1.4s linear infinite;
   pointer-events: none;
+}
+
+.plan-chain-making {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+}
+
+/* The small tile in the narrow layout has room for the timer only. */
+@container (width < 480px) {
+  .plan-chain-making-label {
+    display: none;
+  }
 }
 
 .plan-chain-made img {

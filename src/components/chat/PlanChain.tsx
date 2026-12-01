@@ -137,7 +137,7 @@ export function PlanChain({
       return "Plan running."
     }
     if (run.status === "completed") {
-      return `All ${run.steps.length} steps completed.`
+      return run.steps.length === 1 ? "Step completed." : `All ${run.steps.length} steps completed.`
     }
     if (run.status === "stopped") {
       return "Plan stopped."
@@ -244,7 +244,8 @@ export function PlanChain({
                       />
                     </button>
                   ) : status === "running" ? (
-                    <div className="grid size-full place-items-center rounded border border-border p-1.5 text-center">
+                    <div className="plan-chain-making size-full rounded border border-border p-1.5 text-center">
+                      <span aria-hidden="true" className="plan-chain-making-label text-xs font-medium text-foreground">Making…</span>
                       <ElapsedTimer startedAt={runStep?.startedAt} />
                     </div>
                   ) : (

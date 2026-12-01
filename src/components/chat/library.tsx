@@ -792,7 +792,7 @@ function ToolPlanCard({
           ) : visibleRun?.status === "completed" ? (
             <span>
               Plan finished ({visibleRun.createdAssetIds.length}{" "}
-              {visibleRun.createdAssetIds.length === 1 ? "result" : "results"} added. Estimates aren't charges; check fal.ai for the actual amount.
+              {visibleRun.createdAssetIds.length === 1 ? "result" : "results"} added). Estimates aren't charges; check fal.ai for the actual amount.
             </span>
           ) : visibleRun?.status === "failed" ? (
             <span className="text-foreground">
