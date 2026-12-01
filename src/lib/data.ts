@@ -32,6 +32,12 @@ export const LIBRARY: Asset[] = [
   { id: "dress-slip", kind: "dress", name: "Emerald slip", src: "fashion/dress-slip.png", rights: { basis: "generated", confirmed: true }, aiGenerated: true, demoKey: "slip" },
   { id: "dress-wrap", kind: "dress", name: "Lavender wrap", src: "fashion/dress-wrap.png", rights: { basis: "generated", confirmed: true }, aiGenerated: true, demoKey: "wrap" },
   { id: "sketch-wrap", kind: "sketch", name: "Wrap dress flat", src: "fashion/sketch-wrap.svg", rights: { basis: "own", confirmed: true, credit: "Studio sketchbook" }, aiGenerated: false, demoKey: "wrap" },
+  { id: "fabric-floral", kind: "fabric", name: "Poppy floral", src: "fashion/fabric-floral.svg", rights: { basis: "own", confirmed: true }, aiGenerated: false, note: "Studio swatch" },
+  { id: "fabric-gingham", kind: "fabric", name: "Lilac gingham", src: "fashion/fabric-gingham.svg", rights: { basis: "own", confirmed: true }, aiGenerated: false, note: "Studio swatch" },
+  { id: "fabric-tweed", kind: "fabric", name: "Herringbone tweed", src: "fashion/fabric-tweed.svg", rights: { basis: "own", confirmed: true }, aiGenerated: false, note: "Studio swatch" },
+  { id: "fabric-denim", kind: "fabric", name: "Indigo denim", src: "fashion/fabric-denim.svg", rights: { basis: "own", confirmed: true }, aiGenerated: false, note: "Studio swatch" },
+  { id: "look-ava-slip", kind: "look", name: "Ava in Emerald slip", src: "fashion/tryon-ava-slip.png", rights: { basis: "generated", confirmed: true }, aiGenerated: true, derivedFrom: ["dress-slip", "model-ava"] },
+  { id: "look-zara-wrap", kind: "look", name: "Zara in Lavender wrap", src: "fashion/tryon-zara-wrap.png", rights: { basis: "generated", confirmed: true }, aiGenerated: true, derivedFrom: ["dress-wrap", "model-zara"] },
 ]
 
 export const TOOLS: { id: ToolId; name: string; description: string; provider: string }[] = [
