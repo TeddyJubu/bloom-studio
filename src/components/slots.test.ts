@@ -25,6 +25,9 @@ it("keeps picks, blocked ones too, so their reason can be shown", () => {
 it("ignores picks that are gone or no longer fit", () => {
   expect(resolvePicks(tool, { a: "gone", b: "f", c: "d1" }, library)).toEqual({ a: library[1], b: library[3] })
 })
+it("leaves explicitly invalidated required picks empty", () => {
+  expect(resolvePicks(tool, { a: undefined }, library)).toEqual({ b: library[1] })
+})
 it("lists images in slot order, once each", () => {
   expect(inOrder(tool, { c: library[3], a: library[1], b: library[3] }).map((a) => a.id)).toEqual(["d1", "f"])
 })

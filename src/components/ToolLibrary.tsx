@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react"
 import { ExternalLink, LayoutGrid, LoaderCircle } from "lucide-react"
 import { AddAssetDialog } from "@/components/AddAssetDialog"
+import { AssetActions } from "@/components/AssetActions"
 import { ToolIcon } from "@/components/ToolIcon"
 import { Button } from "@/components/ui/button"
 import { Listbox, ListboxItem } from "@/components/ui/listbox"
@@ -19,14 +20,21 @@ interface GridProps {
   selectedId?: string
   onSelect: (id: string) => void
   onAdd?: (asset: Asset) => void
+  managedAssetId?: string
+  actionsDisabled?: boolean
+  onEditRights?: (asset: Asset) => void
+  onRemoveAsset?: (asset: Asset) => Promise<void>
   children?: ReactNode
 }
 
-function AssetGrid({ kind, title, assets, selectedId, onSelect, onAdd, children }: GridProps) {
+function AssetGrid({
+  kind, title, assets, selectedId, onSelect, onAdd, managedAssetId, actionsDisabled, onEditRights, onRemoveAsset, children,
+}: GridProps) {
+  const managed = assets.find((asset) => asset.id === managedAssetId)
   return (
     <section className="flex flex-col gap-2">
       <div className="flex items-center justify-between px-1">
-        <h3 className="stamp">{title} <span className="text-muted-foreground">{assets.length}</span></h3>
+        <h2 className="stamp">{title} <span className="text-muted-foreground">{assets.length}</span></h2>
         {onAdd && <AddAssetDialog kind={kind} onAdd={onAdd} />}
       </div>
       {children}
@@ -43,6 +51,9 @@ function AssetGrid({ kind, title, assets, selectedId, onSelect, onAdd, children 
             )
           })}
         </Listbox>
+      )}
+      {managed && onEditRights && onRemoveAsset && (
+        <AssetActions asset={managed} disabled={actionsDisabled} onEdit={onEditRights} onRemove={onRemoveAsset} />
       )}
     </section>
   )
@@ -102,9 +113,16 @@ interface Props {
   onSelect: (kind: Kind, id: string) => void
   onAdd: (asset: Asset) => void
   onLoadPexels: () => Promise<void>
+  manageSelectedId: (kind: Kind) => string | undefined
+  actionsDisabled: boolean
+  onEditRights: (asset: Asset) => void
+  onRemoveAsset: (asset: Asset) => Promise<void>
 }
 
-export function ToolLibrary({ tool, shortcuts, onOpen, assets, selectedId, onSelect, onAdd, onLoadPexels }: Props) {
+export function ToolLibrary({
+  tool, shortcuts, onOpen, assets, selectedId, onSelect, onAdd, onLoadPexels,
+  manageSelectedId, actionsDisabled, onEditRights, onRemoveAsset,
+}: Props) {
   const shown = SECTIONS.filter((s) => !tool || tool.inputs.some((i) => i.kinds.includes(s.kind)))
   const of = (kind: Kind, pexels = false) => assets.filter((a) => a.kind === kind && (a.collection === "pexels") === pexels)
   const pick = (kind: Kind) => (id: string) => onSelect(kind, id)
@@ -122,7 +140,20 @@ export function ToolLibrary({ tool, shortcuts, onOpen, assets, selectedId, onSel
           </ListboxItem>
         ))}
       </Listbox>
-      {shown.map((s) => <AssetGrid key={s.kind} {...s} assets={of(s.kind)} selectedId={selectedId(s.kind)} onSelect={pick(s.kind)} onAdd={onAdd} />)}
+      {shown.map((s) => (
+        <AssetGrid
+          key={s.kind}
+          {...s}
+          assets={of(s.kind)}
+          selectedId={selectedId(s.kind)}
+          onSelect={pick(s.kind)}
+          onAdd={onAdd}
+          managedAssetId={manageSelectedId(s.kind)}
+          actionsDisabled={actionsDisabled}
+          onEditRights={onEditRights}
+          onRemoveAsset={onRemoveAsset}
+        />
+      ))}
       {shown.some((s) => s.kind === "model") && <PexelsSection assets={of("model", true)} selectedId={selectedId("model")} onSelect={pick("model")} onLoad={onLoadPexels} />}
     </div>
   )

@@ -31,6 +31,22 @@ it("without a key uses the demo, or says what is needed", async () => {
   expect(t.make).not.toHaveBeenCalled()
   expect((await runTool(tool(), { g: asset() }, brief)).message).toBe("Add your fal.ai API key in Settings to use T.")
 })
+it.each([
+  [true, "", true],
+  [false, "key", false],
+] as const)("stops when the fal.ai connection changes from %s", async (expectedConnected, currentKey, expectedDemo) => {
+  key(currentKey)
+  const make = vi.fn(async () => out)
+  const demo = vi.fn(async () => ({ ...out, demo: true }))
+  const t = tool({ make, demo })
+  expect(await runTool(t, { g: asset() }, brief, expectedConnected)).toEqual({
+    asset: null,
+    demo: expectedDemo,
+    message: "The fal.ai connection changed. Review the new estimate before running again.",
+  })
+  expect(make).not.toHaveBeenCalled()
+  expect(demo).not.toHaveBeenCalled()
+})
 it("shows a failure and keeps partial sets", async () => {
   key("k")
   expect((await runTool(tool({ make: async () => { throw Error("boom") } }), { g: asset() }, brief)).message).toBe("boom")

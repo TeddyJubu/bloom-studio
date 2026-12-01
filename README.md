@@ -9,6 +9,8 @@
   fal.ai key in Settings it runs real models (`src/lib/fal.ts`), without one it is
   a demo. Keep the rights check first in every method.
 - `src/lib/claude.ts` rewrites prompts. `src/lib/pexels.ts` loads stock photos.
+- The Claude key in browser Settings is only for prompt enhancement. The Agent uses
+  `ANTHROPIC_API_KEY` from `studio/.env.local`.
 - `src/lib/db.ts` keeps added and generated images in IndexedDB. Keys are in
   localStorage, so this is for one person on their own machine, not for hosting.
 - `src/lib/rights.ts` decides which images may be used.
