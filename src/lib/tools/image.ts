@@ -2,15 +2,15 @@ import { toJpeg } from "../compose"
 import { asPng, cutBackdrop, pad } from "../compose-image"
 import { runImage } from "../fal"
 import type { Asset, Kind } from "../types"
-import { dont, GUARD, made, PRODUCT, type Outcome, type Slot, type Tool } from "./contract"
+import { dont, DRAWN, GUARD, made, PRODUCT, type Outcome, type Slot, type Tool } from "./contract"
+
+export { DRAWN }
 
 const NANO = "fal-ai/nano-banana/edit"
 const CUTOUT = "pixelcut/background-removal"
 const UPSCALE = "fal-ai/recraft/upscale/crisp"
 const NANO_PRICE = "About $0.04 per image"
 
-/** GUARD for drawings: an unchanged face would have to stay a photo. Everything else in it still applies. */
-export const DRAWN = GUARD.replace("keeps their face and body unchanged", "keeps their likeness, pose and body proportions")
 const PICTURE: Slot = { key: "image", label: "Image", kinds: ["look", "dress"] }
 const nano = (prompt: string, image_urls: string[], aspect_ratio = "auto") =>
   runImage(NANO, { prompt, image_urls, aspect_ratio, output_format: "png", sync_mode: true })

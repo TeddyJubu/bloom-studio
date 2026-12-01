@@ -16,6 +16,7 @@ export interface ClientContextAsset {
     reason?: string
   }
   derivedFrom?: string[]
+  styles?: string[]
 }
 
 export interface AgentClientContext {
@@ -68,6 +69,7 @@ export function buildAgentClientContext({
           ...(r.reason ? { reason: r.reason } : {}),
         },
         ...(asset.derivedFrom?.length ? { derivedFrom: asset.derivedFrom } : {}),
+        ...(asset.styles?.length ? { styles: asset.styles } : {}),
       }
     }),
     recentPlans: recentPlans
