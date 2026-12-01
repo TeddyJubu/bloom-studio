@@ -1,8 +1,9 @@
 import { useRef, useState } from "react"
 import { Settings } from "lucide-react"
 import { Button, buttonVariants } from "@/components/ui/button"
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
-import { Input } from "@/components/ui/input"
+import { Dialog, DialogClose, DialogContent, DialogTrigger, focusCancel } from "@/components/ui/dialog"
+import { PasswordField } from "@/components/ui/input"
+import { Notice } from "@/components/ui/status"
 import { readApiKeys, saveApiKeys, type ApiKeys } from "@/lib/api-keys"
 import { cn } from "@/lib/utils"
 
@@ -61,39 +62,31 @@ export function SettingsDialog({ onSave, onDeleteImages, canDelete, deleteDisabl
       if (o) { setKeys(readApiKeys()); setError(null); setDeleteError(null); setDeleteDone(false) }
     }}>
       <DialogTrigger aria-label="Settings" className={cn(buttonVariants({ variant: "ghost", size: "icon-sm" }), "ml-auto")}><Settings /></DialogTrigger>
-      <DialogContent>
-        <DialogTitle>Settings</DialogTitle>
-        <DialogDescription>API keys for models and stock photos.</DialogDescription>
-        <form className="mt-4 flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); save() }}>
+      <DialogContent title="Settings" description="API keys for models and stock photos.">
+        <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); save() }}>
           {FIELDS.map(({ id, label, ...field }) => (
-            <label key={id}>
-              <span className="mb-1.5 block stamp">{label}</span>
-              <Input
-                {...field}
-                name={`${id}-api-key`}
-                type="password"
-                autoComplete="off"
-                spellCheck={false}
-                value={keys[id]}
-                disabled={deleting}
-                onChange={(e) => { const value = e.currentTarget.value.trim(); setKeys((k) => ({ ...k, [id]: value })) }}
-              />
-              {id === "claude" && (
-                <span className="mt-1 block text-xs text-muted-foreground">
-                  Agent uses ANTHROPIC_API_KEY in studio/.env.local, not this field.
-                </span>
-              )}
-            </label>
+            <PasswordField
+              key={id}
+              {...field}
+              label={label}
+              description={id === "claude" ? "Agent uses ANTHROPIC_API_KEY in studio/.env.local, not this field." : undefined}
+              name={`${id}-api-key`}
+              autoComplete="off"
+              spellCheck={false}
+              value={keys[id]}
+              disabled={deleting}
+              onChange={(e) => { const value = e.currentTarget.value.trim(); setKeys((k) => ({ ...k, [id]: value })) }}
+            />
           ))}
           <p className="text-xs text-muted-foreground">
             Keys and images are stored unencrypted in this browser only. Each key is sent only to its own service, and fal.ai bills roughly $0.04 to $0.07 per image. Clear a field and save to remove its key.
           </p>
-          {error && <p role="alert" className="notice text-xs">{error}</p>}
+          {error && <Notice title={error} />}
           {deleteDone && <p role="status" className="text-xs text-muted-foreground">Saved images and local chat were deleted. API keys were left unchanged.</p>}
-          {deleteError && <p role="alert" className="notice text-xs">{deleteError}</p>}
+          {deleteError && <Notice title={deleteError} />}
           {!canDelete && !deleteDone && <p className="text-xs text-muted-foreground">{deleteDisabledReason}</p>}
           <div className="flex flex-wrap justify-end gap-2">
-            <Button type="button" variant="ghost" className="mr-auto" disabled={!canDelete || deleting || deleteDone} onClick={() => setConfirmDelete(true)}>
+            <Button type="button" variant="ghost" className="basis-full justify-start px-0 text-xs" disabled={!canDelete || deleting || deleteDone} onClick={() => setConfirmDelete(true)}>
               Delete saved images and local chat…
             </Button>
             <DialogClose className={cn(buttonVariants({ variant: "ghost" }))} disabled={deleting}>Cancel</DialogClose>
@@ -102,13 +95,13 @@ export function SettingsDialog({ onSave, onDeleteImages, canDelete, deleteDisabl
         </form>
       </DialogContent>
       <Dialog open={confirmDelete} onOpenChange={(next) => { if (!deleting) setConfirmDelete(next) }}>
-        <DialogContent>
-          <DialogTitle>Delete saved images and local chat?</DialogTitle>
-          <DialogDescription>
-            This removes saved images and uploads, local chat and results, and the saved Agent session. API keys are not removed. Provider-side history is not erased.
-          </DialogDescription>
-          <div className="mt-5 flex justify-end gap-2">
-            <DialogClose autoFocus className={cn(buttonVariants({ variant: "ghost" }))} disabled={deleting}>
+        <DialogContent
+          onOpenAutoFocus={focusCancel}
+          title="Delete saved images and local chat?"
+          description="This removes saved images and uploads, local chat and results, and the saved Agent session. API keys are not removed. Provider-side history is not erased."
+        >
+          <div className="flex justify-end gap-2">
+            <DialogClose data-cancel className={cn(buttonVariants({ variant: "ghost" }))} disabled={deleting}>
               Cancel
             </DialogClose>
             <Button type="button" variant="destructive" disabled={deleting || !canDelete} onClick={() => void remove()}>

@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react"
-import { BookmarkPlus, LoaderCircle, PencilLine, Sparkles, Trash2, Undo2 } from "lucide-react"
+import { BookmarkPlus, PencilLine, Sparkles, Trash2, Undo2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { RadioCard, RadioGroup } from "@/components/ui/radio"
-import { Segmented, SegmentedItem } from "@/components/ui/segmented"
+import { Segmented } from "@/components/ui/segmented"
 import { loadImage, makeCanvas, toPng } from "@/lib/compose"
 import { CANVAS, draft, DRAFT_PRICE, drawing, LIVE_LIMIT, whenQuiet, type Stroke } from "@/lib/realtime"
 import { runTool } from "@/lib/tools/contract"
@@ -143,12 +143,8 @@ export function RealTimeDesign({ sketch, connected, onSave }: RealTimeDesignProp
   return (
     <div className="rt">
       <div className="rt-bar">
-        <Segmented aria-label="Drawing tool" value={tool} onValueChange={setTool}>
-          {["Pen", "Eraser"].map((t) => <SegmentedItem key={t} value={t} className="px-3">{t}</SegmentedItem>)}
-        </Segmented>
-        <Segmented aria-label="Line width" value={size} onValueChange={setSize}>
-          {Object.keys(SIZES).map((s) => <SegmentedItem key={s} value={s} className="px-3">{s}</SegmentedItem>)}
-        </Segmented>
+        <span><Segmented label="Drawing tool" value={tool} onValueChange={setTool} options={["Pen", "Eraser"].map((t) => ({ value: t, label: t }))} /></span>
+        <span><Segmented label="Line width" value={size} onValueChange={setSize} options={Object.keys(SIZES).map((s) => ({ value: s, label: s }))} /></span>
         <RadioGroup aria-label="Colour" value={color} onValueChange={setColor} className="rt-colors">
           {COLORS.map(([name, hex]) => <RadioCard key={hex} value={hex} aria-label={name} title={name} style={{ background: hex }} className="rt-color" />)}
         </RadioGroup>
@@ -170,23 +166,19 @@ export function RealTimeDesign({ sketch, connected, onSave }: RealTimeDesignProp
 
       {message && <p role="status" className="text-xs text-foreground">{message}</p>}
 
-      <label className="flex flex-col gap-1">
-        <span className="stamp text-muted-foreground">Fabric and colour (optional)</span>
-        <Input value={note} onChange={(e) => setNote(e.currentTarget.value)} placeholder="e.g. lavender linen (no brand names or logos)" className="h-9" />
-      </label>
+      <Input label="Fabric and colour (optional)" value={note} onChange={(e) => setNote(e.currentTarget.value)} placeholder="e.g. lavender linen (no brand names or logos)" />
 
       <div className="rt-run">
-        <label className="flex items-start gap-2 text-xs">
-          <Checkbox checked={live} disabled={!connected} onCheckedChange={(v) => { setLive(v === true); setLiveRuns(0) }} />
-          <span>Live updates: a paid draft (about $0.01) each time you pause. Stops after {LIVE_LIMIT}.
-            <span className="block text-muted-foreground">{spent} {spent === 1 ? "draft" : "drafts"} this visit, about ${(spent * DRAFT_PRICE).toFixed(2)}.</span>
-          </span>
-        </label>
+        <Checkbox
+          label={`Live updates: a paid draft (about $0.01) each time you pause. Stops after ${LIVE_LIMIT}.`}
+          description={`${spent} ${spent === 1 ? "draft" : "drafts"} this visit, about $${(spent * DRAFT_PRICE).toFixed(2)}.`}
+          checked={live} disabled={!connected} onCheckedChange={(v) => { setLive(v === true); setLiveRuns(0) }}
+        />
         <span className="rt-actions flex-wrap">
           <Button variant="outline" disabled={empty || loading} onClick={saveDrawing}><PencilLine /> Save drawing</Button>
           {shown && <Button variant="outline" disabled={saved.includes(shown.id)} onClick={() => { onSave(shown); setSaved((s) => [...s, shown.id]) }}><BookmarkPlus /> {saved.includes(shown.id) ? "Saved" : "Save to designs"}</Button>}
-          <Button variant="outline" disabled={!ready || busy !== ""} onClick={() => run("Draft")}>{busy === "Draft" && <LoaderCircle className="animate-spin motion-reduce:animate-none" />} Make draft</Button>
-          <Button disabled={!ready || busy !== ""} onClick={() => { queue.current?.cancel(); void run("Final") }}>{busy === "Final" ? <LoaderCircle className="animate-spin motion-reduce:animate-none" /> : <Sparkles />} Final render</Button>
+          <Button variant="outline" disabled={!ready || busy !== ""} loading={busy === "Draft"} onClick={() => run("Draft")}>Make draft</Button>
+          <Button disabled={!ready || busy !== ""} loading={busy === "Final"} onClick={() => { queue.current?.cancel(); void run("Final") }}><Sparkles /> Final render</Button>
         </span>
       </div>
     </div>

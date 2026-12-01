@@ -28,10 +28,10 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { AddAssetDialog } from "@/components/AddAssetDialog"
 import { AssetActions } from "@/components/AssetActions"
-import { TONE } from "@/components/RightsPanel"
 import { Button, buttonVariants } from "@/components/ui/button"
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
-import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu"
+import { Dialog, DialogClose, DialogContent } from "@/components/ui/dialog"
+import { DropdownMenu } from "@/components/arc/dropdown-menu/dropdown-menu"
+import { Status } from "@/components/ui/status"
 import {
   buildAgentClientContext,
   formatPlanResultMessage,
@@ -772,9 +772,9 @@ export function AgentChat({
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className={cn("tone stamp", serverStatus === "online" ? "tone-ok" : "tone-warn")}>
+            <Status tone={serverStatus === "online" ? "ok" : "warn"}>
               {serverStatus === "online" ? "Agent online" : serverStatus === "checking" ? "Checking agent…" : "Agent offline"}
-            </span>
+            </Status>
             <span className="rounded-md bg-card px-2.5 py-1 stamp text-charcoal ring-1 ring-border">
               {connected ? "Full mode · fal.ai key set" : "Demo mode · fal.ai key needed for paid runs"}
             </span>
@@ -828,12 +828,10 @@ export function AgentChat({
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {STARTERS.map((starter) => (
-                      <Button
+                      <button
                         key={starter.prompt}
                         type="button"
-                        variant="outline"
-                        size="sm"
-                        className="h-auto max-w-full flex-wrap justify-start whitespace-normal py-1.5 text-left text-xs leading-snug"
+                        className={cn(buttonVariants({ variant: "outline", size: "sm" }), "max-w-full flex-wrap justify-start whitespace-normal py-1.5 text-left text-xs leading-snug")}
                         disabled={agent.status === "resuming" || (!connected && starter.requiresFal)}
                         onClick={() => suggest(starter.prompt)}
                       >
@@ -843,7 +841,7 @@ export function AgentChat({
                             {connected ? "Paid · fal.ai" : "Needs fal.ai key"}
                           </span>
                         )}
-                      </Button>
+                      </button>
                     ))}
                   </div>
                 </div>
@@ -942,7 +940,7 @@ export function AgentChat({
                     key={a.id}
                     className="inline-flex items-center gap-1.5 rounded-md bg-muted py-1 pr-1 pl-1.5 text-xs text-foreground"
                   >
-                    <img src={a.src} alt="" className="size-4 rounded object-cover object-top" />
+                    <img src={a.src} alt="" className="size-4 rounded-sm object-cover object-top" />
                     <span className="max-w-36 truncate">{a.name}</span>
                     <button
                       type="button"
@@ -971,22 +969,7 @@ export function AgentChat({
 
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5">
-                <Menu>
-                  <MenuTrigger
-                    type="button"
-                    className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
-                  >
-                    <Plus />
-                    Add image
-                  </MenuTrigger>
-                  <MenuContent side="top" align="start" sideOffset={8}>
-                    {UPLOAD_MENU.map((item) => (
-                      <MenuItem key={item.kind} onClick={() => setUploadKind(item.kind)}>
-                        {item.label}
-                      </MenuItem>
-                    ))}
-                  </MenuContent>
-                </Menu>
+                <DropdownMenu label="Add image" icon={<Plus className="size-4" />} items={UPLOAD_MENU.map((item) => ({ label: item.label, onSelect: () => setUploadKind(item.kind) }))} />
                 {turnOpen && (
                   <Button type="button" variant="outline" size="sm" onClick={() => void agent.cancel()}>
                     <Square className="size-3" />
@@ -1046,14 +1029,14 @@ export function AgentChat({
         )}
 
         <Dialog open={inspected !== null} onOpenChange={(open) => { if (!open) setInspected(null) }}>
-          <DialogContent className="w-[540px]">
+          <DialogContent
+            className="w-[min(calc(100vw-1.5rem),540px)]"
+            title={inspected?.name ?? ""}
+            description={inspected ? `${KIND_LABEL[inspected.kind]} · ${inspected.aiGenerated ? "AI-generated" : "Studio asset"}` : ""}
+          >
             {inspected && (
               <>
-                <DialogTitle>{inspected.name}</DialogTitle>
-                <DialogDescription>
-                  {KIND_LABEL[inspected.kind]} · {inspected.aiGenerated ? "AI-generated" : "Studio asset"}
-                </DialogDescription>
-                <div className="mt-3 overflow-hidden rounded-xl bg-paper-white ring-1 ring-border">
+                <div className="overflow-hidden rounded-xl bg-paper-white ring-1 ring-border">
                   <img
                     src={inspected.src}
                     alt={inspected.name}
@@ -1064,9 +1047,7 @@ export function AgentChat({
                   />
                 </div>
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                  <span className={cn("tone stamp", TONE[checkRights(inspected).tone])}>
-                    {checkRights(inspected).label}
-                  </span>
+                  <Status tone={checkRights(inspected).tone}>{checkRights(inspected).label}</Status>
                   <div className="flex flex-wrap gap-1.5">
                     <Button
                       type="button"

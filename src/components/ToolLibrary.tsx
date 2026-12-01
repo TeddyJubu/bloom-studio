@@ -1,9 +1,10 @@
 import { useState, type ReactNode } from "react"
-import { ExternalLink, LayoutGrid, LoaderCircle } from "lucide-react"
+import { ExternalLink, LayoutGrid } from "lucide-react"
 import { AddAssetDialog } from "@/components/AddAssetDialog"
 import { AssetActions } from "@/components/AssetActions"
 import { ToolIcon } from "@/components/ToolIcon"
 import { Button } from "@/components/ui/button"
+import { Notice } from "@/components/ui/status"
 import { Listbox, ListboxItem } from "@/components/ui/listbox"
 import { checkRights } from "@/lib/rights"
 import type { Tool } from "@/lib/tools"
@@ -79,10 +80,10 @@ function PexelsSection({ assets, selectedId, onSelect, onLoad }: Pick<GridProps,
       {assets.length === 0 && (
         <div className="flex flex-col gap-2 rounded-lg border border-dashed p-2.5 text-xs text-muted-foreground">
           <p>Eight full-body stock models, free under the Pexels License. They are reference only: the licence doesn't include the person's consent for try-on.</p>
-          <Button variant="outline" size="sm" onClick={load} disabled={loading}>
-            {loading && <LoaderCircle className="animate-spin" />} Load Pexels models
+          <Button variant="outline" size="sm" onClick={load} loading={loading} disabled={loading}>
+            Load Pexels models
           </Button>
-          {error && <p role="alert" className="notice">{error}</p>}
+          {error && <Notice title={error} />}
         </div>
       )}
       {selected?.rights.sourceUrl && (

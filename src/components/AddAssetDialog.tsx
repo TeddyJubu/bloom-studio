@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react"
 import { ImageUp, Plus, ShieldCheck } from "lucide-react"
+import { RadioGroup } from "@/components/arc/radio-group/radio-group"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
+import { Dialog, DialogClose, DialogContent, DialogTrigger } from "@/components/ui/dialog"
 import { FileDrop } from "@/components/ui/file-drop"
 import { Input } from "@/components/ui/input"
-import { RadioDot, RadioGroup } from "@/components/ui/radio"
+import { Notice } from "@/components/ui/status"
 import { dataUrl } from "@/lib/fal"
 import type { Asset, Basis, Kind } from "@/lib/types"
 import { cn } from "@/lib/utils"
@@ -158,12 +159,8 @@ export function AddAssetDialog({
           {label}
         </DialogTrigger>
       )}
-      <DialogContent>
-        <DialogTitle>{editing ? "Edit rights" : copy.title}</DialogTitle>
-        <DialogDescription>
-          {editing ? "Update source details, or revoke confirmation or consent. The image itself cannot be changed here." : copy.hint}
-        </DialogDescription>
-        <form className="mt-4 flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); add() }}>
+      <DialogContent title={editing ? "Edit rights" : copy.title} description={editing ? "Update source details, or revoke confirmation or consent. The image itself cannot be changed here." : copy.hint}>
+        <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); add() }}>
           {editing ? (
             <div className="flex items-center gap-3 rounded-lg bg-muted/50 p-2.5">
               <img src={editing.src} alt="" className="size-16 rounded-lg object-contain" />
@@ -185,53 +182,28 @@ export function AddAssetDialog({
               )}
             </FileDrop>
           )}
-          <label>
-            <span className={LABEL}>Name</span>
-            <Input value={name} onChange={(e) => setName(e.currentTarget.value)} placeholder={`e.g. ${copy.example}`} disabled={!!editing} />
-          </label>
-          <div>
-            <span id="source-label" className={LABEL}>Where is it from?</span>
-            {editing ? (
+          <Input label="Name" value={name} onChange={(e) => setName(e.currentTarget.value)} placeholder={`e.g. ${copy.example}`} disabled={!!editing} />
+          {editing ? (
+            <div>
+              <span className={LABEL}>Where is it from?</span>
               <p className="rounded-lg bg-muted/50 px-2.5 py-2 text-xs">{source.label}</p>
-            ) : (
-              <RadioGroup aria-labelledby="source-label" value={basis} onValueChange={(v) => { setBasis(v as Basis); setConfirmed(false) }} className="grid grid-cols-2 gap-2">
-                {SOURCES.map((s) => (
-                  <label key={s.value} className="flex items-start gap-2 rounded-lg border p-2.5 text-xs has-data-checked:border-primary has-data-checked:bg-muted/60">
-                    <RadioDot value={s.value} />
-                    {s.label}
-                  </label>
-                ))}
-              </RadioGroup>
-            )}
-          </div>
+            </div>
+          ) : (
+            <div className="source-radios [&_legend]:stamp">
+              <RadioGroup label="Where is it from?" options={SOURCES} value={basis} onValueChange={(v) => { setBasis(v as Basis); setConfirmed(false) }} />
+            </div>
+          )}
           {needsDetails && (
             <div className="grid grid-cols-2 gap-3">
-              <label className="col-span-2">
-                <span className={LABEL}>Source URL</span>
-                <Input type="url" value={sourceUrl} onChange={(e) => setSourceUrl(e.currentTarget.value)} placeholder="https://" />
-              </label>
-              <label>
-                <span className={LABEL}>Credit</span>
-                <Input value={credit} onChange={(e) => setCredit(e.currentTarget.value)} placeholder="Photographer or brand" />
-              </label>
-              <label>
-                <span className={LABEL}>{basis === "web" ? "Permission" : "Licence"}</span>
-                <Input value={license} onChange={(e) => setLicense(e.currentTarget.value)} placeholder={basis === "web" ? "e.g. Email from owner" : "e.g. Stock standard"} />
-              </label>
+              <Input label="Source URL" wrapperClassName="col-span-2" type="url" value={sourceUrl} onChange={(e) => setSourceUrl(e.currentTarget.value)} placeholder="https://" />
+              <Input label="Credit" value={credit} onChange={(e) => setCredit(e.currentTarget.value)} placeholder="Photographer or brand" />
+              <Input label={basis === "web" ? "Permission" : "Licence"} value={license} onChange={(e) => setLicense(e.currentTarget.value)} placeholder={basis === "web" ? "e.g. Email from owner" : "e.g. Stock standard"} />
             </div>
           )}
           <div className="flex flex-col gap-2.5 rounded-xl bg-muted/60 p-3 text-xs">
-            <label className="flex items-start gap-2.5">
-              <Checkbox checked={confirmed} onCheckedChange={(c) => setConfirmed(c === true)} />
-              <span>{source.confirm}</span>
-            </label>
+            <Checkbox label={source.confirm} checked={confirmed} onCheckedChange={(c) => setConfirmed(c === true)} />
             {copy.consent && (
-              <label className="flex items-start gap-2.5">
-                <Checkbox checked={consent} onCheckedChange={(c) => setConsent(c === true)} />
-                <span>
-                  {copy.consent} <span className="text-muted-foreground">(Required)</span>
-                </span>
-              </label>
+              <Checkbox label={`${copy.consent} (Required)`} checked={consent} onCheckedChange={(c) => setConsent(c === true)} />
             )}
             <p className="flex items-start gap-2 text-muted-foreground">
               <ShieldCheck className="mt-px size-3.5 shrink-0" aria-hidden />
@@ -240,7 +212,7 @@ export function AddAssetDialog({
               : "Results made from this image are labelled AI-generated and keep its credit."}
             </p>
           </div>
-          {saveError && <p role="alert" className="notice text-xs">{saveError}</p>}
+          {saveError && <Notice title={saveError} />}
           {!editing && !ready && (
             <p role="status" className="text-xs text-muted-foreground">
               Required to add: {missingRequirements.join("; ")}.

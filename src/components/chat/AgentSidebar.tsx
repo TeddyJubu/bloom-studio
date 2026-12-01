@@ -55,7 +55,7 @@ export function AgentSidebar({ assets, onPickAsset, onAddAsset }: Props) {
                           src={asset.src}
                           alt=""
                           className={cn(
-                            "aspect-[3/4] w-full rounded object-cover object-top ring-1 ring-black/8",
+                            "aspect-[3/4] w-full rounded-sm object-cover object-top ring-1 ring-black/8",
                             kind === "sketch" && "bg-white object-contain",
                           )}
                         />

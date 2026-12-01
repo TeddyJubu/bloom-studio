@@ -1,9 +1,10 @@
 import { useState, type ReactNode } from "react"
-import { ArrowUp, ChevronDown, ImagePlus, LoaderCircle, Mic, Palette, Plus, UserRound, X, Zap } from "lucide-react"
-import { Button, buttonVariants } from "@/components/ui/button"
-import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu"
+import { ArrowUp, ChevronDown, ImagePlus, Mic, Palette, Plus, UserRound, X, Zap } from "lucide-react"
+import { DropdownMenu } from "@/components/arc/dropdown-menu/dropdown-menu"
+import { Button } from "@/components/ui/button"
+import { Textarea } from "@/components/ui/input"
+import { Notice } from "@/components/ui/status"
 import { enhancePrompt } from "@/lib/claude"
-import { cn } from "@/lib/utils"
 
 type Reference = "image" | "style" | "character"
 const REFERENCES: Record<Reference, { label: string; action: string; icon: ReactNode }> = {
@@ -46,8 +47,9 @@ export function PromptBar({ onGenerate }: { onGenerate: (prompt: string) => Prom
           ))}
         </div>
       )}
-      <textarea
-        aria-label="Prompt"
+      <Textarea
+        label="Prompt"
+        hideLabel
         rows={2}
         readOnly={busy !== null}
         value={prompt}
@@ -59,29 +61,23 @@ export function PromptBar({ onGenerate }: { onGenerate: (prompt: string) => Prom
           }
         }}
         placeholder="Describe the image you want to create..."
-        className="w-full resize-none bg-transparent px-1.5 pt-1.5 pb-2 text-sm outline-none placeholder:text-muted-foreground"
+        className="min-h-0 resize-none border-transparent px-1.5 pt-1.5 pb-2"
       />
-      {error && <p role="alert" className="notice mb-2 text-xs">{error}</p>}
-      <div className="flex items-center gap-2">
-        <Menu>
-          <MenuTrigger aria-label="Add reference" className={cn(buttonVariants({ variant: "outline", size: "icon-lg" }), "rounded-lg")}><Plus /></MenuTrigger>
-          <MenuContent side="top" align="start" sideOffset={8}>
-            {(Object.keys(REFERENCES) as Reference[]).map((ref) => (
-              <MenuItem key={ref} onClick={() => setRefs((r) => (r.includes(ref) ? r : [...r, ref]))}>
-                <span>{REFERENCES[ref].icon}</span>
-                {REFERENCES[ref].action}
-              </MenuItem>
-            ))}
-          </MenuContent>
-        </Menu>
-        <Button type="button" variant="outline" size="lg" className="gap-2 px-3" disabled={!prompt.trim() || busy !== null} onClick={() => attempt("enhance", enhancePrompt)}>
-          {busy === "enhance" ? <LoaderCircle className="animate-spin" /> : <Zap />}Enhance prompt
+      {error && <Notice title={error} className="mb-2" />}
+      <div className="flex flex-wrap items-center gap-2">
+        <DropdownMenu label="Reference" icon={<Plus className="size-4" />} items={(Object.keys(REFERENCES) as Reference[]).map((ref) => ({
+          label: REFERENCES[ref].action,
+          icon: REFERENCES[ref].icon,
+          onSelect: () => setRefs((r) => (r.includes(ref) ? r : [...r, ref])),
+        }))} />
+        <Button type="button" variant="outline" size="lg" className="gap-2 px-3" loading={busy === "enhance"} disabled={!prompt.trim() || busy !== null} onClick={() => attempt("enhance", enhancePrompt)}>
+          <Zap />Enhance prompt
         </Button>
         <Button type="button" variant="ghost" size="lg" className="ml-auto gap-2 font-mono text-xs">
           MAI-Image-2.7 <ChevronDown className="text-muted-foreground" />
         </Button>
         <Button type="button" variant="ghost" size="icon-lg" aria-label="Dictate prompt"><Mic className="text-muted-foreground" /></Button>
-        <Button type="submit" size="icon-lg" aria-label="Generate" aria-busy={busy === "generate"} disabled={!prompt.trim() || busy !== null}>{busy === "generate" ? <LoaderCircle className="animate-spin" /> : <ArrowUp />}</Button>
+        <Button type="submit" size="icon-lg" aria-label="Generate" loading={busy === "generate"} disabled={!prompt.trim() || busy !== null}><ArrowUp /></Button>
       </div>
     </form>
   )

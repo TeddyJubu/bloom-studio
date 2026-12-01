@@ -1,16 +1,14 @@
 import { BuiltinActionType, createLibrary, defineComponent, useIsStreaming, useRenderNode, useTriggerAction, type ElementNode } from "@openuidev/react-lang"
 import { Button as UiButton } from "@ui-sdk/react/button"
-import { Field, FieldLabel } from "@ui-sdk/react/field"
-import { ArrowRight, BookmarkPlus, ChevronDown, Columns2, Download, ExternalLink, LoaderCircle, ShieldAlert, Shirt, Sparkles, Square } from "lucide-react"
-import { useId, useMemo, useRef, useState } from "react"
+import { ArrowRight, BookmarkPlus, ChevronDown, Columns2, Download, ExternalLink, ShieldAlert, Shirt, Sparkles, Square } from "lucide-react"
+import { useMemo, useRef, useState } from "react"
 import { z } from "zod/v4"
 import { AddAssetDialog } from "@/components/AddAssetDialog"
-import { TONE } from "@/components/RightsPanel"
 import { ToolIcon } from "@/components/ToolIcon"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { RadioCard, RadioGroup } from "@/components/ui/radio"
-import { Select } from "@/components/ui/select"
+import { ChoiceField } from "@/components/ui/choice"
+import { Notice, Status } from "@/components/ui/status"
 import { fullNote, needsPick, normalizeStepDraft, parseStepRef, planKey, validatePlan, type RawPlanStep, type StepDraft, type StepRunState } from "@/lib/chat/runner"
 import { imageExtension } from "@/lib/download"
 import {
@@ -25,7 +23,7 @@ import {
   ToolCompareProps,
 } from "@/lib/chat/schema"
 import { checkRights } from "@/lib/rights"
-import { shownChoices, type Choice, type Slot, type Tool } from "@/lib/tools"
+import { shownChoices, type Slot, type Tool } from "@/lib/tools"
 import type { Asset, Kind } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { AssetPicker, type UpstreamStepOption } from "./AssetPicker"
@@ -72,81 +70,25 @@ function extractRawSteps(nodes: unknown): RawPlanStep[] {
 function StepStatusBadge({ status, demo }: { status: StepRunState["status"]; demo: boolean }) {
   if (status === "running") {
     return (
-      <span className="tone stamp">
-        <LoaderCircle className="size-3 animate-spin" aria-hidden /> Running
-      </span>
+      <Status tone="busy">Running</Status>
     )
   }
   if (status === "waiting") {
-    return <span className="tone tone-warn stamp">Waiting for pick</span>
+    return <Status tone="warn">Waiting for pick</Status>
   }
   if (status === "completed") {
-    return <span className="tone tone-ok stamp">{demo ? "Done · demo" : "Done"}</span>
+    return <Status tone="ok">{demo ? "Done · demo" : "Done"}</Status>
   }
   if (status === "failed") {
-    return <span className="tone tone-blocked stamp">Failed</span>
+    return <Status tone="blocked">Failed</Status>
   }
   if (status === "interrupted") {
-    return <span className="tone tone-warn stamp">Interrupted</span>
+    return <Status tone="warn">Interrupted</Status>
   }
   if (status === "cancelled") {
-    return <span className="tone tone-warn stamp">Skipped</span>
+    return <Status tone="warn">Skipped</Status>
   }
   return <span className="tone stamp">Pending</span>
-}
-
-function StepChoice({
-  choice,
-  value,
-  disabled,
-  onChange,
-}: {
-  choice: Choice
-  value: string
-  disabled: boolean
-  onChange: (value: string) => void
-}) {
-  const labelId = useId()
-  if (choice.menu) {
-    return (
-      <div className="flex flex-col items-start gap-1">
-        <span id={labelId} className="stamp text-muted-foreground">{choice.label}</span>
-        {disabled ? (
-          <span className="rounded-md bg-card px-2.5 py-1.5 text-xs text-foreground ring-1 ring-border">{value}</span>
-        ) : (
-          <Select
-            aria-labelledby={labelId}
-            value={value}
-            onValueChange={onChange}
-            options={choice.options}
-            className="min-w-40"
-          />
-        )}
-      </div>
-    )
-  }
-  return (
-    <RadioGroup
-      aria-label={choice.label}
-      value={value}
-      disabled={disabled}
-      onValueChange={onChange}
-      className="relative flex flex-col gap-1"
-    >
-      <span className="stamp text-muted-foreground">{choice.label}</span>
-      <div className="flex flex-wrap gap-1.5">
-        {choice.options.map((opt) => (
-          <RadioCard
-            key={opt}
-            value={opt}
-            className="choice-chip min-h-7 rounded-md bg-card px-2.5 py-1 text-left text-xs font-medium text-muted-foreground ring-1 ring-border outline-none hover:text-foreground data-checked:text-foreground data-checked:ring-foreground"
-          >
-            {opt}
-          </RadioCard>
-        ))}
-      </div>
-    </RadioGroup>
-  )
 }
 
 function SlotButton({
@@ -192,12 +134,12 @@ function SlotButton({
             src={asset.src}
             alt={asset.name}
             className={cn(
-              "aspect-[3/4] w-full rounded object-cover object-top",
+              "aspect-[3/4] w-full rounded-sm object-cover object-top",
               asset.kind === "sketch" && "bg-white object-contain",
             )}
           />
           <span className="truncate text-xs font-medium text-foreground">{asset.name}</span>
-          {rights && <span className={cn("w-fit tone stamp", TONE[rights.tone])}>{rights.label}</span>}
+          {rights && <Status tone={rights.tone}>{rights.label}</Status>}
         </>
       ) : refStepId ? (
         <div className="grid aspect-[3/4] w-full place-items-center rounded border border-dashed border-ash bg-muted/40 p-2 text-center">
@@ -295,7 +237,7 @@ function StepResults({
                   <img
                     src={a.src}
                     alt={a.name}
-                    className={cn("aspect-[3/4] w-full rounded object-cover object-top", a.kind === "sketch" && "bg-white object-contain")}
+                    className={cn("aspect-[3/4] w-full rounded-sm object-cover object-top", a.kind === "sketch" && "bg-white object-contain")}
                   />
                 </button>
               ))}
@@ -396,7 +338,7 @@ function PlanStepCard({
         <summary className="plan-step-summary flex cursor-pointer list-none items-center gap-2 p-3">
           <span className="stamp">Step {index + 1}</span>
           <span className="min-w-0 flex-1 truncate text-sm font-medium">Unknown tool “{draft.tool}”</span>
-          <span className="tone tone-warn stamp">Needs input</span>
+          <Status tone="warn">Needs input</Status>
           <ChevronDown className="step-chevron size-4 shrink-0 text-muted-foreground" aria-hidden />
         </summary>
         <p className="px-3 pb-3 text-xs text-foreground">Choose a supported tool before approval.</p>
@@ -424,8 +366,8 @@ function PlanStepCard({
   const stepState = runStep
     ? <StepStatusBadge status={runStep.status} demo={runStep.demo} />
     : errors.length > 0
-      ? <span className="tone tone-warn stamp">Needs input</span>
-      : <span className="tone tone-ok stamp">Ready</span>
+      ? <Status tone="warn">Needs input</Status>
+      : <Status tone="ok">Ready</Status>
 
   return (
     <details
@@ -503,7 +445,7 @@ function PlanStepCard({
       {visibleChoices.length > 0 && (
         <div className="flex flex-wrap gap-3">
           {visibleChoices.map((c) => (
-            <StepChoice
+            <ChoiceField
               key={c.id}
               choice={c}
               value={brief.choice[c.id] ?? c.initial ?? c.options[0]}
@@ -561,18 +503,13 @@ function PlanStepCard({
       )}
 
       {tool.note && (
-        <Field className="flex flex-col gap-1">
-          <FieldLabel className="stamp text-muted-foreground">
-            {tool.note.label}
-            {!tool.note.required && " (optional)"}
-          </FieldLabel>
-          <Input
-            value={draft.note}
+        <Input
+          label={`${tool.note.label}${tool.note.required ? "" : " (optional)"}`}
+          value={draft.note}
             disabled={locked}
             placeholder={needsPick(draft) ? "Your pick is added here when the step runs" : tool.note.placeholder}
             onChange={(e) => onUpdate({ ...draft, note: e.currentTarget.value })}
-          />
-        </Field>
+        />
       )}
 
       {!runStep && errors.length > 0 && (
@@ -587,9 +524,7 @@ function PlanStepCard({
       )}
 
       {runStep?.status === "failed" && runStep.message && (
-        <p role="alert" className="notice text-xs">
-          {runStep.message}
-        </p>
+        <Notice title={runStep.message} />
       )}
 
       {runStep?.status === "cancelled" && runStep.message && (
@@ -684,27 +619,23 @@ function ToolPlanCard({
   }
 
   const headerPill = isStreaming ? (
-    <span className="tone stamp">
-      <LoaderCircle className="size-3 animate-spin" aria-hidden /> Planning
-    </span>
+    <Status tone="busy">Planning</Status>
   ) : visibleRun?.status === "running" ? (
-    <span className="tone stamp">
-      <LoaderCircle className="size-3 animate-spin" aria-hidden /> Running
-    </span>
+    <Status tone="busy">Running</Status>
   ) : visibleRun?.status === "waiting" ? (
-    <span className="tone tone-warn stamp">Waiting for pick</span>
+    <Status tone="warn">Waiting for pick</Status>
   ) : visibleRun?.status === "completed" ? (
-    <span className="tone tone-ok stamp">Completed</span>
+    <Status tone="ok">Completed</Status>
   ) : visibleRun?.status === "failed" ? (
-    <span className="tone tone-blocked stamp">Failed</span>
+    <Status tone="blocked">Failed</Status>
   ) : visibleRun?.status === "stopped" ? (
-    <span className="tone tone-warn stamp">Stopped</span>
+    <Status tone="warn">Stopped</Status>
   ) : visibleRun?.status === "interrupted" ? (
-    <span className="tone tone-warn stamp">Interrupted</span>
+    <Status tone="warn">Interrupted</Status>
   ) : validation.valid ? (
-    <span className="tone tone-ok stamp">Ready</span>
+    <Status tone="ok">Ready</Status>
   ) : (
-    <span className="tone tone-warn stamp">Needs input</span>
+    <Status tone="warn">Needs input</Status>
   )
 
   return (
@@ -948,7 +879,7 @@ const AssetStripComp = defineComponent({
                     <p className="truncate text-xs font-medium text-foreground">{asset.name}</p>
                     <p className="stamp text-muted-foreground">{KIND_LABEL[asset.kind]}</p>
                   </div>
-                  <span className={cn("w-fit tone stamp", TONE[check.tone])}>{check.label}</span>
+                  <Status tone={check.tone}>{check.label}</Status>
                   <button
                     type="button"
                     onClick={() => onSendPrompt(`Use "${asset.name}" (${asset.id})`)}

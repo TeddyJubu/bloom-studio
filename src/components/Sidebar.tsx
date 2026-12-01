@@ -1,5 +1,6 @@
 import type { ReactNode, RefObject } from "react"
-import { Atom, Search } from "lucide-react"
+import { Atom } from "lucide-react"
+import { SearchField } from "@/components/arc/search-field/search-field"
 import { Card } from "@/components/ui/card"
 import { Listbox, ListboxItem } from "@/components/ui/listbox"
 import { Separator } from "@/components/ui/separator"
@@ -54,31 +55,27 @@ export function Sidebar({
       <Separator />
       <Tabs value={mode} onValueChange={(v) => onModeChange(v as Mode)} className="flex min-h-0 flex-1 flex-col">
         <div className="p-3">
-          <TabsList aria-label="Sidebar">
+          <TabsList fill aria-label="Sidebar">
             <Tab value="history">History</Tab>
             <Tab value="tools">Tools</Tab>
             <Tab value="agent">Agent</Tab>
           </TabsList>
         </div>
         <Separator />
-        <TabPanel value="history" className="flex min-h-0 flex-1 flex-col gap-2 p-2 outline-none">
-          <label className="flex shrink-0 items-center gap-2.5 rounded-md bg-muted/50 px-2.5 py-2 text-xs text-muted-foreground">
-            <Search className="size-3.5" aria-hidden />
-            <input
+        <TabPanel value="history" className="gap-2 p-2">
+          <div className="shrink-0 [&_label]:sr-only">
+            <SearchField
               ref={historySearchRef}
-              type="search"
-              aria-label="Search saved images and studio samples"
-              placeholder="Search History..."
+              label="Search saved images and studio samples"
+              placeholder="Search History (⌘K)"
               value={query}
-              onChange={(event) => onQueryChange(event.currentTarget.value)}
-              className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground"
+              onValueChange={onQueryChange}
             />
-            <kbd aria-hidden className="rounded border bg-background px-1.5 py-0.5 stamp">⌘ K</kbd>
-          </label>
+          </div>
           <HistoryList entries={entries} selectedId={selectedId} onSelect={onSelect} />
         </TabPanel>
-        <TabPanel value="tools" className="flex-1 overflow-y-auto p-2 outline-none">{tools}</TabPanel>
-        <TabPanel value="agent" className="flex-1 overflow-y-auto p-2 outline-none">{agent}</TabPanel>
+        <TabPanel value="tools" className="scroll-fade overflow-y-auto p-2">{tools}</TabPanel>
+        <TabPanel value="agent" className="scroll-fade overflow-y-auto p-2">{agent}</TabPanel>
       </Tabs>
     </Card>
   )
