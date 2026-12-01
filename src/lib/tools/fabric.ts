@@ -1,3 +1,97 @@
-import type { Tool } from "./contract"
+import { toJpeg, toPng } from "../compose"
+import { clothe } from "../compose-fabric"
+import { DEMO } from "../data"
+import { runImage } from "../fal"
+import type { Asset, Kind } from "../types"
+import { made, PRODUCT, type Outcome, type Slot, type Tool } from "./contract"
 
-export const fabric: Tool[] = []
+const EDIT = "fal-ai/nano-banana/edit"
+const TILING = "fal-ai/z-image/turbo/tiling/lora"
+
+const slot = (key: string, label: string, kind: Kind): Slot => ({ key, label, kinds: [kind] })
+const edit = async (prompt: string, from: Asset[], aspect_ratio: string) =>
+  runImage(EDIT, { prompt: `${prompt} ${PRODUCT}`, image_urls: await Promise.all(from.map((a) => toJpeg(a.src))), aspect_ratio, output_format: "png", sync_mode: true })
+
+const SCALE: Record<string, { prompt: string; tile: number }> = {
+  Small: { prompt: "small, with many repeats across the garment", tile: 90 },
+  Medium: { prompt: "medium, with several repeats across the garment", tile: 150 },
+  Large: { prompt: "large, with only a few repeats across the garment", tile: 260 },
+}
+const POSITION: Record<string, string> = {
+  "All over": "Cover the whole garment with the print",
+  "Centre front": "Place the print only at the centre front and keep the rest plain in the print's background colour",
+  "Hem border": "Place the print only as a border along the hem and keep the rest plain in the print's background colour",
+}
+const WEIGHT: Record<string, string> = {
+  Light: "lightweight and fluid, with soft, fine folds",
+  Medium: "mid-weight, with natural drape",
+  Heavy: "heavy and structured, with few, deep folds",
+}
+
+/** Samples only: their finished garment is already in the studio. */
+async function sketchDemo(tool: string, sketch: Asset, fabric: Asset, message: string, tile?: number): Promise<Outcome> {
+  const base = sketch.demoKey ? DEMO.dress[sketch.demoKey] : undefined
+  if (!base) return { asset: null, demo: true, message: `The demo only works with the sample sketches. Add your fal.ai API key in Settings to use ${tool} on yours.` }
+  return { asset: made("dress", `${sketch.name} in ${fabric.name}`, toPng(await clothe(base, fabric.src, tile)), [sketch, fabric]), demo: true, message }
+}
+
+export const fabric: Tool[] = [
+  {
+    id: "sketch-print", name: "Flat Sketch × Print", groups: ["Garment Design", "Fabric & Pattern"],
+    description: "See a flat sketch as a finished garment in your print. A visualisation, not repeat-accurate artwork.",
+    inputs: [slot("sketch", "Sketch", "sketch"), slot("print", "Print", "fabric")], makes: "dress", runLabel: "Apply print",
+    choices: [
+      { id: "scale", label: "Print scale", options: Object.keys(SCALE), initial: "Medium" },
+      { id: "position", label: "Position", options: Object.keys(POSITION) },
+    ],
+    price: "About $0.04 per image",
+    async make({ sketch, print }, { choice }) {
+      const scale = SCALE[choice.scale] ?? SCALE.Medium, position = POSITION[choice.position] ?? POSITION["All over"]
+      const src = await edit(`Image 1 is a flat sketch of a garment. Image 2 is a textile print. Make the finished garment, following the sketch's shape, seams and details exactly. ${position}. Keep the print's motifs and colours, and make their scale ${scale.prompt}. The print follows the folds and seams.`, [sketch, print], "3:4")
+      return { asset: made("dress", `${sketch.name} in ${print.name}`, src, [sketch, print]), demo: false }
+    },
+    demo: ({ sketch, print }, { choice }) => sketchDemo("Flat Sketch × Print", sketch, print,
+      choice.position && choice.position !== "All over" ? `The demo tiles the print all over. A connected model places it at “${choice.position}”.` : "The demo tiles the print over the sample garment for this sketch.",
+      (SCALE[choice.scale] ?? SCALE.Medium).tile),
+  },
+  {
+    id: "sketch-fabric", name: "Flat Sketch × Fabric", groups: ["Garment Design", "Fabric & Pattern"],
+    description: "See a flat sketch as a finished garment in your fabric. A visualisation, not a colour-accurate sample.",
+    inputs: [slot("sketch", "Sketch", "sketch"), slot("fabric", "Fabric", "fabric")], makes: "dress", runLabel: "Apply fabric",
+    choices: [{ id: "weight", label: "Fabric weight", options: Object.keys(WEIGHT), initial: "Medium" }],
+    price: "About $0.04 per image",
+    async make({ sketch, fabric }, { choice }) {
+      const src = await edit(`Image 1 is a flat sketch of a garment. Image 2 is a fabric. Make the finished garment in that fabric, following the sketch's shape, seams and details exactly. Keep the fabric's colour, weave, texture and any pattern. The fabric is ${WEIGHT[choice.weight] ?? WEIGHT.Medium}.`, [sketch, fabric], "3:4")
+      return { asset: made("dress", `${sketch.name} in ${fabric.name}`, src, [sketch, fabric]), demo: false }
+    },
+    demo: ({ sketch, fabric }) => sketchDemo("Flat Sketch × Fabric", sketch, fabric, "The demo tiles the fabric over the sample garment for this sketch and ignores its weight."),
+  },
+  {
+    id: "fabric-swap", name: "Garment Fabric Swap", groups: ["Garment Design", "Fabric & Pattern", "Image Editing"],
+    description: "Remake a garment, shown by itself, in another fabric. A visualisation, not a colour-accurate sample.",
+    inputs: [slot("garment", "Garment", "dress"), slot("fabric", "Fabric", "fabric")], makes: "dress", runLabel: "Swap fabric",
+    price: "About $0.04 per image",
+    async make({ garment, fabric }) {
+      const src = await edit("Image 1 is a garment. Image 2 is a fabric. Remake the garment from image 1 in the fabric from image 2. Keep the garment's cut, seams, details, folds and lighting exactly. Keep the fabric's colour, weave, texture and any pattern, following the folds.", [garment, fabric], "auto")
+      return { asset: made("dress", `${garment.name} in ${fabric.name}`, src, [garment, fabric]), demo: false }
+    },
+    async demo({ garment, fabric }) {
+      return { asset: made("dress", `${garment.name} in ${fabric.name}`, toPng(await clothe(garment.src, fabric.src)), [garment, fabric]), demo: true,
+        message: "The demo tiles the swatch over the garment's own folds. It works best on a coloured garment with a plain backdrop." }
+    },
+  },
+  {
+    id: "pattern-maker", name: "Seamless Pattern Maker", groups: ["Fabric & Pattern"],
+    description: "Make a repeating swatch from words, ready for the other fabric tools. Check the seams before using it at full size.",
+    inputs: [], makes: "fabric", runLabel: "Make pattern",
+    note: { label: "Pattern", placeholder: "e.g. small blue cornflowers on cream (no brand names or logos)", required: true },
+    price: "About $0.03 per image",
+    async make(_picked, { note }) {
+      const src = await runImage(TILING, {
+        prompt: `Seamless repeating textile pattern: ${note}. Flat, evenly lit artwork filling the whole image edge to edge, no folds, no garment, no border. Don't add text, logos or brand names.`,
+        image_size: "square_hd", tiling_mode: "both", output_format: "png", sync_mode: true, enable_safety_checker: true,
+      })
+      return { asset: made("fabric", note.slice(0, 32), src, []), demo: false }
+    },
+  },
+]
