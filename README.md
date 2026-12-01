@@ -25,6 +25,12 @@
   `src/components/ui/`, and map its tokens in `src/styles/arc.css`. Its
   `foundation.css` is not loaded. `vite.config.ts` puts its CSS in a layer, so Tailwind
   classes win. Free items only: Pro source needs a licence.
+- `src/components/reactbits/` is the part of React Bits (reactbits.dev) the studio uses,
+  copied unchanged from `https://reactbits.dev/r/{name}-TS-TW.json`. Its licence allows use
+  in an app, not reselling the components. Don't edit it: set its colours and shadows
+  through props, `style` or the stylesheets. Motion marks a change or a reply to the
+  pointer, never a loop for decoration, and must hold still under reduced motion.
+  `StepBadge`, `Working` and `Count` in `ui/` wrap three of them. The other four are used directly.
 - No free Arc match, so still the studio's own: Listbox, picture swatches (`RadioCard`),
   Toolbar, Separator, Card. FileDrop stays for paste, the chat box for auto-resize.
 

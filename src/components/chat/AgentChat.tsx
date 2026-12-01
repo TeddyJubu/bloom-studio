@@ -28,10 +28,13 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { AddAssetDialog } from "@/components/AddAssetDialog"
 import { AssetActions } from "@/components/AssetActions"
+import BlurText from "@/components/reactbits/BlurText"
+import BounceCards from "@/components/reactbits/BounceCards"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Dialog, DialogClose, DialogContent } from "@/components/ui/dialog"
 import { DropdownMenu } from "@/components/arc/dropdown-menu/dropdown-menu"
 import { Status } from "@/components/ui/status"
+import { Working } from "@/components/ui/working"
 import {
   buildAgentClientContext,
   formatPlanResultMessage,
@@ -67,6 +70,12 @@ const STARTERS = [
   { prompt: "Design a sage silk bias-cut slip dress and generate its flat sketch", requiresFal: true },
   { prompt: "What garments, avatars, and tools are ready in the studio?", requiresFal: false },
 ]
+
+/** Real results of the tools, like the gallery's card pictures. */
+const SHOWCASE = ["covers/redesign.jpg", "covers/campaign.jpg", "covers/collage.jpg", "covers/background-changer.jpg", "covers/fusion.jpg"]
+
+/** Rings instead of the fan's own drop shadows. */
+const FLAT_CARDS = { "--bounce-cards-shadow": "var(--studio-ring-hover)", "--bounce-cards-shadow-active": "0 0 0 1px var(--color-graphite)" } as React.CSSProperties
 
 const KIND_LABEL: Record<Kind, string> = {
   dress: "Design",
@@ -156,7 +165,7 @@ function AssistantMessage({
       <article className="flex flex-col gap-3">
         <header className="flex items-center gap-2">
           <span className="stamp text-muted-foreground">Studio agent</span>
-          {isTurnStreaming && <LoaderCircle className="size-3 animate-spin text-muted-foreground" aria-hidden />}
+          {isTurnStreaming && <Working label="Working" />}
         </header>
 
         {message.parts.map((part, idx) => {
@@ -819,12 +828,20 @@ export function AgentChat({
             <ScrollAreaContent className="mx-auto flex w-full max-w-[820px] flex-col gap-5 py-3 pr-3">
               {agent.messages.length === 0 ? (
                 <div className="flex flex-col gap-4 rounded-xl bg-card p-5 ring-1 ring-foreground/10" style={{ boxShadow: "var(--studio-card)" }}>
-                  <div className="flex flex-col gap-1">
-                    <span className="stamp text-muted-foreground">{TOOLBOX.length} studio tools available</span>
-                    <h3 className="text-base font-medium text-foreground">What would you like to create?</h3>
-                    <p className="text-xs text-charcoal">
-                      Chat text and attachment details go to Claude. Connected image steps send their inputs to fal.ai only after you approve a plan.
-                    </p>
+                  <div className="flex items-center justify-between gap-6">
+                    <div className="flex min-w-0 flex-col gap-1">
+                      <span className="stamp text-muted-foreground">{TOOLBOX.length} studio tools available</span>
+                      <h3 className="text-base font-medium text-foreground">
+                        <BlurText text="What would you like to create?" trigger="load" delay={50} distance={10} blur={6} stepDuration={0.25} />
+                      </h3>
+                      <p className="text-xs text-charcoal">
+                        Chat text and attachment details go to Claude. Connected image steps send their inputs to fal.ai only after you approve a plan.
+                      </p>
+                    </div>
+                    <div aria-hidden className="agent-showcase shrink-0">
+                      <BounceCards images={SHOWCASE} containerWidth={344} containerHeight={124} cardSize={100} spread={58} rotation={5}
+                        pushDistance={14} animationDelay={0.1} bounciness={0.3} borderWidth={3} radius={14} style={FLAT_CARDS} />
+                    </div>
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {STARTERS.map((starter) => (

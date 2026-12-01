@@ -4,10 +4,10 @@ import { PinButton } from "@/components/PinButton"
 import { RealTimeDesign } from "@/components/RealTimeDesign"
 import { inOrder } from "@/components/slots"
 import { Button, buttonVariants } from "@/components/ui/button"
-import { TextShimmer } from "@/components/arc/text-shimmer/text-shimmer"
 import { ChoiceField } from "@/components/ui/choice"
 import { Input } from "@/components/ui/input"
 import { Notice, Status } from "@/components/ui/status"
+import { Working } from "@/components/ui/working"
 import { checkRights, firstBlocked } from "@/lib/rights"
 import { imageExtension } from "@/lib/download"
 import { estimateStepCost } from "@/lib/chat/pricing"
@@ -144,14 +144,14 @@ export function ToolWorkspace(props: Props) {
               <div className="grid min-h-0 flex-1 place-items-center [container-type:size]">
                 <div
                   className={cn(
-                    "relative grid aspect-[3/4] w-[min(100cqw,75cqh)] place-items-center overflow-hidden rounded-2xl ring-1 ring-foreground/10",
+                    "result-frame relative grid aspect-[3/4] w-[min(100cqw,75cqh)] place-items-center overflow-hidden rounded-2xl ring-1 ring-foreground/10",
                     asset?.kind === "sketch" ? "bg-white" : "bg-muted",
                     asset && asset.kind !== "sketch" && "see-through",
                   )}
                 >
                   {asset
                     ? <img key={asset.id} src={asset.src} alt={asset.name} className={cn("size-full", CONTAINED.includes(asset.kind) ? "object-contain" : "object-cover", asset.kind === "sketch" && "p-6")} />
-                    : <p className="max-w-56 px-4 text-center text-sm text-muted-foreground">{running ? <TextShimmer>Working on it…</TextShimmer> : result?.message ?? "Your result shows up here."}</p>}
+                    : <p className="max-w-56 px-4 text-center text-sm text-muted-foreground">{running ? <Working label="Working on it" /> : result?.message ?? "Your result shows up here."}</p>}
                   {asset && (
                     <span className="absolute top-3 left-3 photo-tag stamp">
                       AI-generated{result?.demo ? " · demo" : ""}

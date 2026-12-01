@@ -8,7 +8,7 @@ import { ToolIcon } from "@/components/ToolIcon"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { ChoiceField } from "@/components/ui/choice"
-import { Notice, Status } from "@/components/ui/status"
+import { Notice, Status, StepBadge } from "@/components/ui/status"
 import { fullNote, needsPick, normalizeStepDraft, parseStepRef, planKey, validatePlan, type RawPlanStep, type StepDraft, type StepRunState } from "@/lib/chat/runner"
 import { imageExtension } from "@/lib/download"
 import {
@@ -69,26 +69,24 @@ function extractRawSteps(nodes: unknown): RawPlanStep[] {
 
 function StepStatusBadge({ status, demo }: { status: StepRunState["status"]; demo: boolean }) {
   if (status === "running") {
-    return (
-      <Status tone="busy">Running</Status>
-    )
+    return <StepBadge status="running">Running</StepBadge>
   }
   if (status === "waiting") {
     return <Status tone="warn">Waiting for pick</Status>
   }
   if (status === "completed") {
-    return <Status tone="ok">{demo ? "Done · demo" : "Done"}</Status>
+    return <StepBadge status="done">{demo ? "Done · demo" : "Done"}</StepBadge>
   }
   if (status === "failed") {
-    return <Status tone="blocked">Failed</Status>
+    return <StepBadge status="failed">Failed</StepBadge>
   }
   if (status === "interrupted") {
     return <Status tone="warn">Interrupted</Status>
   }
   if (status === "cancelled") {
-    return <Status tone="warn">Skipped</Status>
+    return <StepBadge status="cancelled">Skipped</StepBadge>
   }
-  return <span className="tone stamp">Pending</span>
+  return <StepBadge status="pending">Pending</StepBadge>
 }
 
 function SlotButton({
@@ -619,17 +617,17 @@ function ToolPlanCard({
   }
 
   const headerPill = isStreaming ? (
-    <Status tone="busy">Planning</Status>
+    <StepBadge status="running">Planning</StepBadge>
   ) : visibleRun?.status === "running" ? (
-    <Status tone="busy">Running</Status>
+    <StepBadge status="running">Running</StepBadge>
   ) : visibleRun?.status === "waiting" ? (
     <Status tone="warn">Waiting for pick</Status>
   ) : visibleRun?.status === "completed" ? (
-    <Status tone="ok">Completed</Status>
+    <StepBadge status="done">Completed</StepBadge>
   ) : visibleRun?.status === "failed" ? (
-    <Status tone="blocked">Failed</Status>
+    <StepBadge status="failed">Failed</StepBadge>
   ) : visibleRun?.status === "stopped" ? (
-    <Status tone="warn">Stopped</Status>
+    <StepBadge status="cancelled">Stopped</StepBadge>
   ) : visibleRun?.status === "interrupted" ? (
     <Status tone="warn">Interrupted</Status>
   ) : validation.valid ? (

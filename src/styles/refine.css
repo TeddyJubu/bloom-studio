@@ -202,7 +202,7 @@ section[aria-label="Result"] > .shrink-0 > .flex { justify-content: center; }
 @keyframes studio-reveal { from { opacity: .35; filter: blur(8px); scale: 1.02; } }
 
 /* A slow band of light while the result is being made. */
-section[aria-busy="true"] .relative::after {
+section[aria-busy="true"] .result-frame::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -211,8 +211,8 @@ section[aria-busy="true"] .relative::after {
 }
 @keyframes studio-busy { from { translate: -100%; } to { translate: 100%; } }
 @media (prefers-reduced-motion: reduce) {
-  section[aria-busy="true"] .relative { background: var(--muted); }
-  section[aria-busy="true"] .relative::after,
+  section[aria-busy="true"] .result-frame { background: var(--muted); }
+  section[aria-busy="true"] .result-frame::after,
   section[aria-label="Result"] .relative > img { animation: none; }
 }
 
