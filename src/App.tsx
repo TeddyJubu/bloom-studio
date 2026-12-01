@@ -34,7 +34,7 @@ export function App() {
   const [historyQuery, setHistoryQuery] = useState("")
   const [focusHistorySearch, setFocusHistorySearch] = useState(false)
   const historySearchRef = useRef<HTMLInputElement>(null)
-  const [mode, setMode] = useState<Mode>("tools")
+  const [mode, setMode] = useState<Mode>("agent")
   const [openId, setOpenId] = useState<string | null>(null)
   const [lastId, setLastId] = useState<string | null>(null)
   const [group, setGroup] = useState(GROUPS[0])

@@ -56,9 +56,9 @@ export function Sidebar({
       <Tabs value={mode} onValueChange={(v) => onModeChange(v as Mode)} className="flex min-h-0 flex-1 flex-col">
         <div className="p-3">
           <TabsList fill aria-label="Sidebar">
+            <Tab value="agent">Agent</Tab>
             <Tab value="history">History</Tab>
             <Tab value="tools">Tools</Tab>
-            <Tab value="agent">Agent</Tab>
           </TabsList>
         </div>
         <Separator />
