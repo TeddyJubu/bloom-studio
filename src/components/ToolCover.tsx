@@ -50,7 +50,7 @@ const COVERS: Record<string, { hue: number; art: ReactNode; wide?: boolean }> = 
     cell(clad("slip", "floral"))) },
   "style-fusion": { hue: 290, art: pair(
     cell(<><span className="cover-half left">{dress("wrap")}</span><span className="cover-half right">{dress("slip")}</span><b className="cover-plus">+</b></>),
-    cell(dress("wrap", "hue-rotate(-118deg) saturate(2.4) brightness(.72)"))) },
+    cell(dress("wrap", "hue-rotate(-118deg) saturate(2.4) contrast(1.25)"))) },
   "style-extension": { hue: 250, art: pair(
     cell(dress("wrap")),
     cell(<>{["hue-rotate(60deg) saturate(1.6)", "hue-rotate(150deg) saturate(1.6)", "hue-rotate(-70deg) saturate(1.6)"].map((f) => <span key={f} className="cover-cell">{dress("wrap", f)}</span>)}</>, "stack")) },
