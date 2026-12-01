@@ -1,8 +1,8 @@
 import { useState } from "react"
-import { LoaderCircle, Sparkles } from "lucide-react"
+import { Sparkles } from "lucide-react"
 import { AddAssetDialog } from "@/components/AddAssetDialog"
-import { TONE } from "@/components/RightsPanel"
 import { Button } from "@/components/ui/button"
+import { Notice, Status } from "@/components/ui/status"
 import { stepRefFor } from "@/lib/chat/runner"
 import { checkRights } from "@/lib/rights"
 import type { Slot } from "@/lib/tools"
@@ -81,8 +81,7 @@ export function AssetPicker({
             }}
           />
           {slot.kinds.includes("model") && !hasPexels && onLoadPexels && (
-            <Button type="button" variant="outline" size="sm" onClick={loadPexels} disabled={loadingPexels}>
-              {loadingPexels && <LoaderCircle className="animate-spin" />}
+            <Button type="button" variant="outline" size="sm" onClick={loadPexels} loading={loadingPexels} disabled={loadingPexels}>
               Load Pexels
             </Button>
           )}
@@ -105,7 +104,7 @@ export function AssetPicker({
         </div>
       </div>
 
-      {pexelsError && <p role="alert" className="notice text-xs">{pexelsError}</p>}
+      {pexelsError && <Notice title={pexelsError} />}
 
       {matchingSteps.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
@@ -157,12 +156,12 @@ export function AssetPicker({
                   src={asset.src}
                   alt={asset.name}
                   className={cn(
-                    "aspect-[3/4] w-full rounded object-cover object-top",
+                    "aspect-[3/4] w-full rounded-sm object-cover object-top",
                     asset.kind === "sketch" && "bg-white object-contain",
                   )}
                 />
                 <span className="truncate text-[12px] font-medium text-foreground">{asset.name}</span>
-                <span className={cn("w-fit tone stamp", TONE[check.tone])}>{check.label}</span>
+                <Status tone={check.tone}>{check.label}</Status>
               </button>
             )
           })}

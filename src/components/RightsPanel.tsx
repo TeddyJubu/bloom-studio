@@ -1,6 +1,7 @@
 import type { ReactNode } from "react"
 import { ExternalLink, ShieldCheck } from "lucide-react"
 import { Card } from "@/components/ui/card"
+import { Status } from "@/components/ui/status"
 import { Separator } from "@/components/ui/separator"
 import { checkRights } from "@/lib/rights"
 import type { Asset, Basis, Kind } from "@/lib/types"
@@ -43,7 +44,7 @@ function AssetRights({ asset }: { asset: Asset }) {
           <h3 className="truncate text-sm font-w450">{asset.name}</h3>
           <p className="stamp text-muted-foreground">{KIND[asset.kind]}</p>
         </div>
-        <span className={cn("ml-auto shrink-0 tone stamp", TONE[check.tone])}>{check.label}</span>
+        <Status tone={check.tone} className="ml-auto shrink-0">{check.label}</Status>
       </div>
       <dl className="flex flex-col gap-1.5">
         <Row label="Source" value={SOURCE[rights.basis]} />
@@ -64,9 +65,6 @@ function AssetRights({ asset }: { asset: Asset }) {
     </section>
   )
 }
-
-/** Status pill styles, shared with the tool inputs. */
-export const TONE = { ok: "tone-ok", warn: "tone-warn", blocked: "tone-blocked" }
 
 export function RightsPanel({ assets }: { assets: Asset[] }) {
   return (

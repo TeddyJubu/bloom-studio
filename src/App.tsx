@@ -11,6 +11,7 @@ import { inOrder, resolvePicks, slotFor, type Picks } from "@/components/slots"
 import { ToolGallery } from "@/components/ToolGallery"
 import { ToolLibrary } from "@/components/ToolLibrary"
 import { ToolWorkspace, type Result } from "@/components/ToolWorkspace"
+import { Notice } from "@/components/ui/status"
 import { readApiKeys } from "@/lib/api-keys"
 import { archiveEntries, type ArchiveEntry } from "@/lib/archive"
 import { mergeAssets } from "@/lib/chat/context"
@@ -386,7 +387,7 @@ export function App() {
         }
       />
       <main id="studio-main" className="flex min-h-0 min-w-0 flex-col items-center">
-        {storageError && <p role="alert" className="mt-3 notice text-xs">This browser's storage is unavailable. Plan runs are disabled until chat records load; download any images you want to keep.</p>}
+        {storageError && <Notice className="mt-3" title="This browser's storage is unavailable. Plan runs are disabled until chat records load; download any images you want to keep." />}
         <div className={mode === "agent" ? "flex min-h-0 w-full flex-1 flex-col" : "hidden"}>
           <AgentChat
             library={library}

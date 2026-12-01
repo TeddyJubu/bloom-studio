@@ -1,7 +1,9 @@
+// First: it sets the layer order that Arc's CSS, which comes with App, relies on.
+import "./styles/theme.css"
 import { StrictMode } from "react"
 import { createRoot } from "react-dom/client"
 import { App } from "./App"
-import "./styles/theme.css"
+import "./styles/arc.css"
 import "./styles/refine.css"
 import "./styles/gallery.css"
 import "./styles/chat.css"

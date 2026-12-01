@@ -1,8 +1,9 @@
 import { useRef, useState } from "react"
 import { Button, buttonVariants } from "@/components/ui/button"
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogClose, DialogContent, focusCancel } from "@/components/ui/dialog"
 import { LIBRARY } from "@/lib/data"
 import type { Asset } from "@/lib/types"
+import { Notice } from "@/components/ui/status"
 import { cn } from "@/lib/utils"
 
 export const canEditAssetRights = (asset: Asset) =>
@@ -63,15 +64,15 @@ export function AssetActions({ asset, disabled = false, onEdit, onRemove }: Prop
           >
             Remove image
           </Button>
-          <DialogContent>
-            <DialogTitle>Remove this image?</DialogTitle>
-            <DialogDescription>
-              This removes “{asset.name}” from this browser’s library and local Agent assets. Other images and generated results stay in History.
-            </DialogDescription>
-            {error && <p role="alert" className="mt-3 notice text-xs">{error}</p>}
-            <div className="mt-5 flex justify-end gap-2">
+          <DialogContent
+            onOpenAutoFocus={focusCancel}
+          title="Remove this image?"
+            description={`This removes “${asset.name}” from this browser’s library and local Agent assets. Other images and generated results stay in History.`}
+          >
+            {error && <Notice title={error} className="mb-4" />}
+            <div className="flex justify-end gap-2">
               <DialogClose
-                autoFocus
+                data-cancel
                 className={cn(buttonVariants({ variant: "ghost" }))}
                 disabled={removing}
               >

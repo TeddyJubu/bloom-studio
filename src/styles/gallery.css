@@ -112,7 +112,7 @@
 .slot-card img, .slot-empty { object-position: 50% 0; }
 .slot-card > button { cursor: pointer; }
 /* The column is barely wider than the longest label. */
-.slot-card .tone { gap: .25rem; padding-inline: .375rem; border-radius: var(--radius-cards); letter-spacing: 0; }
+.slot-card .tone { max-width: 100%; letter-spacing: 0; }
 .slot-card > button[aria-pressed="true"] :is(img, .slot-empty) { box-shadow: var(--studio-selected-image); }
 .slot-empty { border-color: var(--color-ash); }
 /* Over the picture, clear of a label that wraps. */

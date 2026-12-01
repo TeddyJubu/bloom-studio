@@ -1,17 +1,17 @@
 import { useEffect, useId, useRef, useState } from "react"
-import { ArrowLeft, ArrowRight, BookmarkPlus, Download, Info, LoaderCircle, ShieldAlert, Shirt, Sparkles, X } from "lucide-react"
+import { ArrowLeft, ArrowRight, BookmarkPlus, Download, Info, Shirt, Sparkles, X } from "lucide-react"
 import { PinButton } from "@/components/PinButton"
 import { RealTimeDesign } from "@/components/RealTimeDesign"
-import { TONE } from "@/components/RightsPanel"
 import { inOrder } from "@/components/slots"
 import { Button, buttonVariants } from "@/components/ui/button"
+import { TextShimmer } from "@/components/arc/text-shimmer/text-shimmer"
+import { ChoiceField } from "@/components/ui/choice"
 import { Input } from "@/components/ui/input"
-import { RadioCard, RadioGroup } from "@/components/ui/radio"
-import { Select } from "@/components/ui/select"
+import { Notice, Status } from "@/components/ui/status"
 import { checkRights, firstBlocked } from "@/lib/rights"
 import { imageExtension } from "@/lib/download"
 import { estimateStepCost } from "@/lib/chat/pricing"
-import { shownChoices, type Brief, type Choice, type Outcome, type Picked, type Slot, type Tool } from "@/lib/tools"
+import { shownChoices, type Brief, type Outcome, type Picked, type Slot, type Tool } from "@/lib/tools"
 import type { Asset, Kind } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
@@ -21,30 +21,6 @@ const CONTAINED: Kind[] = ["sketch", "look"]
 
 /** A result and the images it was made from, which may differ from what is picked now. */
 export type Result = Outcome & { from: Asset[] }
-
-function ChoiceMenu({ choice, value, onChange }: { choice: Choice; value: string; onChange: (v: string) => void }) {
-  const id = useId()
-  return (
-    <div className="flex flex-col items-start gap-1">
-      <span id={id} className={CAPTION}>{choice.label}</span>
-      <Select aria-labelledby={id} value={value} onValueChange={onChange} options={choice.options} className="min-w-44" />
-    </div>
-  )
-}
-
-function ChoiceChips({ choice, value, onChange }: { choice: Choice; value: string; onChange: (v: string) => void }) {
-  const id = useId()
-  return (
-    <RadioGroup aria-labelledby={id} value={value} onValueChange={onChange} className="relative flex flex-col gap-1">
-      <span id={id} className={CAPTION}>{choice.label}</span>
-      <div className="flex flex-wrap gap-1.5">
-        {choice.options.map((o) => (
-          <RadioCard key={o} value={o} className="choice-chip min-h-7 px-2.5 py-1 text-left text-xs font-medium text-muted-foreground outline-none hover:text-foreground data-checked:text-foreground">{o}</RadioCard>
-        ))}
-      </div>
-    </RadioGroup>
-  )
-}
 
 interface SlotProps { slot: Slot; asset?: Asset; small: boolean; target: boolean; onTarget?: () => void; onClear: () => void }
 function SlotCard({ slot, asset, small, target, onTarget, onClear }: SlotProps) {
@@ -62,7 +38,7 @@ function SlotCard({ slot, asset, small, target, onTarget, onClear }: SlotProps) 
   return (
     <div className={cn("slot-card relative flex flex-col gap-1", small ? "w-24" : "w-28")}>
       {onTarget ? <button type="button" aria-pressed={target} onClick={onTarget} className={cn(layout, "rounded-xl")}>{body}</button> : <div className={layout}>{body}</div>}
-      {check && <span className={cn("w-fit tone stamp", TONE[check.tone])}>{check.label}</span>}
+      {check && <Status tone={check.tone}>{check.label}</Status>}
       {slot.optional && asset && (
         <span className="slot-clear"><Button variant="outline" size="icon-xs" aria-label={`Clear ${slot.label}`} onClick={onClear}><X /></Button></span>
       )}
@@ -122,10 +98,7 @@ export function ToolWorkspace(props: Props) {
   const set = result?.asset ? [result.asset, ...(result.others ?? [])] : []
   const asset = set[shown] ?? set[0]
   const alert = blocked && (
-    <p role="alert" className="flex items-start gap-2 notice text-xs">
-      <ShieldAlert className="mt-px size-4 shrink-0" aria-hidden />
-      <span><strong className="font-medium">{blocked.asset.name}:</strong> {blocked.check.reason}</span>
-    </p>
+    <Notice title={blocked.asset.name}>{blocked.check.reason}</Notice>
   )
   const many = tool.inputs.length > 2
   const slots = tool.inputs.length > 0 && (
@@ -166,9 +139,7 @@ export function ToolWorkspace(props: Props) {
             {slots && <ArrowRight className="size-5 shrink-0 self-center text-muted-foreground" aria-hidden />}
             <section aria-label="Result" aria-busy={running} className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
               {runError && (
-                <p role="alert" className="notice text-xs">
-                  {runError}{result?.asset && " Your previous result is still available."}
-                </p>
+                <Notice title={runError}>{result?.asset ? "Your previous result is still available." : undefined}</Notice>
               )}
               <div className="grid min-h-0 flex-1 place-items-center [container-type:size]">
                 <div
@@ -180,7 +151,7 @@ export function ToolWorkspace(props: Props) {
                 >
                   {asset
                     ? <img key={asset.id} src={asset.src} alt={asset.name} className={cn("size-full", CONTAINED.includes(asset.kind) ? "object-contain" : "object-cover", asset.kind === "sketch" && "p-6")} />
-                    : <p className="max-w-56 px-4 text-center text-sm text-muted-foreground">{running ? "Working on it…" : result?.message ?? "Your result shows up here."}</p>}
+                    : <p className="max-w-56 px-4 text-center text-sm text-muted-foreground">{running ? <TextShimmer>Working on it…</TextShimmer> : result?.message ?? "Your result shows up here."}</p>}
                   {asset && (
                     <span className="absolute top-3 left-3 photo-tag stamp">
                       AI-generated{result?.demo ? " · demo" : ""}
@@ -223,25 +194,19 @@ export function ToolWorkspace(props: Props) {
           </div>
 
           <footer className="flex shrink-0 flex-col gap-3">
-            {shownChoices(tool, brief.choice).map((c) => {
-              const Field = c.menu ? ChoiceMenu : ChoiceChips
-              return <Field key={c.id} choice={c} value={brief.choice[c.id]} onChange={(v) => onChoice(c.id, v)} />
-            })}
+            {shownChoices(tool, brief.choice).map((c) => <ChoiceField key={c.id} choice={c} value={brief.choice[c.id]} onChange={(v) => onChoice(c.id, v)} />)}
             {alert}
             <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); if (reason || blocked || running) return; setShown(0); onRun() }}>
               {tool.note && (
-                <label className="flex flex-col gap-1">
-                  <span className={CAPTION}>{tool.note.label}{!tool.note.required && <span> (optional)</span>}</span>
-                  <Input value={brief.note} required={tool.note.required} onChange={(e) => onNote(e.currentTarget.value)} placeholder={tool.note.placeholder} className="h-9" />
-                </label>
+                <Input label={`${tool.note.label}${tool.note.required ? "" : " (optional)"}`} value={brief.note} required={tool.note.required} onChange={(e) => onNote(e.currentTarget.value)} placeholder={tool.note.placeholder} />
               )}
               <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
                 <p id={hint} className="min-w-40 flex-1 text-xs text-muted-foreground">
                   {costLabel}
                   {reason && <span className="block text-foreground">{reason}</span>}
                 </p>
-                <Button type="submit" size="lg" aria-describedby={hint} disabled={!!reason || !!blocked || running}>
-                  {running ? <LoaderCircle className="animate-spin motion-reduce:animate-none" /> : <Sparkles />}
+                <Button type="submit" size="lg" aria-describedby={hint} loading={running} disabled={!!reason || !!blocked || running}>
+                  <Sparkles />
                   {tool.runLabel}{count > 1 ? ` · ${count} images` : ""}
                 </Button>
               </div>

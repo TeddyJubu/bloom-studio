@@ -1,6 +1,18 @@
-import { Input as Base } from "@base-ui/react/input"
-import { cn, type PartProps } from "@/lib/utils"
+import type { ComponentProps } from "react"
+import { Input as Arc } from "@/components/arc/input/input"
+import { PasswordField as ArcPassword } from "@/components/arc/password-field/password-field"
+import { Textarea as ArcTextarea } from "@/components/arc/textarea/textarea"
+import { cn } from "@/lib/utils"
 
-export function Input({ className, ...props }: PartProps<typeof Base>) {
-  return <Base data-slot="input" className={cn("h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30 dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40", className)} {...props} />
+const label = (hidden?: boolean) => hidden ? "[&_label]:sr-only" : "[&_label]:stamp"
+type Extra = { hideLabel?: boolean; wrapperClassName?: string }
+
+export function Input({ hideLabel, wrapperClassName, ...props }: ComponentProps<typeof Arc> & Extra) {
+  return <div className={cn("min-w-0", label(hideLabel), wrapperClassName)}><Arc {...props} /></div>
+}
+export function PasswordField(props: ComponentProps<typeof ArcPassword>) {
+  return <div className={label()}><ArcPassword {...props} /></div>
+}
+export function Textarea({ hideLabel, wrapperClassName, ...props }: ComponentProps<typeof ArcTextarea> & Extra) {
+  return <div className={cn("min-w-0", label(hideLabel), wrapperClassName)}><ArcTextarea {...props} /></div>
 }

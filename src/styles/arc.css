@@ -1,0 +1,47 @@
+/* Arc's tokens, in terms of the studio's. Arc's own foundation.css is not loaded: it redefines
+   --text-sm, --accent and others that Tailwind and theme.css already own. Names shared with
+   theme.css (--background, --foreground, --border, --text-xs to --text-xl) come from there. */
+:root {
+  --surface: var(--card);
+  --surface-raised: var(--popover);
+  --surface-muted: var(--color-paper-white);
+  --text-secondary: var(--color-charcoal);
+  --text-muted: var(--color-stone);
+  --border-subtle: var(--color-hairline);
+  --border-strong: var(--color-graphite);
+  --accent-strong: var(--color-obsidian);
+
+  --control-on: var(--color-obsidian);
+  --control-glyph: var(--color-pure-white);
+  --control-track: var(--color-hairline);
+  --control-fill: var(--color-obsidian);
+  --control-thumb: var(--color-pure-white);
+  --control-thumb-shadow: 0 0 0 1px var(--color-obsidian);
+
+  /* Status differs by glyph and value, not hue. Green is for ✓ only. */
+  --success: var(--color-terminal-green);
+  --warning: var(--color-obsidian);
+  --danger: var(--color-obsidian);
+  --info: var(--color-charcoal);
+
+  /* Rings, not drop shadows. */
+  --shadow-resting: 0 0 #0000;
+  --shadow-raised: var(--shadow-subtle-2);
+  --shadow-floating: var(--shadow-subtle);
+  --focus-ring: transparent;
+
+  --space-1: .25rem; --space-2: .5rem; --space-3: .75rem; --space-4: 1rem; --space-5: 1.125rem;
+  --space-6: 1.25rem; --space-8: 1.5rem; --space-10: 2rem; --space-12: 2.5rem;
+  --control-height-sm: 2rem; --control-height-md: 2.5rem; --control-height-lg: 2.75rem;
+  --font-body: var(--font-geist-sans);
+  --text-field: .875rem; --text-field-floor: 0px;
+  --tracking-body: -.01em; --leading-body: 1.4;
+
+  --ease-enter: var(--studio-ease);
+  --ease-standard: cubic-bezier(.22, 1, .36, 1);
+  --ease-in-out: cubic-bezier(.65, 0, .35, 1);
+  --ease-spring: linear(0, 0.0213, 0.0739, 0.1443, 0.2235, 0.305, 0.3849, 0.4606, 0.5305, 0.594, 0.6508, 0.7011, 0.7452, 0.7836, 0.8168, 0.8454, 0.8699, 0.8907, 0.9084, 0.9234, 0.9361, 0.9467, 0.9557, 0.9632, 0.9694, 0.9747, 0.979, 0.9826, 0.9857, 0.9882, 0.9902, 0.992, 0.9934, 0.9946, 0.9955, 0.9963, 1);
+  --duration-instant: .1s; --duration-fast: .15s; --duration-standard: .2s; --duration-considered: .36s; --duration-spring: .44s;
+}
+/* Below 16px, iOS zooms the page when a field takes focus. */
+@media (width <= 640px) { :root { --text-field: 1rem; --text-field-floor: 1rem; } }

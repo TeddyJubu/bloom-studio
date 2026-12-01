@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react"
+import { EmptyState } from "@/components/arc/empty-state/empty-state"
 import { PinButton } from "@/components/PinButton"
 import { ToolCover } from "@/components/ToolCover"
 import { ToolIcon } from "@/components/ToolIcon"
@@ -45,24 +46,28 @@ export function ToolGallery({ group, onGroupChange, pins, connected, onPin, onOp
     root.current?.querySelector<HTMLElement>(`[data-tool="${CSS.escape(returnTo)}"] .tool-open`)?.focus()
   }, [])
   return (
-    <Tabs ref={root} value={group} onValueChange={(v) => onGroupChange(v as Group)} className="flex min-h-0 w-full min-w-0 flex-1 flex-col gap-3 pt-1">
+    <div ref={root} className="contents">
+    <Tabs value={group} onValueChange={(v) => onGroupChange(v as Group)} className="flex min-h-0 w-full min-w-0 flex-1 flex-col gap-3 pt-1">
       <header className="shrink-0 px-1">
         <h2 className="text-heading font-w450">Tools</h2>
         <p className="mt-1 text-sm text-muted-foreground">Pick one to start. Pin the ones you use most.</p>
       </header>
-      <TabsList aria-label="Tool categories" className="gallery-tabs mx-1 w-fit max-w-full shrink-0 auto-cols-auto overflow-x-auto">
-        {GROUPS.map((g) => <Tab key={g} value={g} className="px-3 whitespace-nowrap">{g}</Tab>)}
-      </TabsList>
+      <div className="shrink-0 px-1">
+        <TabsList aria-label="Tool categories">
+        {GROUPS.map((g) => <Tab key={g} value={g}>{g}</Tab>)}
+        </TabsList>
+      </div>
       {GROUPS.map((g) => {
         const tools = TOOLBOX.filter((t) => t.groups.includes(g))
         return (
-          <TabPanel key={g} value={g} className="min-h-0 flex-1 overflow-y-auto outline-none">
+          <TabPanel key={g} value={g} className="scroll-fade overflow-y-auto">
             {tools.length > 0
               ? <ul className="tool-grid">{tools.map((t) => <ToolCard key={t.id} tool={t} pinned={pins.includes(t.id)} connected={connected} onOpen={() => onOpen(t.id)} onPin={() => onPin(t.id)} />)}</ul>
-              : <p className="p-1 text-sm text-muted-foreground">No tools here yet.</p>}
+              : <EmptyState title="No tools here yet." description="Pick another category to find a tool." />}
           </TabPanel>
         )
       })}
     </Tabs>
+    </div>
   )
 }

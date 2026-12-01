@@ -1,10 +1,13 @@
 import { Pin } from "lucide-react"
+import { Tooltip } from "@/components/arc/tooltip/tooltip"
 import { Button } from "@/components/ui/button"
 
 export function PinButton({ name, pinned, onToggle }: { name: string; pinned: boolean; onToggle: () => void }) {
   return (
-    <Button variant="outline" size="icon-sm" aria-label={`Pin ${name}`} aria-pressed={pinned} title={pinned ? "Unpin" : "Pin to the sidebar"} onClick={onToggle}>
+    <Tooltip content={pinned ? "Unpin" : "Pin to the sidebar"}>
+      <Button variant="outline" size="icon-sm" aria-label={`Pin ${name}`} aria-pressed={pinned} onClick={onToggle}>
       <Pin className={pinned ? "fill-current" : undefined} />
     </Button>
+    </Tooltip>
   )
 }

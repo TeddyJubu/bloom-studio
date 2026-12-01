@@ -15,8 +15,17 @@
   localStorage, so this is for one person on their own machine, not for hosting.
 - `src/lib/rights.ts` decides which images may be used.
 - `src/styles/theme.css` holds the design tokens and the `stamp` utility; `refine.css`
-  applies them. House rules: monochrome plus terminal green for ✓, 6px corners,
-  rings instead of shadows, weight 500 at most, Geist Sans to read and Geist Mono
-  (`stamp`) for labels. Status differs by glyph and value, never by hue alone.
+  applies them. House rules: monochrome plus terminal green for ✓, rings instead of
+  shadows, weight 500 at most, Geist Sans to read and Geist Mono (`stamp`) for labels.
+  Corners: 6px tags, 10px thumbnails, 14px controls, 20px panels and cards, 24px
+  dialogs. Controls are 32px or 40px tall. Status differs by glyph and value, never by
+  hue alone.
+- `src/components/arc/` is the free, MIT-licensed part of Arc (uiarc.dev), copied
+  unchanged from `https://uiarc.dev/r/{name}.json`. Don't edit it: adapt it in
+  `src/components/ui/`, and map its tokens in `src/styles/arc.css`. Its
+  `foundation.css` is not loaded. `vite.config.ts` puts its CSS in a layer, so Tailwind
+  classes win. Free items only: Pro source needs a licence.
+- No free Arc match, so still the studio's own: Listbox, picture swatches (`RadioCard`),
+  Toolbar, Separator, Card. FileDrop stays for paste, the chat box for auto-resize.
 
 Endpoint schemas and prices are in `docs/tools-contract.md`.

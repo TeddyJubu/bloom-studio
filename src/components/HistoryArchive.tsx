@@ -1,6 +1,7 @@
-import { Download } from "lucide-react"
+import { Download, Images, SearchX } from "lucide-react"
+import { DropdownMenu } from "@/components/arc/dropdown-menu/dropdown-menu"
+import { EmptyState } from "@/components/arc/empty-state/empty-state"
 import { Button, buttonVariants } from "@/components/ui/button"
-import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu"
 import { slotFor } from "@/components/slots"
 import type { ArchiveEntry } from "@/lib/archive"
 import { imageExtension } from "@/lib/download"
@@ -66,35 +67,21 @@ export function HistoryArchive({ entry, onUse, onOpenTools, query, savedCount }:
                 Download
               </a>
               {compatibleTools.length > 0 && (
-                <Menu>
-                  <MenuTrigger type="button" className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>
-                    Use in a tool
-                  </MenuTrigger>
-                  <MenuContent side="bottom" align="end">
-                    {compatibleTools.map((tool) => (
-                      <MenuItem key={tool.id} onClick={() => onUse(entry, tool)}>
-                        {tool.name}
-                      </MenuItem>
-                    ))}
-                  </MenuContent>
-                </Menu>
+                <DropdownMenu label="Use in a tool" items={compatibleTools.map((tool) => ({ label: tool.name, onSelect: () => onUse(entry, tool) }))} />
               )}
             </div>
           </figcaption>
         </figure>
       ) : (
-        <div role="status" className="mx-auto flex w-full max-w-xl flex-1 flex-col items-start justify-center gap-2 px-5 py-8">
-          <h3 className="text-sm font-medium text-foreground">
-            {query.trim() ? `No results for “${query.trim()}”.` : "Nothing saved yet."}
-          </h3>
-          <p className="text-sm text-muted-foreground">
-            {query.trim()
+        <div role="status" className="my-auto w-full">
+          <EmptyState
+            icon={query.trim() ? <SearchX /> : <Images />}
+            title={query.trim() ? `No results for “${query.trim()}”.` : "Nothing saved yet."}
+            description={query.trim()
               ? "Try another search, or open Tools to make something new."
               : "Saved results from Tools and Agent will appear here. Start with a tool or ask Agent to create an image."}
-          </p>
-          <Button type="button" variant="outline" size="sm" onClick={onOpenTools}>
-            Open Tools
-          </Button>
+            action={<Button variant="outline" onClick={onOpenTools}>Open Tools</Button>}
+          />
         </div>
       )}
     </section>

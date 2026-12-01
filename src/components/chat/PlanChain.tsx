@@ -1,4 +1,4 @@
-import { ArrowRight, LoaderCircle, Sparkles } from "lucide-react"
+import { ArrowRight, Sparkles } from "lucide-react"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { randomOption } from "@/lib/chat/palette"
 import {
@@ -11,6 +11,8 @@ import {
   type StyleOption,
 } from "@/lib/chat/runner"
 import type { Asset } from "@/lib/types"
+import { TextShimmer } from "@/components/arc/text-shimmer/text-shimmer"
+import { Notice, Status } from "@/components/ui/status"
 import { cn } from "@/lib/utils"
 
 const HEX_COLOUR_RE = /^#[0-9a-f]{6}$/i
@@ -55,26 +57,23 @@ function ElapsedTimer({ startedAt }: { startedAt?: number }) {
 function ChainTileBadge({ status, demo, planStopped }: { status: StepStatus; demo: boolean; planStopped: boolean }) {
   if (status === "running") {
     return (
-      <span className="tone stamp">
-        <LoaderCircle className="size-3 animate-spin" aria-hidden="true" />
-        Working
-      </span>
+      <Status tone="busy">Working</Status>
     )
   }
   if (status === "waiting") {
-    return <span className="tone tone-warn stamp">Waiting</span>
+    return <Status tone="warn">Waiting</Status>
   }
   if (status === "completed") {
-    return <span className="tone tone-ok stamp">{demo ? "Done · demo" : "Done"}</span>
+    return <Status tone="ok">{demo ? "Done · demo" : "Done"}</Status>
   }
   if (status === "failed") {
-    return <span className="tone tone-blocked stamp">Failed</span>
+    return <Status tone="blocked">Failed</Status>
   }
   if (status === "interrupted") {
-    return <span className="tone tone-warn stamp">Interrupted</span>
+    return <Status tone="warn">Interrupted</Status>
   }
   if (status === "cancelled") {
-    return <span className="tone tone-warn stamp">{planStopped ? "Stopped" : "Skipped"}</span>
+    return <Status tone="warn">{planStopped ? "Stopped" : "Skipped"}</Status>
   }
   return <span className="tone stamp">Next</span>
 }
@@ -245,7 +244,7 @@ export function PlanChain({
                     </button>
                   ) : status === "running" ? (
                     <div className="plan-chain-making size-full rounded border border-border p-1.5 text-center">
-                      <span aria-hidden="true" className="plan-chain-making-label text-xs font-medium text-foreground">Making…</span>
+                      <span aria-hidden="true" className="plan-chain-making-label text-xs font-medium"><TextShimmer>Making…</TextShimmer></span>
                       <ElapsedTimer startedAt={runStep?.startedAt} />
                     </div>
                   ) : (
@@ -308,9 +307,7 @@ export function PlanChain({
             Pick colour &amp; fabric for {waitingStep.toolName}
           </span>
           {run?.error && (
-            <p role="alert" className="notice text-xs">
-              {run.error}
-            </p>
+            <Notice title={run.error} />
           )}
           <div className="flex flex-wrap gap-1.5">
             {waitingOptions.map((opt, idx) => (
