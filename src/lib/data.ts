@@ -26,9 +26,9 @@ export const STYLES: { value: string; label: string; filter: string }[] = [
 export const DEFAULT_SETTINGS: Settings = { ratio: "4:5", style: "cinematic", count: 1, strength: 7.5, seed: "48213" }
 
 export const LIBRARY: Asset[] = [
-  { id: "model-ava", kind: "model", name: "Ava", src: "fashion/model-ava.png", rights: { basis: "generated", confirmed: true }, aiGenerated: true, demoKey: "ava", note: "Synthetic model", collection: "studio" },
-  { id: "model-mei", kind: "model", name: "Mei", src: "fashion/model-mei.png", rights: { basis: "generated", confirmed: true }, aiGenerated: true, demoKey: "mei", note: "Synthetic model", collection: "studio" },
-  { id: "model-zara", kind: "model", name: "Zara", src: "fashion/model-zara.png", rights: { basis: "generated", confirmed: true }, aiGenerated: true, demoKey: "zara", note: "Synthetic model", collection: "studio" },
+  { id: "model-ava", kind: "model", name: "Ava", src: "fashion/model-ava.png", rights: { basis: "generated", confirmed: true }, aiGenerated: true, demoKey: "ava", note: "Synthetic model", wears: ["long sleeves", "full-length trousers"], collection: "studio" },
+  { id: "model-mei", kind: "model", name: "Mei", src: "fashion/model-mei.png", rights: { basis: "generated", confirmed: true }, aiGenerated: true, demoKey: "mei", note: "Synthetic model", wears: ["long sleeves", "ankle-length trousers"], collection: "studio" },
+  { id: "model-zara", kind: "model", name: "Zara", src: "fashion/model-zara.png", rights: { basis: "generated", confirmed: true }, aiGenerated: true, demoKey: "zara", note: "Synthetic model", wears: ["short sleeves", "full-length trousers"], collection: "studio" },
   { id: "dress-slip", kind: "dress", name: "Emerald slip", src: "fashion/dress-slip.png", rights: { basis: "generated", confirmed: true }, aiGenerated: true, demoKey: "slip" },
   { id: "dress-wrap", kind: "dress", name: "Lavender wrap", src: "fashion/dress-wrap.png", rights: { basis: "generated", confirmed: true }, aiGenerated: true, demoKey: "wrap" },
   { id: "sketch-wrap", kind: "sketch", name: "Wrap dress flat", src: "fashion/sketch-wrap.svg", rights: { basis: "own", confirmed: true, credit: "Studio sketchbook" }, aiGenerated: false, demoKey: "wrap" },

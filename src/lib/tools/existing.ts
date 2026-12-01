@@ -45,6 +45,11 @@ export const existing: Tool[] = [
     ...both(({ dress }: Picked) => provider.dressToSketch(dress)),
   },
   {
+    id: "sketch-clean", name: "Sketch Clean-up", description: "Redraws a rough or hand-drawn sketch as a clean flat. A visual reference, not production CAD.",
+    groups: ["Garment Design"], inputs: [{ key: "sketch", label: "Sketch", kinds: ["sketch"] }], makes: "sketch", runLabel: "Clean up sketch", price: EDIT_PRICE,
+    make: ({ sketch }) => provider.cleanSketch(sketch),
+  },
+  {
     id: "sketch-to-dress", name: "Sketch-to-Image", description: "A realistic picture of the garment in a sketch.",
     groups: ["Garment Design"], inputs: [{ key: "sketch", label: "Sketch", kinds: ["sketch"] }], makes: "dress", runLabel: "Render garment", price: EDIT_PRICE,
     note: { label: "Fabric and colour", placeholder: "e.g. lavender linen (no brand names or logos)" },

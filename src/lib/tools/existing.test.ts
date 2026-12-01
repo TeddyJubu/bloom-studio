@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
-vi.mock("../provider", () => ({ provider: Object.fromEntries(["tryOn", "campaign", "catalogShot", "dressToSketch", "sketchToDress"].map((m) => [m, vi.fn(async () => ({ asset: null, demo: true }))])) }))
+vi.mock("../provider", () => ({ provider: Object.fromEntries(["tryOn", "campaign", "catalogShot", "dressToSketch", "cleanSketch", "sketchToDress"].map((m) => [m, vi.fn(async () => ({ asset: null, demo: true }))])) }))
 import { DEFAULT_SHOT, FRAMINGS, LIBRARY, POSES, SCENES } from "../data"
 import { provider } from "../provider"
 import type { Shot } from "../types"
@@ -37,6 +37,9 @@ it.each<[string, "" | "key"]>([["demo", ""], ["connected", "key"]])("%s: runs th
   expect(provider.catalogShot).toHaveBeenCalledWith(dress, model, { ...DEFAULT_SHOT, pose: "three-quarter", framing: "waist-up" })
   await run("dress-to-sketch", { dress })
   expect(provider.dressToSketch).toHaveBeenCalledWith(dress)
+  await run("sketch-clean", { sketch })
+  if (fal) expect(provider.cleanSketch).toHaveBeenCalledWith(sketch)
+  else expect(provider.cleanSketch).not.toHaveBeenCalled()
   await run("sketch-to-dress", { sketch }, brief({}, "linen"))
   expect(provider.sketchToDress).toHaveBeenCalledWith(sketch, "linen")
 })
@@ -45,9 +48,16 @@ it("stops a blocked image before the provider", async () => {
   expect((await runTool(tool("try-on"), { dress, model: bad }, brief())).message).toMatch(/^Ava: /)
   expect(provider.tryOn).not.toHaveBeenCalled()
 })
+it("offers the sketch clean-up just before rendering, with no demo and no vectorizing fee", () => {
+  const ids = existing.map((t) => t.id), clean = tool("sketch-clean")
+  expect(ids.indexOf("sketch-clean")).toBe(ids.indexOf("sketch-to-dress") - 1)
+  expect(clean).toMatchObject({ makes: "sketch", inputs: [{ key: "sketch", kinds: ["sketch"] }], price: tool("try-on").price })
+  expect(clean.demo).toBeUndefined()
+  expect(clean.description).toContain("not production CAD")
+})
 it("groups the tools as agreed", () => {
   expect(Object.fromEntries(existing.map((t) => [t.id, t.groups]))).toEqual({
     "try-on": ["Looks & Try-On", "E-commerce Visuals"], campaign: ["E-commerce Visuals", "Looks & Try-On"], catalog: ["E-commerce Visuals", "Looks & Try-On"],
-    "dress-to-sketch": ["Garment Design"], "sketch-to-dress": ["Garment Design"],
+    "dress-to-sketch": ["Garment Design"], "sketch-clean": ["Garment Design"], "sketch-to-dress": ["Garment Design"],
   })
 })

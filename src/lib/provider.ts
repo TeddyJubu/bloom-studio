@@ -3,7 +3,7 @@ import { composeCampaign, composeCatalog, PixelsBlocked, toJpeg } from "./compos
 import { DEMO, FRAMINGS, POSES, SCENES } from "./data"
 import { editImage, runImage, vectorize } from "./fal"
 import { combineCredits, firstBlocked } from "./rights"
-import { dont, GUARD, PRODUCT, SWAP, WORN } from "./tools/contract"
+import { dont, DRAWN, GUARD, PRODUCT, SWAP, WORN } from "./tools/contract"
 import type { Asset, Kind, Shot, ToolResult } from "./types"
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
@@ -62,6 +62,12 @@ export const provider = {
     const src = dress.demoKey ? DEMO.sketch[dress.demoKey] : undefined
     return src ? { asset: made("sketch", `${dress.name} flat`, src, [dress], dress.demoKey), demo: true } : needsModel("vector model such as Arrow")
   },
+  async cleanSketch(sketch: Asset): Promise<ToolResult> {
+    const no = refuse([sketch]); if (no) return no
+    if (!connected()) return needsModel("sketch model")
+    return live([sketch], "Redraw this rough or hand-drawn design as a clean technical fashion flat of the garment alone: front view, even black outlines on white. Keep its silhouette, neckline, sleeves, length, seams, closures and proportions. Read loose or doubled strokes as one line. " + dont("add or drop a design detail", "keep smudges, paper, handwriting, colour or shading", "show a person, mannequin or hanger", "draw more than one garment or view", "crop the garment") + ` ${DRAWN}`,
+      (src) => made("sketch", `${sketch.name} clean`, src, [sketch]))
+  },
   async sketchToDress(sketch: Asset, note: string): Promise<ToolResult> {
     const no = refuse([sketch]); if (no) return no
     const label = note.trim() ? note.trim().slice(0, 32) : `${sketch.name} render`
@@ -71,7 +77,8 @@ export const provider = {
       (src) => made("dress", label, src, [sketch]))
     await wait(900)
     const src = sketch.demoKey ? DEMO.dress[sketch.demoKey] : undefined
-    return src ? { asset: made("dress", label, src, [sketch], sketch.demoKey), demo: true } : needsModel("render model")
+    return src ? { asset: made("dress", label, src, [sketch], sketch.demoKey), demo: true,
+      message: note.trim() ? "The demo shows the sample garment and ignores colour and fabric." : undefined } : needsModel("render model")
   },
   async campaign(dress: Asset, shot: Shot, note: string): Promise<ToolResult> {
     const no = refuse([dress]); if (no) return no

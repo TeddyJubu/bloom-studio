@@ -1,5 +1,7 @@
 import { createParser } from "@openuidev/lang-core"
 import { describe, expect, it } from "vitest"
+import instructions from "../../../agent/instructions.ts?raw"
+import { fullNote, needsPick, normalizeStepDraft } from "./runner"
 import { chatCoreLibrary, getChatOpenUIPrompt } from "./schema"
 
 describe("chat OpenUI schema", () => {
@@ -32,6 +34,25 @@ describe("chat OpenUI schema", () => {
     expect(steps[1].props.images).toEqual({ dress: "$step:s1", model: "model-ava" })
   })
 
+  it("parses a six-argument PlanStep with inline options and no parser errors", () => {
+    const parser = createParser(chatCoreLibrary.toJSONSchema(), "ChatBlock")
+    const code = [
+      "root = ChatBlock([plan])",
+      'plan = ToolPlan("p1", "Clean, pick style, and render", [s1, s2], "Cleans sketch then renders dress.")',
+      's1 = PlanStep("s1", "sketch-clean", {sketch: "sketch-1"})',
+      's2 = PlanStep("s2", "sketch-to-dress", {sketch: "$step:s1"}, {}, "", [{label: "Sage silk satin", colour: "#9caf88", note: "sage silk satin"}, {label: "Navy linen", colour: "#1f2a4d", note: "navy linen"}])',
+    ].join("\n")
+
+    const parsed = parser.parse(code)
+    expect(parsed.meta.errors).toEqual([])
+    const children = parsed.root?.props?.children as Array<{ typeName: string; props: Record<string, unknown> }>
+    const steps = children[0].props.steps as Array<{ typeName: string; props: Record<string, unknown> }>
+    expect(steps[1].props.options).toEqual([
+      { label: "Sage silk satin", colour: "#9caf88", note: "sage silk satin" },
+      { label: "Navy linen", colour: "#1f2a4d", note: "navy linen" },
+    ])
+  })
+
   it("parses AssetStrip, AssetUpload, ToolCompare, and ActionSuggestions", () => {
     const parser = createParser(chatCoreLibrary.toJSONSchema(), "ChatBlock")
     const code = [
@@ -47,5 +68,29 @@ describe("chat OpenUI schema", () => {
     expect(parsed.meta.errors).toEqual([])
     expect(parsed.root?.typeName).toBe("ChatBlock")
     expect((parsed.root?.props?.children as unknown[]).length).toBe(4)
+  })
+
+  it("parses the sketch chain example the agent is given", () => {
+    const code = /root = ChatBlock\(\[plan\]\)\nplan = ToolPlan\("sketch-chain-1"[^`\\]+/.exec(instructions)?.[0] ?? ""
+    const parsed = createParser(chatCoreLibrary.toJSONSchema(), "ChatBlock").parse(code.trim())
+    expect(parsed.meta.errors).toEqual([])
+    const [plan] = parsed.root?.props?.children as Array<{ props: { steps: Array<{ props: Record<string, unknown> }> } }>
+    expect(plan.props.steps.map((step) => step.props.tool)).toEqual(["sketch-clean", "sketch-to-dress", "try-on"])
+    expect(plan.props.steps[1].props.options).toHaveLength(3)
+  })
+})
+
+describe("step options and notes", () => {
+  const sage = { label: "Sage", colour: "#9caf88", note: "sage silk" }
+  it("sends the approved note as well as the pick", () => {
+    const draft = normalizeStepDraft({ stepId: "s", tool: "text-to-image", note: "Dress with a lace hem", options: [sage] })
+    expect(fullNote(draft)).toBe("Dress with a lace hem")
+    expect(fullNote({ ...draft, picked: sage })).toBe("Dress with a lace hem. sage silk")
+    expect(fullNote({ ...draft, note: "", picked: sage })).toBe("sage silk")
+  })
+  it("ignores an empty list on a tool without a note, and pauses on a broken one that has", () => {
+    expect(needsPick(normalizeStepDraft({ stepId: "s", tool: "try-on", options: [] }))).toBe(false)
+    expect(needsPick(normalizeStepDraft({ stepId: "s", tool: "sketch-to-dress", options: null }))).toBe(true)
+    expect(needsPick(normalizeStepDraft({ stepId: "s", tool: "sketch-to-dress" }))).toBe(false)
   })
 })

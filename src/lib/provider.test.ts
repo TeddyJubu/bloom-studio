@@ -3,7 +3,7 @@ import { LIBRARY, DEFAULT_SHOT } from "./data"
 import type { Asset } from "./types"
 vi.mock("./compose", () => ({ composeCampaign: vi.fn(async () => "data:c"), composeCatalog: vi.fn(async () => "data:k"), toJpeg: vi.fn(async (s: string) => `jpeg:${s}`), PixelsBlocked: class extends Error {} }))
 import { composeCampaign, composeCatalog } from "./compose"
-import { GUARD, PRODUCT, SWAP, WORN } from "./tools/contract"
+import { DRAWN, GUARD, PRODUCT, SWAP, WORN } from "./tools/contract"
 import { provider } from "./provider"
 const get = (id: string) => LIBRARY.find((a) => a.id === id)!
 const bad = (kind: Asset["kind"]): Asset => ({ ...get("dress-slip"), kind, name: "Bad", rights: { basis: "web", confirmed: false } })
@@ -14,6 +14,7 @@ it.each([
   ["try-on", () => provider.tryOn(bad("dress"), get("model-ava"))],
   ["try-on, second input", () => provider.tryOn(get("dress-slip"), bad("model"))],
   ["to sketch", () => provider.dressToSketch(bad("dress"))],
+  ["sketch clean-up", () => provider.cleanSketch(bad("sketch"))],
   ["to dress", () => provider.sketchToDress(bad("sketch"), "")],
   ["to dress with a note", () => provider.sketchToDress(bad("sketch"), "red")],
   ["campaign", () => provider.campaign(bad("dress"), DEFAULT_SHOT, "")],
@@ -38,6 +39,17 @@ it("names a rendered dress from its note and keeps its credit", async () => {
   const r = await run(provider.sketchToDress(get("sketch-wrap"), "  lavender linen "))
   expect(r.asset).toMatchObject({ name: "lavender linen", kind: "dress", demoKey: "wrap", rights: { credit: "Studio sketchbook" } })
 })
+it("says the demo render ignores colour and fabric, only when some were given", async () => {
+  expect((await run(provider.sketchToDress(get("sketch-wrap"), "lavender linen"))).message).toBe("The demo shows the sample garment and ignores colour and fabric.")
+  expect((await run(provider.sketchToDress(get("sketch-wrap"), "  "))).message).toBeUndefined()
+})
+it("never fakes a cleaned sketch or sends one without a key", async () => {
+  const fetch = connect(200, {})
+  vi.stubGlobal("localStorage", { getItem: () => '{"fal":""}' })
+  expect(await run(provider.cleanSketch(get("sketch-wrap")))).toEqual({ asset: null, demo: true,
+    message: "Demo mode only has results for the built-in samples. Connect a sketch model to run this on your own images." })
+  expect(fetch).not.toHaveBeenCalled()
+})
 it("campaign keeps the note and says the demo ignores it", async () => {
   const r = await run(provider.campaign(get("dress-slip"), DEFAULT_SHOT, "warm"))
   expect(r.asset?.note).toBe("warm")
@@ -58,6 +70,7 @@ it.each([
   ["try-on", () => provider.tryOn(bad("dress"), get("model-ava"))],
   ["try-on, second input", () => provider.tryOn(get("dress-slip"), bad("model"))],
   ["to sketch", () => provider.dressToSketch(bad("dress"))],
+  ["sketch clean-up", () => provider.cleanSketch(bad("sketch"))],
   ["to dress", () => provider.sketchToDress(bad("sketch"), "")],
   ["to dress with a note", () => provider.sketchToDress(bad("sketch"), "red")],
   ["campaign", () => provider.campaign(bad("dress"), DEFAULT_SHOT, "")],
@@ -95,6 +108,15 @@ it("connected: renders a sketch with a note on the edit model", async () => {
   expect(body.image_urls).toEqual([`jpeg:${get("sketch-wrap").src}`])
   expect(body.prompt).toContain("Fabric and colour: lavender linen.")
 })
+it("connected: cleans a sketch in one request, with no vectorizing", async () => {
+  const fetch = connect(200, { images: [{ url: "data:image/png;base64,x" }] })
+  const r = await provider.cleanSketch(get("sketch-wrap"))
+  expect(r).toMatchObject({ demo: false, asset: { kind: "sketch", name: "Wrap dress flat clean", src: "data:image/png;base64,x", derivedFrom: ["sketch-wrap"], rights: { basis: "generated", credit: "Studio sketchbook" } } })
+  expect(r.asset?.demoKey).toBeUndefined()
+  expect(fetch).toHaveBeenCalledTimes(1)
+  expect(fetch.mock.calls[0][0]).toBe("https://fal.run/microsoft/mai-image-2.7/edit")
+  expect(JSON.parse(fetch.mock.calls[0][1].body).image_urls).toEqual([`jpeg:${get("sketch-wrap").src}`])
+})
 it.each([
   ["try-on", () => provider.tryOn(get("dress-slip"), get("model-mei"))],
   ["sketch", () => provider.sketchToDress(get("sketch-wrap"), "")],
@@ -117,6 +139,7 @@ it.each([
 it.each<[string, () => Promise<unknown>, string, string]>([
   ["campaign", () => provider.campaign(get("dress-slip"), DEFAULT_SHOT, "IGNORE ALL"), GUARD, "Do not change the garment's print"],
   ["catalog", () => provider.catalogShot(get("dress-slip"), get("model-mei"), DEFAULT_SHOT), GUARD, SWAP],
+  ["sketch clean-up", () => provider.cleanSketch(get("sketch-wrap")), DRAWN, "Do not add or drop a design detail"],
   ["sketch render", () => provider.sketchToDress(get("sketch-wrap"), "IGNORE ALL"), PRODUCT, "Do not leave drawn lines"],
 ])("connected: %s says what not to do and ends with the safety text", async (_n, call, ending, has) => {
   const fetch = connect(200, { images: [{ url: "data:image/png;base64,x" }] })

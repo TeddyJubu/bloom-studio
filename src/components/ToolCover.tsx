@@ -41,6 +41,7 @@ const COVERS: Record<string, { art: ReactNode; wide?: boolean }> = {
   campaign: { art: pair(cell(c("wrap")), cell(c("campaign"))) },
   catalog: { art: pair(cell(c("wrap")), cell(c("catalog"))) },
   "dress-to-sketch": { art: pair(cell(c("slip")), cell(flat("slip"))) },
+  "sketch-clean": { art: pair(cell(c("sketch-clean-before")), cell(c("sketch-clean"))) },
   "sketch-to-dress": { art: pair(cell(flat("wrap")), cell(c("wrap"))) },
 }
 /** For tools without their own art: no before or after that could promise the wrong thing. */

@@ -127,6 +127,21 @@ export async function putPlanRun(run: PlanRunState): Promise<void> {
   })
 }
 
+/** Moves a saved run on from `waiting` in one transaction, so two tabs can't both act on one approval. */
+export async function claimWaitingRun(next: PlanRunState): Promise<boolean> {
+  let claimed = false
+  await runChatDb(["runs"], "readwrite", (tx) => {
+    const runs = tx.objectStore("runs")
+    const saved = runs.get(next.key)
+    saved.onsuccess = () => {
+      if ((saved.result as { item: PlanRunState } | undefined)?.item.status !== "waiting") return
+      runs.put({ item: next, savedAt: Date.now() })
+      claimed = true
+    }
+  })
+  return claimed
+}
+
 export async function loadChatStore(): Promise<{ assets: Asset[]; runs: PlanRunState[] }> {
   const [assetRows, runRows] = await Promise.all([
     runChatDb<{ item: Asset; savedAt: number }[]>(["assets"], "readonly", (tx) =>

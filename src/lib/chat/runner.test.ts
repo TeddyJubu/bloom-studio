@@ -3,11 +3,16 @@ import { LIBRARY } from "@/lib/data"
 import type { Asset } from "@/lib/types"
 import { buildAgentClientContext, formatPlanResultMessage } from "./context"
 import {
+  cleanOptions,
   executePlan,
+  needsPick,
   normalizeStepDraft,
+  pickOption,
   planKey,
   restorePlanRun,
+  stopWaiting,
   type PlanRunState,
+  type StyleOption,
   validatePlan,
 } from "./runner"
 
@@ -291,5 +296,471 @@ describe("chat plan runner", () => {
     const webEntry = ctx.assets.find((a) => a.id === "web-dress")
     expect(webEntry?.rights.allowed).toBe(false)
     expect(webEntry?.source).toBe("chat")
+  })
+
+  it("cleanOptions filters malformed entries, trims, caps length and count, and deduplicates labels", () => {
+    expect(cleanOptions(undefined)).toEqual([])
+    expect(cleanOptions(null)).toEqual([])
+    expect(cleanOptions("not-an-array")).toEqual([])
+    expect(cleanOptions([])).toEqual([])
+
+    const longLabel = "A".repeat(80)
+    const longNote = "B".repeat(200)
+    const cleaned = cleanOptions([
+      null,
+      42,
+      { label: "Bad hex name", colour: "red", note: "red silk" },
+      { label: "Short hex", colour: "#abc", note: "blue silk" },
+      { label: "Non-hex", colour: "#12345g", note: "green silk" },
+      { label: "   ", colour: "#9caf88", note: "empty label" },
+      { label: "Empty note", colour: "#9caf88", note: "   " },
+      { label: "  Sage silk  ", colour: " #9CAF88 ", note: "  sage silk satin  " },
+      { label: "sage silk", colour: "#1f2a4d", note: "duplicate label different case" },
+      { label: `  ${longLabel}  `, colour: "#1f2a4d", note: `  ${longNote}  ` },
+      { label: "Option 3", colour: "#6d1f33", note: "burgundy velvet" },
+      { label: "Option 4", colour: "#c2684a", note: "terracotta linen" },
+      { label: "Option 5", colour: "#d1a03a", note: "mustard poplin" },
+      { label: "Option 6", colour: "#e8c4c0", note: "blush organza" },
+    ])
+
+    expect(cleaned).toHaveLength(5)
+    expect(cleaned[0]).toEqual({ label: "Sage silk", colour: "#9CAF88", note: "sage silk satin" })
+    expect(cleaned[1].label).toHaveLength(60)
+    expect(cleaned[1].note).toHaveLength(160)
+    expect(cleaned.map((o) => o.label)).toEqual([
+      "Sage silk",
+      longLabel.slice(0, 60),
+      "Option 3",
+      "Option 4",
+      "Option 5",
+    ])
+  })
+
+  it("normalizeStepDraft and validatePlan handle options, needsPick, required-note skip, and tools without note", () => {
+    const plain = normalizeStepDraft({ stepId: "s1", tool: "sketch-to-dress", images: { sketch: "sketch-wrap" } })
+    expect("options" in plain).toBe(false)
+    expect(needsPick(plain)).toBe(false)
+
+    const emptyOpts = normalizeStepDraft({
+      stepId: "s1",
+      tool: "image-editor",
+      images: { image: "dress-slip" },
+      options: [{ label: "Bad", colour: "blue", note: "blue" }],
+    })
+    expect(emptyOpts.options).toEqual([])
+    expect(needsPick(emptyOpts)).toBe(true)
+
+    const editorValidation = validatePlan([emptyOpts], LIBRARY, true)
+    expect(editorValidation.valid).toBe(true)
+
+    const bgValidation = validatePlan(
+      [
+        normalizeStepDraft({
+          stepId: "s1",
+          tool: "background-changer",
+          images: { image: "dress-slip" },
+          choices: { backdrop: "Describe it below" },
+          options: [{ label: "Garden", colour: "#9caf88", note: "green garden" }],
+        }),
+      ],
+      LIBRARY,
+      true,
+    )
+    expect(bgValidation.valid).toBe(true)
+
+    const noNoteTool = validatePlan(
+      [
+        normalizeStepDraft({
+          stepId: "s1",
+          tool: "try-on",
+          images: { dress: "dress-slip", model: "model-ava" },
+          options: [{ label: "Sage", colour: "#9caf88", note: "sage silk" }],
+        }),
+      ],
+      LIBRARY,
+      true,
+    )
+    expect(noNoteTool.valid).toBe(false)
+    expect(noNoteTool.steps[0].errors.length).toBeGreaterThan(0)
+  })
+
+  it("pauses before a step with options, makes one call only, then resumes with the picked note", async () => {
+    const madeCleanSketch: Asset = {
+      id: "clean-sketch-1",
+      kind: "sketch",
+      name: "Clean wrap sketch",
+      src: "data:image/png;base64,CLEAN",
+      rights: { basis: "generated", confirmed: true },
+      aiGenerated: true,
+    }
+    const madeDress: Asset = {
+      id: "gen-dress-opt",
+      kind: "dress",
+      name: "Sage wrap dress",
+      src: "data:image/png;base64,DRESS",
+      rights: { basis: "generated", confirmed: true },
+      aiGenerated: true,
+    }
+    const madeLook: Asset = {
+      id: "gen-look-opt",
+      kind: "look",
+      name: "Ava in Sage wrap",
+      src: "data:image/png;base64,LOOK",
+      rights: { basis: "generated", confirmed: true },
+      aiGenerated: true,
+    }
+
+    const options: StyleOption[] = [
+      { label: "Sage silk satin", colour: "#9caf88", note: "sage silk satin" },
+      { label: "Navy wool crepe", colour: "#1f2a4d", note: "navy wool crepe" },
+    ]
+    const drafts = [
+      normalizeStepDraft({ stepId: "s1", tool: "sketch-clean", images: { sketch: "sketch-wrap" } }),
+      normalizeStepDraft({ stepId: "s2", tool: "sketch-to-dress", images: { sketch: "$step:s1" }, options }),
+      normalizeStepDraft({ stepId: "s3", tool: "try-on", images: { dress: "$step:s2", model: "model-ava" } }),
+    ]
+
+    let assets = [...LIBRARY]
+    const calls: Array<{ toolId: string; note: string }> = []
+    const runToolFn = vi.fn(async (tool, picked, brief) => {
+      calls.push({ toolId: tool.id, note: brief.note })
+      if (tool.id === "sketch-clean") return { asset: madeCleanSketch, demo: false }
+      if (tool.id === "sketch-to-dress") {
+        expect(picked.sketch?.id).toBe("clean-sketch-1")
+        return { asset: madeDress, demo: false }
+      }
+      expect(picked.dress?.id).toBe("gen-dress-opt")
+      return { asset: madeLook, demo: false }
+    })
+
+    const paused = await executePlan({
+      key: "m1:chain",
+      planId: "chain",
+      title: "Sketch chain",
+      drafts,
+      assets,
+      connected: true,
+      runToolFn,
+      onUpdate: () => {},
+      onAssetsProduced: (batch) => {
+        assets = [...assets, ...batch]
+      },
+    })
+
+    expect(calls).toEqual([{ toolId: "sketch-clean", note: "" }])
+    expect(paused.status).toBe("waiting")
+    expect(paused.connected).toBe(true)
+    expect(paused.finishedAt).toBeUndefined()
+    expect(paused.steps.map((s) => s.status)).toEqual(["completed", "waiting", "pending"])
+    expect(paused.steps[0].startedAt).toEqual(expect.any(Number))
+    expect(paused.createdAssetIds).toEqual(["clean-sketch-1"])
+
+    // restorePlanRun leaves waiting alone
+    expect(restorePlanRun(paused)).toBe(paused)
+
+    const picked = pickOption(paused, options[0])
+    expect(picked).not.toBeNull()
+    expect(paused.status).toBe("waiting")
+    expect(paused.drafts?.[1].picked).toBeUndefined()
+    expect(pickOption(picked!, options[1])).toBeNull()
+
+    const resumed = await executePlan({
+      key: "m1:chain",
+      planId: "chain",
+      title: "Sketch chain",
+      drafts,
+      resume: picked!,
+      assets,
+      connected: true,
+      runToolFn,
+      onUpdate: () => {},
+      onAssetsProduced: (batch) => {
+        assets = [...assets, ...batch]
+      },
+    })
+
+    expect(calls).toEqual([
+      { toolId: "sketch-clean", note: "" },
+      { toolId: "sketch-to-dress", note: "sage silk satin" },
+      { toolId: "try-on", note: "" },
+    ])
+    expect(resumed.status).toBe("completed")
+    expect(resumed.startedAt).toBe(paused.startedAt)
+    expect(resumed.costLabel).toBe(paused.costLabel)
+    expect(resumed.error).toBeUndefined()
+    expect(resumed.createdAssetIds).toEqual(["clean-sketch-1", "gen-dress-opt", "gen-look-opt"])
+    expect(resumed.steps.map((s) => s.status)).toEqual(["completed", "completed", "completed"])
+    expect(resumed.steps[1].startedAt).toEqual(expect.any(Number))
+    expect(resumed.steps[2].startedAt).toEqual(expect.any(Number))
+  })
+
+  it("refuses resume and returns to waiting with pick undone when connection changes, earlier asset is missing, or rights are blocked", async () => {
+    const madeCleanSketch: Asset = {
+      id: "clean-sketch-preflight",
+      kind: "sketch",
+      name: "Clean sketch",
+      src: "data:image/png;base64,CLEAN",
+      rights: { basis: "generated", confirmed: true },
+      aiGenerated: true,
+    }
+    const ownAvatar: Asset = {
+      id: "own-avatar",
+      kind: "model",
+      name: "Consented avatar",
+      src: "data:image/png;base64,AVA",
+      rights: { basis: "own", confirmed: true, personConsent: true },
+      aiGenerated: false,
+    }
+    const madeDress: Asset = {
+      id: "gen-dress-preflight",
+      kind: "dress",
+      name: "Made dress",
+      src: "data:image/png;base64,DRESS",
+      rights: { basis: "generated", confirmed: true },
+      aiGenerated: true,
+    }
+    const madeLook: Asset = {
+      id: "gen-look-preflight",
+      kind: "look",
+      name: "Made look",
+      src: "data:image/png;base64,LOOK",
+      rights: { basis: "generated", confirmed: true },
+      aiGenerated: true,
+    }
+
+    const option: StyleOption = { label: "Sage silk", colour: "#9caf88", note: "sage silk" }
+    const drafts = [
+      normalizeStepDraft({ stepId: "s1", tool: "sketch-clean", images: { sketch: "sketch-wrap" } }),
+      normalizeStepDraft({ stepId: "s2", tool: "sketch-to-dress", images: { sketch: "$step:s1" }, options: [option] }),
+      normalizeStepDraft({ stepId: "s3", tool: "try-on", images: { dress: "$step:s2", model: "own-avatar" } }),
+    ]
+
+    let assets: Asset[] = [...LIBRARY, ownAvatar]
+    const runToolFn = vi.fn(async (tool) => {
+      if (tool.id === "sketch-clean") return { asset: madeCleanSketch, demo: false }
+      if (tool.id === "sketch-to-dress") return { asset: madeDress, demo: false }
+      return { asset: madeLook, demo: false }
+    })
+
+    const paused = await executePlan({
+      key: "m1:preflight",
+      planId: "preflight",
+      title: "Preflight test",
+      drafts,
+      assets,
+      connected: true,
+      runToolFn,
+      onUpdate: () => {},
+      onAssetsProduced: (batch) => {
+        assets = [...assets, ...batch]
+      },
+    })
+    expect(runToolFn).toHaveBeenCalledTimes(1)
+
+    // 1. Changed connection
+    const pickedForConn = pickOption(paused, option)!
+    const connFailed = await executePlan({
+      key: "m1:preflight",
+      planId: "preflight",
+      title: "Preflight test",
+      drafts,
+      resume: pickedForConn,
+      assets,
+      connected: false,
+      runToolFn,
+      onUpdate: () => {},
+      onAssetsProduced: () => {},
+    })
+    expect(runToolFn).toHaveBeenCalledTimes(1)
+    expect(connFailed.status).toBe("waiting")
+    expect(connFailed.error).toBeTruthy()
+    expect(connFailed.connected).toBe(true)
+    expect(connFailed.drafts?.[1].picked).toBeUndefined()
+    expect(connFailed.drafts?.[1].note).toBe("")
+    expect(connFailed.steps.map((s) => s.status)).toEqual(["completed", "waiting", "pending"])
+
+    // 2. Missing earlier asset
+    const pickedForMissing = pickOption(connFailed, option)!
+    const missingFailed = await executePlan({
+      key: "m1:preflight",
+      planId: "preflight",
+      title: "Preflight test",
+      drafts,
+      resume: pickedForMissing,
+      assets: [...LIBRARY, ownAvatar], // clean-sketch-preflight omitted
+      connected: true,
+      runToolFn,
+      onUpdate: () => {},
+      onAssetsProduced: () => {},
+    })
+    expect(runToolFn).toHaveBeenCalledTimes(1)
+    expect(missingFailed.status).toBe("waiting")
+    expect(missingFailed.error).toBeTruthy()
+    expect(missingFailed.drafts?.[1].picked).toBeUndefined()
+
+    // 3. Newly blocked rights on remaining step's input
+    const blockedOwnAvatar: Asset = { ...ownAvatar, rights: { basis: "own", confirmed: true, personConsent: false } }
+    const pickedForRights = pickOption(missingFailed, option)!
+    const rightsFailed = await executePlan({
+      key: "m1:preflight",
+      planId: "preflight",
+      title: "Preflight test",
+      drafts,
+      resume: pickedForRights,
+      assets: [...LIBRARY, madeCleanSketch, blockedOwnAvatar],
+      connected: true,
+      runToolFn,
+      onUpdate: () => {},
+      onAssetsProduced: () => {},
+    })
+    expect(runToolFn).toHaveBeenCalledTimes(1)
+    expect(rightsFailed.status).toBe("waiting")
+    expect(rightsFailed.error).toContain("Consented avatar")
+    expect(rightsFailed.drafts?.[1].picked).toBeUndefined()
+
+    // 4. Successful resume after fixing clears error
+    const pickedValid = pickOption(rightsFailed, option)!
+    const ok = await executePlan({
+      key: "m1:preflight",
+      planId: "preflight",
+      title: "Preflight test",
+      drafts,
+      resume: pickedValid,
+      assets,
+      connected: true,
+      runToolFn,
+      onUpdate: () => {},
+      onAssetsProduced: (batch) => {
+        assets = [...assets, ...batch]
+      },
+    })
+    expect(ok.status).toBe("completed")
+    expect(ok.error).toBeUndefined()
+    expect(runToolFn).toHaveBeenCalledTimes(3)
+  })
+
+  it("stops cleanly while waiting and supports two pauses in one plan", async () => {
+    const madeDress1: Asset = {
+      id: "dress-two-1",
+      kind: "dress",
+      name: "First dress",
+      src: "data:image/png;base64,D1",
+      rights: { basis: "generated", confirmed: true },
+      aiGenerated: true,
+    }
+    const madeDress2: Asset = {
+      id: "dress-two-2",
+      kind: "look",
+      name: "Edited dress",
+      src: "data:image/png;base64,D2",
+      rights: { basis: "generated", confirmed: true },
+      aiGenerated: true,
+    }
+    const opt1: StyleOption = { label: "Sage", colour: "#9caf88", note: "sage silk" }
+    const opt2: StyleOption = { label: "Add belt", colour: "#1c1c1c", note: "add a black belt" }
+    const drafts = [
+      normalizeStepDraft({ stepId: "s1", tool: "sketch-to-dress", images: { sketch: "sketch-wrap" }, options: [opt1] }),
+      normalizeStepDraft({ stepId: "s2", tool: "image-editor", images: { image: "$step:s1" }, options: [opt2] }),
+    ]
+
+    let assets = [...LIBRARY]
+    const runToolFn = vi.fn(async (tool) => {
+      if (tool.id === "sketch-to-dress") return { asset: madeDress1, demo: false }
+      return { asset: madeDress2, demo: false }
+    })
+
+    const wait1 = await executePlan({
+      key: "m1:two",
+      planId: "two",
+      title: "Two pauses",
+      drafts,
+      assets,
+      connected: true,
+      runToolFn,
+      onUpdate: () => {},
+      onAssetsProduced: (batch) => {
+        assets = [...assets, ...batch]
+      },
+    })
+    expect(wait1.status).toBe("waiting")
+    expect(wait1.steps.map((s) => s.status)).toEqual(["waiting", "pending"])
+    expect(runToolFn).not.toHaveBeenCalled()
+
+    // Stop while waiting cancels waiting & pending steps
+    const stopped = stopWaiting(wait1)
+    expect(stopped.status).toBe("stopped")
+    expect(stopped.finishedAt).toEqual(expect.any(Number))
+    expect(stopped.steps.map((s) => s.status)).toEqual(["cancelled", "cancelled"])
+    expect(stopWaiting(stopped)).toBe(stopped)
+
+    // Resume first pause -> pauses at second
+    const picked1 = pickOption(wait1, opt1)!
+    const wait2 = await executePlan({
+      key: "m1:two",
+      planId: "two",
+      title: "Two pauses",
+      drafts,
+      resume: picked1,
+      assets,
+      connected: true,
+      runToolFn,
+      onUpdate: () => {},
+      onAssetsProduced: (batch) => {
+        assets = [...assets, ...batch]
+      },
+    })
+    expect(wait2.status).toBe("waiting")
+    expect(wait2.steps.map((s) => s.status)).toEqual(["completed", "waiting"])
+    expect(runToolFn).toHaveBeenCalledTimes(1)
+
+    // Resume second pause -> completes
+    const picked2 = pickOption(wait2, opt2)!
+    const done = await executePlan({
+      key: "m1:two",
+      planId: "two",
+      title: "Two pauses",
+      drafts,
+      resume: picked2,
+      assets,
+      connected: true,
+      runToolFn,
+      onUpdate: () => {},
+      onAssetsProduced: (batch) => {
+        assets = [...assets, ...batch]
+      },
+    })
+    expect(done.status).toBe("completed")
+    expect(done.steps.map((s) => s.status)).toEqual(["completed", "completed"])
+    expect(runToolFn).toHaveBeenCalledTimes(2)
+  })
+
+  it("loads legacy PlanRunState records without the new fields", () => {
+    const legacyCompleted: PlanRunState = {
+      key: "legacy:1",
+      planId: "p1",
+      title: "Legacy",
+      status: "completed",
+      steps: [
+        {
+          stepId: "s1",
+          toolId: "try-on",
+          toolName: "Virtual Try-On",
+          status: "completed",
+          assetIds: ["look-ava-slip"],
+          demo: true,
+          costLabel: "$0.00 (demo)",
+        },
+      ],
+      createdAssetIds: ["look-ava-slip"],
+      startedAt: 1000,
+      finishedAt: 2000,
+    }
+    expect(restorePlanRun(legacyCompleted)).toBe(legacyCompleted)
+
+    const legacyRunning: PlanRunState = { ...legacyCompleted, status: "running", finishedAt: undefined }
+    legacyRunning.steps = [{ ...legacyCompleted.steps[0], status: "running" }]
+    const restored = restorePlanRun(legacyRunning)
+    expect(restored.status).toBe("interrupted")
+    expect(restored.steps[0].status).toBe("interrupted")
   })
 })

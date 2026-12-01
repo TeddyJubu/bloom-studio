@@ -32,6 +32,8 @@ export interface Tool {
 export const dont = (...faults: string[]) => `Do not ${faults.join(". Do not ")}.`
 /** Add to every prompt that can include a person or a brand. */
 export const GUARD = "Anyone shown is an adult, stays fully clothed and keeps their face and body unchanged. Don't add text, logos or brand names that aren't in the images. Don't add watermarks, borders or extra people. Don't distort faces, hands or limbs, and keep clothing as covering as it is in the images."
+/** GUARD for drawings: an unchanged face would have to stay a photo. Everything else in it still applies. */
+export const DRAWN = GUARD.replace("keeps their face and body unchanged", "keeps their likeness, pose and body proportions")
 /** The only prompt ending for tools that show a garment by itself. */
 export const PRODUCT = "Photorealistic product photo of the garment by itself, whole garment in frame, no person, no hanger, plain light backdrop. Don't add text, logos or brand names that aren't in the images. Don't add watermarks, borders, props or anything that wasn't asked for. Don't show a mannequin, skin or body parts, and don't crop, stretch or blur the garment."
 /** A garment put on a person. Says what happens to the old outfit, or the model layers the new one over it. */
