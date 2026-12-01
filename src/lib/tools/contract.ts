@@ -56,9 +56,16 @@ export async function runTool(tool: Tool, picked: Picked, brief: Brief): Promise
   try { return await run(picked, b) } catch (e) { return stop((e as Error).message, !live) }
 }
 
-/** Runs paid jobs side by side and keeps what worked if some fail. */
+/** fal.ai refuses more than this many requests at once, and a refused image is lost. */
+const LANES = 2
+/** Runs paid jobs two at a time and keeps what worked if some fail. */
 export async function together(jobs: (() => Promise<Asset>)[]): Promise<Outcome> {
-  const runs = await Promise.allSettled(jobs.map((job) => job()))
+  const runs: PromiseSettledResult<Asset>[] = []
+  let next = 0
+  const lane = async () => {
+    while (next < jobs.length) { const i = next++; [runs[i]] = await Promise.allSettled([jobs[i]()]) }
+  }
+  await Promise.all(Array.from({ length: LANES }, lane))
   const [asset = null, ...others] = runs.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []))
   const failed = runs.find((r) => r.status === "rejected")?.reason as Error | undefined
   if (!failed) return { asset, others, demo: false }

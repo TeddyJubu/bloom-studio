@@ -88,7 +88,7 @@ export const design: Tool[] = [
     runLabel: "Fuse styles", price: NANO_PRICE,
     choices: [{ id: "strength", label: "Strength", options: Object.keys(STRENGTH), initial: "Balanced" }],
     make: ({ content, style }, { choice }) => blend(`${content.name} in the style of ${style.name}`,
-      `Image 1 is a garment. Image 2 is a style reference. Redesign the garment from image 1 using the colours, textures, motifs and mood of image 2. ${STRENGTH[choice.strength] ?? STRENGTH.Balanced}`,
+      `Image 1 is a garment. Image 2 is a style reference. Redesign the garment from image 1 using the colours, textures, motifs and mood of image 2. Use no letters, words, numbers or signs, even where image 2 shows them. ${STRENGTH[choice.strength] ?? STRENGTH.Balanced}`,
       [content, style]),
   },
   {

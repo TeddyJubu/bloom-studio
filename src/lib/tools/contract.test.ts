@@ -41,3 +41,15 @@ it("has unique ids, and unique slot keys in each tool", () => {
   expect(new Set(ids).size).toBe(ids.length)
   for (const t of TOOLBOX) expect(new Set(t.inputs.map((s) => s.key)).size).toBe(t.inputs.length)
 })
+it("never runs more than two paid jobs at once, and keeps their order", async () => {
+  let now = 0, most = 0
+  const job = (id: string, ms: number) => async () => {
+    most = Math.max(most, ++now)
+    await new Promise((r) => setTimeout(r, ms))
+    now--
+    return asset({ id })
+  }
+  const r = await together([job("1", 12), job("2", 2), job("3", 2), job("4", 2)])
+  expect(most).toBe(2)
+  expect([r.asset, ...r.others!].map((a) => a!.id)).toEqual(["1", "2", "3", "4"])
+})

@@ -3,6 +3,7 @@ import { LIBRARY } from "../data"
 import type { Asset } from "../types"
 vi.mock("../compose", () => ({ toJpeg: vi.fn(async (s: string) => `jpeg:${s}`), toPng: vi.fn(() => "data:demo"), PixelsBlocked: class extends Error {} }))
 vi.mock("../compose-fabric", () => ({ clothe: vi.fn(async () => ({})) }))
+import { SIZES } from "../fal"
 import { clothe } from "../compose-fabric"
 import { defaultChoices, PRODUCT, runTool, type Brief, type Picked } from "./contract"
 import { fabric as tools } from "./fabric"
@@ -25,7 +26,7 @@ const bad = (a: Asset): Asset => ({ ...a, name: "Bad", rights: { basis: "web", c
 const pairs: [string, Picked, string][] = [
   ["sketch-print", { print: floral, sketch }, "3:4"],
   ["sketch-fabric", { fabric: floral, sketch }, "3:4"],
-  ["fabric-swap", { fabric: floral, garment: slip }, "auto"],
+  ["fabric-swap", { fabric: floral, garment: slip }, "3:4"],
 ]
 
 it.each(pairs)("%s sends the garment, then the fabric, and only documented fields", async (id, picked, aspect_ratio) => {
@@ -33,8 +34,9 @@ it.each(pairs)("%s sends the garment, then the fabric, and only documented field
   const first = picked.sketch ?? picked.garment
   const r = await run(id, picked)
   const { url, body } = sent(fetch)
-  expect(url).toBe("https://fal.run/fal-ai/nano-banana/edit")
-  expect(body).toEqual({ prompt: expect.any(String), image_urls: [`jpeg:${first.src}`, `jpeg:${floral.src}`], aspect_ratio, output_format: "png", sync_mode: true })
+  const mai = id !== "sketch-print"
+  expect(url).toBe(mai ? "https://fal.run/microsoft/mai-image-2.7/edit" : "https://fal.run/fal-ai/nano-banana/edit")
+  expect(body).toEqual({ prompt: expect.any(String), image_urls: [`jpeg:${first.src}`, `jpeg:${floral.src}`], ...(mai ? { image_size: SIZES[aspect_ratio] } : { aspect_ratio }), output_format: "png", sync_mode: true })
   expect(body.prompt.endsWith(` ${PRODUCT}`)).toBe(true)
   expect(r).toMatchObject({ demo: false, asset: { kind: "dress", name: `${first.name} in Poppy floral`, src: "data:image/png;base64,x", derivedFrom: [first.id, floral.id], rights: { basis: "generated" } } })
 })
