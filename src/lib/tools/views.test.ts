@@ -67,8 +67,11 @@ it.each(views.flatMap((t) => t.inputs[0].kinds.map((k) => [t.id, k] as const)))(
   }
   for (const a of [out.asset!, ...out.others!]) expect(a).toMatchObject({ kind: kind === "dress" ? "dress" : "look", aiGenerated: true, derivedFrom: ["a"], rights: { basis: "generated", credit: "Cr" } })
 })
-it("makes views of garments only", () => {
-  expect(tool("turnaround").inputs[0].kinds).toEqual(["dress"])
+it.each(["look", "model"] as Kind[])("turnaround of a %s goes to Nano Banana, which keeps the shoes", async (kind) => {
+  const { calls } = await go("turnaround", { from: asset(kind) })
+  expect(calls).toHaveLength(3)
+  for (const c of calls) expect(c).toEqual({ url: "https://fal.run/fal-ai/nano-banana/edit", body: { prompt: expect.stringContaining("Keep the shoes exactly"), image_urls: ["jpeg:a"], aspect_ratio: "3:4", output_format: "png", sync_mode: true } })
+  expect(new Set(calls.map((c) => c.body.prompt)).size).toBe(3)
 })
 it("never sends a person without consent, or anything unconfirmed", async () => {
   for (const t of views) {
