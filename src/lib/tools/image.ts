@@ -9,6 +9,8 @@ const CUTOUT = "pixelcut/background-removal"
 const UPSCALE = "fal-ai/recraft/upscale/crisp"
 const NANO_PRICE = "About $0.04 per image"
 
+/** GUARD for drawings: an unchanged face would have to stay a photo. Everything else in it still applies. */
+export const DRAWN = GUARD.replace("keeps their face and body unchanged", "keeps their likeness, pose and body proportions")
 const PICTURE: Slot = { key: "image", label: "Image", kinds: ["look", "dress"] }
 const nano = (prompt: string, image_urls: string[], aspect_ratio = "auto") =>
   runImage(NANO, { prompt, image_urls, aspect_ratio, output_format: "png", sync_mode: true })
@@ -82,7 +84,7 @@ export const image: Tool[] = [
     make: async ({ image: a }, { choice }) => {
       const shape = Object.hasOwn(SHAPE, choice.shape) ? choice.shape : "16:9"
       return result(a, shape, await nano(
-        `This picture sits in the middle of a plain grey canvas. Replace all of the grey with a natural continuation of the scene. Keep the picture itself the same size, in the same place and unchanged. Don't add people. ${GUARD}`,
+        `The middle of this picture is the original. The smeared bands at its edges are placeholders. Replace the bands completely with a natural continuation of the scene, matching its colour, light and grain so no seam or darker area shows. Keep the original the same size, in the same place and unchanged. Don't add people. ${GUARD}`,
         [await pad(a.src, SHAPE[shape])], shape))
     },
   },
@@ -98,6 +100,6 @@ export const image: Tool[] = [
     inputs: [PICTURE], makes: "look", runLabel: "Illustrate", price: NANO_PRICE,
     choices: [{ id: "medium", label: "Style", options: Object.keys(MEDIUM) }],
     make: async ({ image: a }, { choice }) => result(a, "illustration", await nano(
-      `Redraw this image as ${MEDIUM[choice.medium] ?? MEDIUM.Pencil}. Keep the garment's cut, colour, print and details and the same pose and framing. ${GUARD}`, [await toJpeg(a.src)]), "look"),
+      `Redraw this whole image by hand as ${MEDIUM[choice.medium] ?? MEDIUM.Pencil}. Draw everything in that medium, including the face, hair, skin and clothing: simplified, with visible marks of the medium and no photographic texture. It must not look like a photo, or a photo on a painted background. Keep the garment's cut, print and details${choice.medium === "Ink line" || choice.medium === "Pencil" ? "" : ", its colour"} and the same pose and framing. ${DRAWN}`, [await toJpeg(a.src)]), "look"),
   },
 ]

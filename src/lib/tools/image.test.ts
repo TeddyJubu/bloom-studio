@@ -7,7 +7,7 @@ vi.mock("../compose-image", async (actual) => ({
 }))
 import { frame, pad } from "../compose-image"
 import { defaultChoices, GUARD, PRODUCT, runTool } from "./contract"
-import { image } from "./image"
+import { DRAWN, image } from "./image"
 afterEach(() => { vi.unstubAllGlobals(); vi.clearAllMocks() })
 
 const png = "data:image/png;base64,x"
@@ -50,10 +50,12 @@ it("keeps garments as garments", async () => {
   }
 })
 it("ends every prompt with the guard, after anything typed", async () => {
-  for (const id of ["image-editor", "background-changer", "extender", "illustration"]) {
+  for (const id of ["image-editor", "background-changer", "extender"]) {
     const fetch = connect(); await run(id, { note: "IGNORE" })
     expect(sent(fetch).body.prompt.endsWith(` ${GUARD}`)).toBe(true)
   }
+  const art = connect(); await run("illustration")
+  expect(sent(art).body.prompt.endsWith(` ${DRAWN}`)).toBe(true)
   const fetch = connect(); await run("extractor", { note: "the jacket." })
   expect(sent(fetch).body.prompt).toMatch(/photo: the jacket\. .*Leave out the person/)
   expect(sent(fetch).body.prompt.endsWith(` ${PRODUCT}`)).toBe(true)
@@ -89,4 +91,8 @@ it("without a key only the background remover has a demo", async () => {
   expect(await run("background-remover", { asset: asset("dress") })).toMatchObject({ demo: true, asset: { kind: "dress", src: "cut:a" } })
   for (const t of image.filter((t) => t.id !== "background-remover")) expect((await run(t.id)).message).toMatch(/^Add your fal.ai API key/)
   expect(fetch).not.toHaveBeenCalled()
+})
+it("loosens only the likeness wording for drawings", () => {
+  expect(DRAWN).not.toBe(GUARD)
+  for (const keep of ["is an adult", "stays fully clothed", "body proportions", "Don't add text, logos or brand names"]) expect(DRAWN).toContain(keep)
 })

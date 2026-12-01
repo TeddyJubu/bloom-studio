@@ -21,16 +21,25 @@ export function frame(w: number, h: number, ratio: number) {
   const W = own < ratio ? Math.round(h * ratio) : w, H = own < ratio ? h : Math.round(w / ratio)
   return { W, H, x: Math.round((W - w) / 2), y: Math.round((H - h) / 2) }
 }
-/** The picture centred on a larger grey canvas, as JPEG. */
+/** The picture centred on a larger canvas, as JPEG. Its edges are stretched into the new space, so colour and light carry on. */
 export async function pad(src: string, ratio: number) {
   const img = await loadImage(src)
   const iw = img.naturalWidth || 1024, ih = img.naturalHeight || 1365
   const { W, H, x, y } = frame(iw, ih, ratio)
   const scale = Math.min(1, MAX / Math.max(W, H))
   const { el, ctx } = makeCanvas(Math.round(W * scale), Math.round(H * scale))
-  ctx.fillStyle = "#808080"
+  ctx.fillStyle = "#fff"
   ctx.fillRect(0, 0, el.width, el.height)
-  ctx.drawImage(img, x * scale, y * scale, iw * scale, ih * scale)
+  const left = Math.round(x * scale), top = Math.round(y * scale), w = el.width - 2 * left, h = el.height - 2 * top
+  if (left > 0) {
+    ctx.drawImage(img, 0, 0, 1, ih, 0, 0, left, el.height)
+    ctx.drawImage(img, iw - 1, 0, 1, ih, left + w, 0, left, el.height)
+  }
+  if (top > 0) {
+    ctx.drawImage(img, 0, 0, iw, 1, 0, 0, el.width, top)
+    ctx.drawImage(img, 0, ih - 1, iw, 1, 0, top + h, el.width, top)
+  }
+  ctx.drawImage(img, left, top, w, h)
   try { return el.toDataURL("image/jpeg", 0.92) } catch { throw new PixelsBlocked() }
 }
 
