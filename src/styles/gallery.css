@@ -84,7 +84,7 @@
 .cover-clad > img { object-fit: cover; }
 .cover-clad > .cutout { mix-blend-mode: screen; filter: grayscale(1) contrast(6); }
 .cover-clad.wrap > .cutout { filter: grayscale(1) brightness(.61) contrast(12); }
-.cover-clad > .folds { mix-blend-mode: multiply; filter: grayscale(1) brightness(2.6) contrast(.8); }
+.cover-clad > .folds { mix-blend-mode: multiply; filter: grayscale(1) contrast(.8) brightness(2.2); }
 .cover-clad.wrap > .folds { filter: grayscale(1) brightness(1.3) contrast(1.3); }
 
 .cover-arrow {
