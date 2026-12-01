@@ -26,6 +26,14 @@ const BACKDROP: Record<string, string> = {
   Beach: "an empty sandy beach in soft late-afternoon light",
   Garden: "a green garden in soft daylight, softly out of focus",
 }
+/** Cutting out keeps the photo. Only a redraw can lose pegs or hangers. It may leave a tilt or creases. */
+const CUT = "Cut out the photo", REDRAW = "Redraw without pegs"
+/** Keeps a paid cut-out even if this browser can't put it on white. */
+const onWhite = async (image_url: string) => {
+  const cutout = await runImage(CUTOUT, { image_url, output_format: "rgba", sync_mode: true })
+  return toJpeg(cutout).then((src) => ({ src, message: undefined }),
+    () => ({ src: cutout, message: "The studio couldn't add the white, so this is the cut-out on a transparent background." }))
+}
 const OWN = "Describe it below"
 const SHAPE: Record<string, number> = { "1:1": 1, "4:5": 4 / 5, "3:4": 3 / 4, "9:16": 9 / 16, "3:2": 3 / 2, "16:9": 16 / 9 }
 /** Labels are the ones people pick from. `mono` styles drop the garment's colour; the rest keep it. */
@@ -66,6 +74,28 @@ export const image: Tool[] = [
     demo: async ({ image: a }) => ({
       ...result(a, "cut out", await cutBackdrop(a.src), a.kind, true),
       message: "The demo clears a plain backdrop by its colour. It works best on one garment by itself.",
+    }),
+  },
+  {
+    id: "white-background", name: "White Background Maker", groups: ["E-commerce Visuals", "Image Editing"],
+    description: "Puts clothing, bags, shoes or accessories on white. A cut-out keeps pegs and creases. A redraw removes pegs and hangers, but details can shift.",
+    inputs: [{ key: "image", label: "Product photo", kinds: ["dress"] }], makes: "dress", runLabel: "Make white background",
+    price: "About $0.02 cut out, or $0.06 redrawn", priceFor: ({ choice }) => (choice.method === REDRAW ? "About $0.06 per image" : "About $0.02 per image"),
+    choices: [{ id: "method", label: "Method", options: [CUT, REDRAW] }],
+    make: async ({ image: a }, { choice }) => {
+      const photo = await toJpeg(a.src), redraw = choice.method === REDRAW
+      const product = !redraw ? photo : await nano(
+        `Show the main product in this photo (clothing, bag, shoes or accessory) as a shop's catalogue photo: complete, straightened, centred and seen from the same side, on pure white (#ffffff). Remove whatever holds it up or lies around it. Keep its cut, proportions, colour, fabric or material, print and details. ${dont("keep pegs, hangers, lines, hooks or the old background", "add a label, tag, lettering, belt, pockets, hardware or trim", "change the colour or lighten the print", "tint the background or add a horizon")} ${PRODUCT.replace("plain light backdrop", "plain white backdrop")}`, [photo], "3:4")
+      // The model's white is slightly off, so a redraw is cut out as well. If that fails, the paid redraw is kept.
+      const { src, message } = await onWhite(product).catch((e: Error) => {
+        if (!redraw) throw e
+        return { src: product, message: `The background may not be pure white. ${e.message}` }
+      })
+      return { ...result(a, redraw ? "on white, redrawn" : "on white", src), message }
+    },
+    demo: async ({ image: a }, { choice }) => ({
+      ...result(a, "on white", await toJpeg(await cutBackdrop(a.src)), a.kind, true),
+      message: `${choice.method === REDRAW ? "The demo can't redraw. " : ""}The demo clears a plain backdrop by its colour. It works best on one garment by itself.`,
     }),
   },
   {

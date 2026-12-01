@@ -15,11 +15,14 @@ Send images as JPEG data URLs from `compose.toJpeg(src)` (PNG where the endpoint
 | `bria/fibo-edit/sketch_to_colored_image` | `image_url` only: no prompt, no sync_mode | $0.04/image |
 | `bria/fibo-edit-1.5/virtual-try-on` | `person_image_url, garment_image_urls[1-3], instruction, aspect_ratio, sync_mode` | $0.04/image |
 | `pixelcut/background-removal` | `image_url` (JPEG or PNG), `output_format: "rgba", sync_mode` | $0.016/image |
+| `fal-ai/qwen-image-edit-2511-multiple-angles` | `image_urls[], horizontal_angle` (0-360: 90 right, 180 back, 270 left), `vertical_angle` (-30 to 90; we send 0 or 30), `additional_prompt` (added to the endpoint's own prompt), `enable_safety_checker, output_format, sync_mode`. Result is the input's size | $0.035/megapixel (checked 2026-12-02); billed in whole megapixels (a 0.52-megapixel result was billed as 1), so we send at most 1,000,000 pixels |
 | `fal-ai/recraft/upscale/crisp` | `image_url` must be PNG, `sync_mode, enable_safety_checker` | $0.004/image |
 | `fal-ai/z-image/turbo/tiling/lora` | `prompt, image_size` ("square_hd" = 1024²), `tiling_mode: "both", output_format, sync_mode` | $0.025/megapixel |
 | `openai/gpt-image-2.6/sunburst/edit` | `prompt, image_urls[], mask_url` (white = edit, black = keep), `image_size: "auto", quality, output_format, sync_mode` | $1/unit; units per image not published |
 | `fal-ai/flux-2/klein/4b/edit` | `prompt, image_urls[1-4], image_size {width,height}, seed, output_format, sync_mode` | $0.01/megapixel |
 | MAI-Image-2.7 (`editImage`, `textToImage`) | see `fal.ts`; up to 5 images | about $0.04-0.07/image |
+
+Not used for angles: `fal-ai/flux-2-lora-gallery/multiple-angles` ($0.021/processed megapixel) and `fal-ai/qwen-image-edit-2509-lora-gallery/multiple-angles` ($0.035/megapixel, 90° each way only). Neither takes a prompt, so they can't carry `GUARD`.
 
 Never turn off or relax a model's safety settings. Set `enable_safety_checker: true` where it exists.
 

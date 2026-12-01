@@ -14,6 +14,21 @@ export async function asPng(src: string, max = 2048) {
   return toPng(el)
 }
 
+/** A JPEG of at most a million pixels, for endpoints billed by whole megapixels. Sides are multiples of 16, so nothing is rounded up later. */
+export async function withinMegapixel(src: string) {
+  const img = await loadImage(src)
+  const { w, h } = fit(img.naturalWidth || 1024, img.naturalHeight || 1365)
+  const { el, ctx } = makeCanvas(w, h)
+  ctx.fillStyle = "#fff"
+  ctx.fillRect(0, 0, w, h)
+  ctx.drawImage(img, 0, 0, w, h)
+  try { return el.toDataURL("image/jpeg", 0.92) } catch { throw new PixelsBlocked() }
+}
+export function fit(w: number, h: number) {
+  const scale = Math.min(1, Math.sqrt(1e6 / (w * h))), side = (n: number) => Math.max(16, Math.floor((n * scale) / 16) * 16)
+  return { w: side(w), h: side(h) }
+}
+
 /** The canvas of shape `ratio` that holds a `w` by `h` picture uncropped, and where the picture sits. */
 export function frame(w: number, h: number, ratio: number) {
   const own = w / h

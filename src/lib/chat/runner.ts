@@ -160,13 +160,14 @@ export interface PlanValidation {
 }
 
 const STEP_REF_PREFIX = "$step:"
-/** Tools in src/lib/tools/image.ts whose runtime result keeps the input image's kind. */
+/** Tools that keep a garment a garment, and make anything else what they say they make. */
 const KIND_PRESERVING_TOOLS = new Set([
   "image-editor",
   "background-remover",
   "background-changer",
   "extender",
   "upscaler",
+  "multi-angle",
 ])
 
 export function parseStepRef(value: string | undefined): string | null {
@@ -231,8 +232,8 @@ function predictOutputKind(
   if (KIND_PRESERVING_TOOLS.has(tool.id)) {
     const val = draft.images.image
     const refId = parseStepRef(val)
-    if (refId) return priorKinds.get(refId) ?? tool.makes
-    if (val) return assetsById.get(val)?.kind ?? tool.makes
+    const kind = refId ? priorKinds.get(refId) : assetsById.get(val)?.kind
+    if (kind === "dress") return kind
   }
   return tool.makes
 }
