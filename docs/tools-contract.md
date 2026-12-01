@@ -3,15 +3,7 @@
 Every tool is a `Tool` (`src/lib/tools/contract.ts`) in one file per group, joined in `index.ts`.
 `runTool` checks rights, inputs, note and key, then calls `make`. Never call `make` directly.
 
-| Branch | Owns (nobody else edits these) |
-| --- | --- |
-| tools/fabric | `lib/tools/fabric*.ts`, `lib/compose-fabric.ts`, `public/fashion/fabric-*`, `LIBRARY` in `lib/data.ts` |
-| tools/design | `lib/tools/design*.ts`, `lib/provider.ts`, `lib/provider.test.ts` |
-| tools/image | `lib/tools/image*.ts`, `lib/compose-image.ts` |
-| tools/realtime | `lib/tools/realtime*.ts`, `lib/realtime*.ts`, `components/RealTimeDesign.tsx`, `styles/realtime.css` |
-| tools/gallery | `App.tsx`, the other components, `lib/tools/existing*.ts`, `lib/pins*.ts`, `styles/gallery.css`, `main.tsx` |
-
-Shared and read-only: `contract.ts`, `index.ts`, `types.ts`, `rights.ts`, `fal.ts`, `compose.ts`, `refine.css`. `fal.ts` exports
+`fal.ts` exports
 `runImage(model, input)` for any image endpoint, and `editImage` / `textToImage` for MAI-Image-2.7.
 Send images as JPEG data URLs from `compose.toJpeg(src)` (PNG where the endpoint says so). Put endpoint ids at the top of your file.
 

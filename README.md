@@ -1,7 +1,5 @@
 # Image Studio
 
-Source recovered from the compiled build in the parent folder.
-
     npm install
     npm run dev      # development
     npm test         # unit tests
@@ -18,6 +16,5 @@ Source recovered from the compiled build in the parent folder.
   applies them. House rules: monochrome plus terminal green for ✓, 6px corners,
   rings instead of shadows, weight 500 at most, Geist Sans to read and Geist Mono
   (`stamp`) for labels. Status differs by glyph and value, never by hue alone.
-- `node scripts/ref.mjs <name>` prints a function from the compiled build.
 
-Design, plan and comparison are in `docs/`.
+Endpoint schemas and prices are in `docs/tools-contract.md`.
