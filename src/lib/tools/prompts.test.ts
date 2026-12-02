@@ -7,7 +7,7 @@ import { defaultChoices, runTool, TOOLBOX } from "./index"
 afterEach(() => vi.unstubAllGlobals())
 
 /** Their endpoints take no prompt (White Background Maker's redraw does: see image.test.ts). Sketch-to-Image takes one only with a note. */
-const NO_PROMPT = ["background-remover", "upscaler", "white-background"]
+const NO_PROMPT = ["background-remover", "magic-eraser", "upscaler", "watermark-removal", "white-background"]
 it.each(TOOLBOX.filter((t) => !NO_PROMPT.includes(t.id)).map((t) => [t.id, t] as const))("%s says what not to do in every request", async (_id, t) => {
   const bodies: { prompt?: string; instruction?: string; additional_prompt?: string }[] = []
   vi.stubGlobal("localStorage", { getItem: () => '{"fal":"k"}' })

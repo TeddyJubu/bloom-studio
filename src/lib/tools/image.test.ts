@@ -1,14 +1,21 @@
 import { afterEach, expect, it, vi } from "vitest"
-import type { Asset, Kind } from "../types"
-vi.mock("../compose", () => ({ toJpeg: vi.fn(async (s: string) => `jpeg:${s}`) }))
+import type { Asset, Basis, Kind } from "../types"
+vi.mock("../compose", () => ({
+  toJpeg: vi.fn(async (s: string) => `jpeg:${s}`),
+  loadImage: vi.fn(async (s: string) => (s.startsWith("jpeg:") ? { naturalWidth: 1536, naturalHeight: 1024 } : { naturalWidth: 3000, naturalHeight: 2000 })),
+}))
 vi.mock("../compose-image", async (actual) => ({
   ...(await actual<typeof import("../compose-image")>()),
   asPng: vi.fn(async (s: string) => `png:${s}`), pad: vi.fn(async (s: string, r: number) => `pad:${s}:${r.toFixed(2)}`), cutBackdrop: vi.fn(async (s: string) => `cut:${s}`),
 }))
-import { estimateStepCost } from "../chat/pricing"
-import { toJpeg } from "../compose"
-import { fit, frame, pad } from "../compose-image"
-import { defaultChoices, GUARD, PRODUCT, runTool, shownChoices } from "./contract"
+vi.mock("../compose-mask", () => ({
+  toMask: vi.fn(async (s: string, w: number, h: number) => `mask:${s}:${w}x${h}`),
+}))
+import { estimateStepCost, parsePriceRange } from "../chat/pricing"
+import { loadImage, toJpeg } from "../compose"
+import { asPng, fit, frame, pad } from "../compose-image"
+import { toMask } from "../compose-mask"
+import { defaultChoices, GUARD, PRODUCT, runTool, shownChoices, SWATCH, type Brief } from "./contract"
 import { DRAWN, image } from "./image"
 afterEach(() => { vi.unstubAllGlobals(); vi.clearAllMocks() })
 
@@ -22,19 +29,28 @@ function connect(fal = "k", body: object = { image: { url: png } }) {
   return fetch
 }
 const tool = (id: string) => image.find((t) => t.id === id)!
-const run = (id: string, over: { asset?: Asset; note?: string; choice?: Record<string, string> } = {}) =>
-  runTool(tool(id), { image: over.asset ?? asset() }, { note: over.note ?? (tool(id).note?.required ? "make it navy." : ""), choice: { ...defaultChoices(tool(id)), ...over.choice } })
-const sent = (fetch: ReturnType<typeof connect>) => ({ url: fetch.mock.calls[0][0].replace("https://fal.run/", ""), body: JSON.parse(fetch.mock.calls[0][1].body) })
+const run = (id: string, over: { asset?: Asset; note?: string; choice?: Record<string, string>; mask?: Brief["mask"] } = {}) => {
+  const a = over.asset ?? asset()
+  const t = tool(id)
+  const mask = "mask" in over ? over.mask : t.paint ? { for: a.id, src: "m" } : undefined
+  return runTool(t, { image: a }, { note: over.note ?? (t.note?.required ? "make it navy." : ""), choice: { ...defaultChoices(t), ...over.choice }, mask })
+}
+const sent = (fetch: ReturnType<typeof connect>, call = 0) => ({ url: fetch.mock.calls[call][0].replace("https://fal.run/", ""), body: JSON.parse(fetch.mock.calls[call][1].body) })
 
 const nano = (image_url: string, aspect_ratio = "auto") => ({ prompt: expect.any(String), image_urls: [image_url], aspect_ratio, output_format: "png", sync_mode: true })
+const bria = (desired_increase: 2 | 4) => ({ image_url: "png:a", desired_increase, preserve_color: true, output_type: "jpeg", sync_mode: true })
+const erase = { image_url: "jpeg:a", mask_url: "mask:m:1536x1024", model: "best_quality", mask_expansion: 15, enable_safety_checker: true }
 it.each<[string, string, object, Kind]>([
   ["image-editor", "fal-ai/nano-banana/edit", nano("jpeg:a"), "look"],
   ["extractor", "fal-ai/nano-banana/edit", nano("jpeg:a", "3:4"), "dress"],
   ["background-remover", "pixelcut/background-removal", { image_url: "jpeg:a", output_format: "rgba", sync_mode: true }, "look"],
   ["background-changer", "fal-ai/nano-banana/edit", nano("jpeg:a"), "look"],
   ["extender", "fal-ai/nano-banana/edit", nano("pad:a:1.78", "16:9"), "look"],
-  ["upscaler", "fal-ai/recraft/upscale/crisp", { image_url: "png:a", sync_mode: true, enable_safety_checker: true }, "look"],
+  ["upscaler", "bria/increase-resolution", bria(2), "look"],
   ["illustration", "fal-ai/nano-banana/edit", nano("jpeg:a"), "look"],
+  ["smart-recolor", "fal-ai/nano-banana/edit", nano("jpeg:a"), "look"],
+  ["magic-eraser", "fal-ai/object-removal/mask", erase, "look"],
+  ["watermark-removal", "fal-ai/object-removal/mask", erase, "look"],
 ])("%s makes one paid request with only documented fields", async (id, url, body, kind) => {
   const fetch = connect(), r = await run(id)
   expect(fetch).toHaveBeenCalledTimes(1)
@@ -42,11 +58,15 @@ it.each<[string, string, object, Kind]>([
   expect(r).toMatchObject({ demo: false, asset: { kind, src: png, aiGenerated: true, derivedFrom: ["a"], rights: { basis: "generated", credit: "Cr" } } })
 })
 it("covers every registered tool, each in Image Editing with a price", () => {
-  expect(image.map((t) => t.id)).toEqual(["image-editor", "extractor", "background-remover", "white-background", "background-changer", "extender", "upscaler", "illustration"])
+  expect(image.map((t) => t.id)).toEqual([
+    "image-editor", "extractor", "background-remover", "white-background",
+    "background-changer", "extender", "upscaler", "illustration",
+    "smart-recolor", "magic-eraser", "watermark-removal",
+  ])
   for (const t of image) { expect(t.groups).toContain("Image Editing"); expect(t.price).toContain("$") }
 })
 it("keeps garments as garments", async () => {
-  for (const id of ["image-editor", "background-remover", "background-changer", "extender", "upscaler"]) {
+  for (const id of ["image-editor", "background-remover", "background-changer", "extender", "upscaler", "smart-recolor", "magic-eraser", "watermark-removal"]) {
     connect()
     expect((await run(id, { asset: asset("dress") })).asset?.kind).toBe("dress")
   }
@@ -158,4 +178,111 @@ it("shows one style menu at a time, and every style sends its own wording", asyn
   for (const sketch of SKETCH) prompts.add(await illustrate({ type: "Sketch", sketch }))
   for (const color of COLOR) prompts.add(await illustrate({ type: "Color", color }))
   expect(prompts.size).toBe(7)
+})
+
+const RECOLOR_COLOURS = ["Black", "Ivory", "Navy", "Sage", "Terracotta", "Butter yellow", "Cobalt", "Burgundy", "Blush", "Chocolate"]
+it("smart-recolor keeps each asset kind, picks the right safety ending, and cleans punctuation notes", async () => {
+  const t = tool("smart-recolor")
+  expect(t.groups).toEqual(["Image Editing", "Fabric & Pattern"])
+  expect(t.makes).toBe("look")
+  expect(t.inputs).toEqual([{ key: "image", label: "Image", kinds: ["look", "dress", "fabric"] }])
+  expect(shownChoices(t, { mode: "One colour" }).find((c) => c.id === "colour")).toMatchObject({ menu: true, options: RECOLOR_COLOURS })
+  expect(shownChoices(t, { mode: "Three colourways" }).some((c) => c.id === "colour")).toBe(false)
+
+  for (const [kind, end] of [["look", GUARD], ["dress", PRODUCT], ["fabric", SWATCH]] as const) {
+    const fetch = connect()
+    const r = await run("smart-recolor", { asset: asset(kind), note: "the sweater only.", choice: { mode: "One colour", colour: "Navy" } })
+    const { prompt } = sent(fetch).body as { prompt: string }
+    expect(r.asset?.kind).toBe(kind)
+    expect(prompt.startsWith("Recolour the sweater only in this image to navy.")).toBe(true)
+    expect(prompt).toContain("Do not change anything but colour. Do not leave patches of the old colour. Do not flatten the shading or texture. Do not recolour skin, hair or background.")
+    expect(prompt.endsWith(` ${end}`)).toBe(true)
+  }
+
+  for (const note of ["", ".", "...", " . "]) {
+    const fetch = connect()
+    await run("smart-recolor", { note, choice: { mode: "One colour", colour: "Sage" } })
+    expect(sent(fetch).body.prompt).toContain("Recolour the main garment or pattern in this image to sage.")
+  }
+})
+it("smart-recolor runs three colourways with together(), keeping input kind and pricing for 3 images", async () => {
+  const t = tool("smart-recolor")
+  expect(estimateStepCost(t, { note: "", choice: { mode: "One colour", colour: "Black" } }, true).label).toBe("~$0.04")
+  expect(estimateStepCost(t, { note: "", choice: { mode: "Three colourways" } }, true).label).toBe("~$0.12")
+
+  const fetch = connect()
+  const r = await run("smart-recolor", { asset: asset("fabric"), note: "...", choice: { mode: "Three colourways" } })
+  expect(fetch).toHaveBeenCalledTimes(3)
+  const prompts = [0, 1, 2].map((i) => sent(fetch, i).body.prompt as string)
+  expect(prompts[0]).toContain("Recolour the main garment or pattern in this image to a muted, earthy colourway.")
+  expect(prompts[1]).toContain("Recolour the main garment or pattern in this image to a bright, saturated colourway.")
+  expect(prompts[2]).toContain("Recolour the main garment or pattern in this image to a dark, tonal colourway.")
+  for (const p of prompts) expect(p.endsWith(` ${SWATCH}`)).toBe(true)
+  expect([r.asset, ...(r.others ?? [])].map((a) => a?.kind)).toEqual(["fabric", "fabric", "fabric"])
+})
+it.each(["magic-eraser", "watermark-removal"] as const)("%s scales the mask to the sent JPEG's size (1536×1024), not the 3000×2000 original", async (id) => {
+  const fetch = connect()
+  await run(id, { asset: asset("look", { src: "big-3000x2000" }) })
+  expect(loadImage).toHaveBeenCalledWith("jpeg:big-3000x2000")
+  expect(loadImage).not.toHaveBeenCalledWith("big-3000x2000")
+  expect(toMask).toHaveBeenCalledWith("m", 1536, 1024)
+  expect(sent(fetch).body).toMatchObject({ image_url: "jpeg:big-3000x2000", mask_url: "mask:m:1536x1024" })
+})
+it("magic-eraser and watermark-removal require a fresh mask and enforce watermark-removal's basis restriction", async () => {
+  expect(tool("magic-eraser").paint).toEqual({ slot: "image", label: "Brush over what to remove" })
+  expect(tool("watermark-removal").paint).toEqual({ slot: "image", label: "Brush over the mark" })
+  expect(estimateStepCost(tool("magic-eraser"), { note: "", choice: {} }, true).label).toBe("Up to $0.01")
+  expect(estimateStepCost(tool("watermark-removal"), { note: "", choice: {} }, true).label).toBe("Up to $0.01")
+
+  for (const id of ["magic-eraser", "watermark-removal"]) {
+    const fetch = connect()
+    expect((await run(id, { mask: undefined })).message).toBe("Brush over what to remove first.")
+    expect((await run(id, { mask: { for: "other", src: "m" } })).message).toBe("Brush over what to remove first.")
+    expect(fetch).not.toHaveBeenCalled()
+  }
+
+  for (const basis of ["licensed", "web", "public-domain"] as Basis[]) {
+    const fetch = connect()
+    const r = await run("watermark-removal", { asset: asset("look", { rights: { basis, confirmed: true, personConsent: true, license: "L" } }) })
+    expect(r.asset).toBeNull()
+    expect(r.message).toMatch(/only works on/)
+    expect(fetch).not.toHaveBeenCalled()
+  }
+  for (const basis of ["own", "generated"] as Basis[]) {
+    const fetch = connect()
+    const r = await run("watermark-removal", { asset: asset("look", { rights: { basis, confirmed: true, personConsent: true } }) })
+    expect(r.asset).not.toBeNull()
+    expect(fetch).toHaveBeenCalledTimes(1)
+  }
+  for (const basis of ["licensed", "web"] as Basis[]) {
+    const fetch = connect()
+    const r = await run("magic-eraser", { asset: asset("look", { rights: { basis, confirmed: true, personConsent: true, license: "L" } }) })
+    expect(r.asset).not.toBeNull()
+    expect(fetch).toHaveBeenCalledTimes(1)
+  }
+})
+it("upscaler offers Sharpen, 2× (initial), and 4× with 4096 px input caps and per-mode pricing", async () => {
+  const t = tool("upscaler")
+  expect(t.choices).toEqual([{ id: "size", label: "Size", options: ["Sharpen", "2×", "4×"], initial: "2×" }])
+  expect(parsePriceRange(t.price)).toEqual({ min: 0.01, max: 0.04, upperBoundOnly: false, hasVectorizingFee: false })
+  expect(estimateStepCost(t, { note: "", choice: { size: "Sharpen" } }, true).label).toBe("Up to $0.01")
+  expect(estimateStepCost(t, { note: "", choice: { size: "2×" } }, true).label).toBe("~$0.04")
+  expect(estimateStepCost(t, { note: "", choice: { size: "4×" } }, true).label).toBe("~$0.04")
+
+  let fetch = connect()
+  await run("upscaler", { choice: { size: "2×" } })
+  expect(asPng).toHaveBeenCalledWith("a", 2048)
+  expect(sent(fetch)).toEqual({ url: "bria/increase-resolution", body: bria(2) })
+
+  vi.clearAllMocks()
+  fetch = connect()
+  await run("upscaler", { choice: { size: "4×" } })
+  expect(asPng).toHaveBeenCalledWith("a", 1024)
+  expect(sent(fetch)).toEqual({ url: "bria/increase-resolution", body: bria(4) })
+
+  vi.clearAllMocks()
+  fetch = connect()
+  await run("upscaler", { choice: { size: "Sharpen" } })
+  expect(asPng).toHaveBeenCalledWith("a")
+  expect(sent(fetch)).toEqual({ url: "fal-ai/recraft/upscale/crisp", body: { image_url: "png:a", sync_mode: true, enable_safety_checker: true } })
 })
