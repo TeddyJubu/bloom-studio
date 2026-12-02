@@ -34,6 +34,7 @@ interface Props {
   tools: ReactNode
   agent?: ReactNode
   settings: ReactNode
+  close?: ReactNode
 }
 
 export function Sidebar({
@@ -50,6 +51,7 @@ export function Sidebar({
   tools,
   agent,
   settings,
+  close,
 }: Props) {
   // With an icon, the tab shows only the icon; the label stays its accessible name and its tooltip.
   const modeLink = (value: Mode, label: string, icon?: ReactNode) => (
@@ -64,9 +66,10 @@ export function Sidebar({
   return (
     <Card className="studio-sidebar gap-0 py-0">
       <div className="flex flex-col gap-3 p-4">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2">
           <BloomLogo className="size-6 text-carbon" />
           {settings}
+          {close}
         </div>
         <div className="min-w-0">
           <h1 className="text-sm font-medium">Bloom++</h1>

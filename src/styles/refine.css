@@ -19,8 +19,8 @@
 
 /* ---------- Surface system ---------- */
 #root > div { background: var(--background); }
-#root [data-slot="card"] { box-shadow: var(--studio-card); }
-#root [data-slot="separator"] { background: var(--studio-line); }
+:is(#root, .studio-drawer) [data-slot="card"] { box-shadow: var(--studio-card); }
+:is(#root, .studio-drawer) [data-slot="separator"] { background: var(--studio-line); }
 #root section.border-b { border-color: var(--studio-line); }
 /* The tab rail already divides the header from the list. */
 [data-slot="card"] > [data-slot="separator"]:has(+ div > div > [role="tablist"]) { display: none; }
@@ -49,7 +49,7 @@ input, textarea { caret-color: var(--studio-accent); }
 #root *, [role="dialog"] { scrollbar-width: thin; scrollbar-color: var(--color-ash) transparent; }
 
 /* ---------- Type ---------- */
-#root :is(h1, h2, h3):not(.stamp) { letter-spacing: -.01em; }
+:is(#root, .studio-drawer) :is(h1, h2, h3):not(.stamp) { letter-spacing: -.01em; }
 #root h2.text-heading { letter-spacing: -1.5px; }
 /* Sentences are charcoal; helper text that isn't a sentence stays stone. */
 :is(#root, [role="dialog"]) p.text-muted-foreground:not(.stamp) { color: var(--color-charcoal); }
@@ -225,7 +225,7 @@ section[aria-busy="true"] .result-frame::after {
 #root > div { min-width: 0; }
 
 /* With a single input, point at its picture instead of the empty middle. */
-@media (width >= 700px) {
+@media (width >= 768px) {
   main div:has(> .w-28:only-child) + svg { align-self: flex-start; margin-top: 5.125rem; }
 }
 @media (width >= 1280px) {
@@ -248,10 +248,9 @@ section[aria-busy="true"] .result-frame::after {
   }
   #root > div > :last-child { grid-column: 1 / -1; }
 }
-/* Phone: one column; the sidebar keeps the mode switch on top. */
-@media (width < 700px) {
+/* Phone: one column; the sidebar lives in a drawer. */
+@media (width < 768px) {
   #root > div { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; }
-  #root > div > .studio-sidebar { max-height: 480px; }
   main > [role="toolbar"] { max-width: 100%; gap: 0; overflow-x: auto; }
   main > [role="toolbar"] > * { flex-shrink: 0; margin-inline: 0; }
   main > [role="toolbar"] > .text-xs { gap: .125rem; padding-inline: .375rem; }

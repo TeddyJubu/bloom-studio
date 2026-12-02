@@ -40,6 +40,12 @@
   min-width: 0;
 }
 
+/* The 28px "+" in each library section: on touch and phones a 44px button around the same icon;
+   the negative margin keeps the section header the height it was. */
+@media (pointer: coarse), (width < 768px) {
+  .agent-library h2 + button { min-width: 44px; min-height: 44px; margin: -8px; }
+}
+
 .agent-composer {
   width: 100% !important;
   max-width: none !important;
@@ -47,8 +53,9 @@
   transition: box-shadow .2s;
 }
 
-.agent-composer:focus-within {
-  box-shadow: 0 0 0 1px var(--studio-accent);
+/* The app's focus ring, on the whole box: a 2px accent band outside a faint hairline. */
+.agent-composer:has(textarea:focus-visible) {
+  box-shadow: 0 0 0 1px rgb(255 255 255 / .12), 0 0 0 3px var(--pal-accent);
 }
 
 .agent-textarea {
@@ -75,38 +82,27 @@
   z-index: 60;
 }
 
-@media (width < 700px) {
+@media (width < 768px) {
   #root > .studio-shell {
     height: 100svh;
     min-height: 0;
     min-width: 0;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-rows: minmax(0, 1fr) auto;
     gap: 6px;
     padding: max(6px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
   }
 
-  #root > .studio-shell > .studio-sidebar {
-    max-height: 32svh;
-    min-height: 0;
-  }
-  /* One header row (logo, name, buttons) instead of two, so the item list under the tabs isn't one item tall
-     and lost in the scroll fade. */
-  .studio-sidebar > :first-child { flex-direction: row; align-items: center; padding-block: 10px; }
-  .studio-sidebar > :first-child > :first-child { display: contents; }
-  .studio-sidebar > :first-child > :last-child { flex: 1; }
-  .studio-sidebar > :first-child .ml-auto { order: 1; }
-
   #root > .studio-shell > #studio-main {
     grid-column: 1;
-    grid-row: 2;
+    grid-row: 1;
     min-height: 0;
     width: 100%;
   }
 
   #root > .studio-shell > :last-child:not(#studio-main):not(.studio-sidebar) {
     grid-column: 1;
-    grid-row: 3;
+    grid-row: 2;
     max-height: 24svh;
     min-height: 0;
     overflow-y: auto;
@@ -114,21 +110,7 @@
   }
 
   #root > .studio-shell[data-mode="agent"] {
-    grid-template-rows: auto minmax(0, 1fr);
-  }
-
-  #root > .studio-shell[data-mode="agent"] > .studio-sidebar {
-    max-height: 30svh;
-  }
-
-  #root > .studio-shell[data-mode="agent"] > .studio-sidebar:has(.agent-library[open]) {
-    max-height: 60svh;
-  }
-
-  .agent-library[open] .agent-library-content {
-    max-height: 28svh;
-    overflow-y: auto;
-    overscroll-behavior: contain;
+    grid-template-rows: minmax(0, 1fr);
   }
 
   .agent-shell {
@@ -143,6 +125,51 @@
   .agent-user-bubble,
   .agent-shell [role="alert"] {
     overflow-wrap: anywhere;
+  }
+}
+
+.studio-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: oklch(10% 0 0 / .46);
+  -webkit-backdrop-filter: blur(7px);
+  backdrop-filter: blur(7px);
+  transition: opacity .2s var(--studio-ease);
+}
+.studio-drawer-backdrop[data-starting-style],
+.studio-drawer-backdrop[data-ending-style] {
+  opacity: 0;
+}
+.studio-drawer {
+  position: fixed;
+  inset-block: 0;
+  left: 0;
+  z-index: 41;
+  display: flex;
+  width: min(86vw, 300px);
+  height: 100svh;
+  padding: max(6px, env(safe-area-inset-top)) 0 max(6px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
+  outline: none;
+  transition: translate .24s var(--studio-ease), opacity .2s var(--studio-ease);
+}
+.studio-drawer[hidden] {
+  display: none;
+}
+.studio-drawer[data-starting-style],
+.studio-drawer[data-ending-style] {
+  translate: -100% 0;
+  opacity: 0;
+}
+.studio-drawer > .studio-sidebar {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .studio-drawer-backdrop,
+  .studio-drawer {
+    transition: none;
   }
 }
 
@@ -517,7 +544,7 @@
 }
 
 /* The agent view has no right panel: let the chat pane take that column too. */
-@media (width >= 700px) {
+@media (width >= 768px) {
   #root > .studio-shell[data-mode="agent"] > #studio-main { grid-column: 2 / -1; }
 }
 
@@ -532,7 +559,7 @@
   backdrop-filter: blur(3px) saturate(1.15);
 }
 
-@media (width < 700px) {
+@media (width < 768px) {
   .studio-shell[data-mode="agent"] .agent-shell { padding: .625rem .5rem .5rem; }
 }
 
@@ -564,7 +591,9 @@
 /* Focus shows on the whole box, since the field has no border of its own. */
 .studio-shell[data-mode="agent"] .agent-composer:focus-within {
   background: color-mix(in srgb, var(--pal-card) 64%, transparent);
-  box-shadow: 0 0 0 1px var(--pal-glass-edge), 0 0 0 4px var(--pal-accent-soft), 0 14px 34px -22px var(--pal-glass-shade);
+}
+.studio-shell[data-mode="agent"] .agent-composer:has(textarea:focus-visible) {
+  box-shadow: 0 0 0 1px rgb(255 255 255 / .12), 0 0 0 3px var(--pal-accent), 0 14px 34px -22px var(--pal-glass-shade);
 }
 
 /* Add image: a quiet ghost button until it is pointed at. */
@@ -639,6 +668,29 @@
   padding-bottom: .875rem;
   border-bottom: 1px solid var(--studio-line);
 }
+.agent-head-meta {
+  display: contents;
+}
+@media (width < 768px) {
+  .agent-head {
+    gap: .5rem .625rem;
+    padding-bottom: .625rem;
+  }
+  .agent-head-sub {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+  .agent-head-meta {
+    display: flex;
+    flex-basis: 100%;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+  }
+}
 /* Status as a colour, never as an outline: green online, amber checking, coral offline. */
 .agent-dot {
   display: inline-block;
@@ -685,6 +737,35 @@
 }
 .agent-notice:not(:has(button)) { padding-block: .5rem; }
 .agent-notice code { font-family: var(--font-mono); font-size: .95em; color: var(--foreground); }
+/* Setup steps: closed, a link-like summary on the same row; open, the steps take a row of their own. */
+.agent-notice:has(.agent-notice-setup[open]) { border-radius: var(--radius-cards); }
+.agent-notice-setup > summary { cursor: pointer; padding-inline: .25rem; text-decoration: underline; text-underline-offset: 2px; }
+.agent-notice-setup > summary:hover { color: var(--foreground); }
+.agent-notice-setup[open] { flex-basis: 100%; order: 1; padding-bottom: .375rem; }
+.agent-notice-setup > p { margin-top: .375rem; }
+/* Reconnect is the banner's main action: outlined, so it outranks the underlined "Setup steps". */
+.agent-notice .agent-reconnect { border: 1px solid rgb(255 255 255 / .16); background: rgb(255 255 255 / .06); }
+:root[data-theme="light"] .agent-notice .agent-reconnect { border-color: color-mix(in srgb, var(--foreground) 18%, transparent); background: color-mix(in srgb, var(--foreground) 5%, transparent); }
+/* Narrow phones: the message gets the first row, Reconnect and Setup steps the next. */
+@media (width < 480px) {
+  .agent-notice { border-radius: var(--radius-cards); }
+  .agent-notice > p { flex-basis: calc(100% - 1.125rem); }
+}
+/* Phones: room under the starters so "Add key" can scroll clear of the fade above the message box.
+   ponytail: fixed message-box height (~7rem); measure it with a ResizeObserver if the box grows much. */
+@media (width < 768px) {
+  .agent-welcome { margin-bottom: calc(7rem + 16px); }
+}
+/* The welcome card's small text, lifted to pass 4.5:1 on the dark card (light theme sets its own below). */
+.agent-welcome :is(.agent-eyebrow, .agent-starter-note) { color: rgb(190 190 196); }
+/* A starter that needs a key is drawn, not filled: dashed and see-through, with a lock, so it reads apart in greyscale too. */
+.agent-welcome .agent-starter:disabled {
+  border-style: dashed;
+  border-color: color-mix(in srgb, currentColor 45%, transparent);
+  background: transparent;
+  box-shadow: none;
+  cursor: not-allowed;
+}
 /* The count on Agent library: a small capsule, like the header's. */
 .agent-count {
   min-width: 1.5rem;
@@ -730,10 +811,10 @@
   --studio-ring: inset 0 0 0 1px rgb(20 20 24 / .08);
   --studio-ring-hover: inset 0 0 0 1px rgb(20 20 24 / .16);
 }
-:root[data-theme="light"] #root [data-slot="card"] { border-radius: 24px; }
+:root[data-theme="light"] :is(#root, .studio-drawer) [data-slot="card"] { border-radius: 24px; }
 
 /* What is active is a dark pill, in either theme (the palette's pill turns light in dark). */
-#root :is([data-slot="navigation-menu-link"], [data-slot="navigation-menu-trigger"])[data-active] {
+:is(#root, .studio-drawer) :is([data-slot="navigation-menu-link"], [data-slot="navigation-menu-trigger"])[data-active] {
   background: var(--pal-pill);
   color: var(--pal-on-pill);
 }
@@ -787,10 +868,9 @@
   backdrop-filter: var(--glass-blur);
 }
 :root[data-theme="light"] .studio-shell[data-mode="agent"] .agent-composer { border-radius: 24px; }
-:root[data-theme="light"] .studio-shell[data-mode="agent"] .agent-composer:focus-within {
-  box-shadow: var(--studio-card), 0 0 0 4px var(--pal-accent-soft);
+:root[data-theme="light"] .studio-shell[data-mode="agent"] .agent-composer:has(textarea:focus-visible) {
+  box-shadow: var(--studio-card), 0 0 0 1px rgb(255 255 255 / .6), 0 0 0 3px var(--pal-accent);
 }
-:root[data-theme="light"] .studio-shell[data-mode="agent"] .agent-count { background: var(--pal-accent-soft); box-shadow: none; color: var(--pal-accent-text); font-weight: 600; }
 :root[data-theme="light"] .agent-composer [aria-haspopup="menu"]:is(:hover, [data-state="open"]) { background: var(--pal-card-secondary); }
 :root[data-theme="light"] .glow-idle [data-slot="button"]:disabled { background: var(--pal-card-secondary); }
 
@@ -827,6 +907,14 @@
   box-shadow: inset 0 1px 0 rgb(255 255 255 / .6);
   /* Arc paints a disabled label in its light muted grey; the palette's muted keeps about 6:1 here. */
   color: var(--pal-muted);
+}
+/* Starters that need a key: no glass at all, a dashed outline instead (see the dark rule). */
+:root[data-theme="light"] .studio-shell[data-mode="agent"] .agent-starter:disabled {
+  border-color: color-mix(in srgb, currentColor 45%, transparent);
+  background: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 :root[data-theme="light"] .studio-shell[data-mode="agent"] .agent-welcome :is(.agent-starter-tag, .text-muted-foreground) { color: var(--pal-muted); }
 :root[data-theme="light"] .studio-shell[data-mode="agent"] .agent-welcome p { color: var(--pal-ink-secondary); }

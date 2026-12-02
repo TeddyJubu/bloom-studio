@@ -1,4 +1,5 @@
 import { ChevronDown } from "lucide-react"
+import { useState } from "react"
 import { AddAssetDialog } from "@/components/AddAssetDialog"
 import { Count } from "@/components/ui/count"
 import { checkRights } from "@/lib/rights"
@@ -22,14 +23,17 @@ interface Props {
 }
 
 export function AgentSidebar({ assets, onPickAsset, onAddAsset }: Props) {
+  // Open from the start where the sidebar has room; React sets it once, then the summary toggles it.
+  const [open] = useState(() => typeof window !== "undefined" && !!window.matchMedia?.("(min-width: 1024px)").matches)
   return (
-    <details className="agent-library">
+    <details className="agent-library" open={open}>
       <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-lg bg-paper-white px-3 py-2 text-sm font-medium text-foreground ring-1 ring-border transition-colors hover:bg-card">
         <span className="flex-1">Agent library</span>
         <span className="agent-count"><Count value={assets.length} /><span className="sr-only"> assets</span></span>
         <ChevronDown className="size-4 text-muted-foreground" aria-hidden />
       </summary>
       <div className="agent-library-content mt-3 flex flex-col gap-4">
+        <p className="-mb-1.5 px-1 text-xs text-muted-foreground">Click an asset to add it to your message.</p>
         {SECTIONS.map(({ kind, title }) => {
           const list = assets.filter((a) => a.kind === kind)
           return (
@@ -41,7 +45,8 @@ export function AgentSidebar({ assets, onPickAsset, onAddAsset }: Props) {
                 <AddAssetDialog kind={kind} onAdd={onAddAsset} />
               </div>
               {list.length > 0 && (
-                <div className="grid grid-cols-3 gap-1.5">
+                // Photos are named "Zara in Lavender wrap": two to a row, so the names fit on two lines.
+                <div className={cn("grid gap-1.5", kind === "look" ? "grid-cols-2" : "grid-cols-3")}>
                   {list.map((asset) => {
                     const check = checkRights(asset)
                     return (
@@ -50,7 +55,7 @@ export function AgentSidebar({ assets, onPickAsset, onAddAsset }: Props) {
                         type="button"
                         onClick={() => onPickAsset(asset)}
                         title={`Reference ${asset.name} (${check.label}) in chat`}
-                        className="relative flex min-w-0 flex-col gap-1 rounded-md p-1 text-left transition-colors hover:bg-muted/70"
+                        className="relative flex min-w-0 flex-col gap-1 rounded-md px-0.5 py-1 text-left transition-colors hover:bg-muted/70"
                       >
                         <img
                           src={asset.src}
@@ -60,7 +65,7 @@ export function AgentSidebar({ assets, onPickAsset, onAddAsset }: Props) {
                             kind === "sketch" && "bg-white object-contain",
                           )}
                         />
-                        <span className="w-full truncate text-center text-[11px]/4 text-foreground">{asset.name}</span>
+                        <span className="line-clamp-2 w-full text-center text-[12px]/4 text-foreground">{asset.name}</span>
                         <span className={cn("absolute top-2 right-2 size-2 rounded-full", DOT[check.tone])} aria-hidden />
                       </button>
                     )

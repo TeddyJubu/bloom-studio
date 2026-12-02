@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { Menu, X } from "lucide-react"
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
 import { AgentChat } from "@/components/chat/AgentChat"
 import { AgentSidebar } from "@/components/chat/AgentSidebar"
+import { MobileMenuContext } from "@/components/chat/context"
 import { AddAssetDialog } from "@/components/AddAssetDialog"
 import { canEditAssetRights, canRemoveAsset } from "@/components/AssetActions"
 import { HistoryArchive } from "@/components/HistoryArchive"
@@ -14,6 +16,8 @@ import { inOrder, resolvePicks, slotFor, type Picks } from "@/components/slots"
 import { ToolGallery } from "@/components/ToolGallery"
 import { ToolLibrary } from "@/components/ToolLibrary"
 import { ToolWorkspace, type Result } from "@/components/ToolWorkspace"
+import { Button, buttonVariants } from "@/components/ui/button"
+import { Drawer, DrawerClose, DrawerContent } from "@/components/ui/dialog"
 import { dismissToast, toast, Toasts } from "@/components/ui/toast"
 import { Notice } from "@/components/ui/status"
 import { readApiKeys, setStudioFal } from "@/lib/api-keys"
@@ -34,7 +38,24 @@ import type { Asset, Kind } from "@/lib/types"
 /** Saved rows go first in the list they join, without repeating any already there. */
 const missing = <T extends { id: string }>(rows: T[], list: T[]) => rows.filter((r) => !list.some((x) => x.id === r.id))
 
+const DESKTOP_MEDIA = "(min-width: 768px)"
+function subscribeDesktop(onChange: () => void) {
+  const query = window.matchMedia?.(DESKTOP_MEDIA)
+  if (!query) return () => {}
+  query.addEventListener("change", onChange)
+  return () => query.removeEventListener("change", onChange)
+}
+const getIsDesktop = () => typeof window === "undefined" || !window.matchMedia || window.matchMedia(DESKTOP_MEDIA).matches
+const getServerDesktop = () => true
+
 export function App() {
+  const isDesktop = useSyncExternalStore(subscribeDesktop, getIsDesktop, getServerDesktop)
+  const [drawerOpen, setDrawerOpen] = useState(false)
+  useEffect(() => { if (isDesktop) setDrawerOpen(false) }, [isDesktop])
+  const mobileMenu = useMemo(
+    () => (isDesktop ? null : { open: drawerOpen, onOpen: () => setDrawerOpen(true) }),
+    [drawerOpen, isDesktop],
+  )
   const [saved, setSaved] = useState<Saved[]>([])
   const [historyError, setHistoryError] = useState<string | null>(null)
   const [me, setMe] = useState<Me | null>(null)
@@ -76,6 +97,7 @@ export function App() {
   const [runsLoaded, setRunsLoaded] = useState(false)
   const [draftAddition, setDraftAddition] = useState<Asset | null>(null)
   const [chatResetNonce, setChatResetNonce] = useState(0)
+  const [falKeyRequest, setFalKeyRequest] = useState(0)
   const [serverStatus, setServerStatus] = useState<"checking" | "online" | "offline">("checking")
   const here = mode === "agent" ? "agent" : mode === "tools" ? openId : null
   const hereRef = useRef(here)
@@ -418,71 +440,105 @@ export function App() {
     setLibrary((l) => [...l.filter((a) => a.collection !== "pexels"), ...models])
   }
 
+  const sidebar = (
+    <Sidebar
+      entries={visibleEntries}
+      selectedId={selectedEntry?.id}
+      savedCount={savedCount}
+      query={historyQuery}
+      onQueryChange={setHistoryQuery}
+      historySearchRef={historySearchRef}
+      onSelect={(id) => { setSelectedId(id); if (!isDesktop) setDrawerOpen(false) }}
+      mode={mode}
+      onModeChange={(next) => { setMode(next); if (!isDesktop && next === "agent") setDrawerOpen(false) }}
+      onToolGroup={(g) => { setGroup(g); open(null); setMode("tools"); if (!isDesktop) setDrawerOpen(false) }}
+      settings={<div className="ml-auto flex items-center gap-1">
+        <ThemeToggle theme={theme} onChange={setTheme} />
+        <SettingsDialog
+          onSave={setKeys}
+          onDeleteImages={deleteImages}
+          me={me}
+          onOpen={refreshMe}
+          openFalRequest={falKeyRequest}
+          canDelete={storesLoaded && canChangeAssets()}
+          deleteDisabledReason={!storesLoaded ? "Saved records are still loading." : "Finish running image work and Agent sends first."}
+        />
+      </div>}
+      close={!isDesktop ? (
+        <DrawerClose aria-label="Close menu" className={buttonVariants({ variant: "ghost", size: "icon-sm" })}>
+          <X />
+        </DrawerClose>
+      ) : undefined}
+      tools={
+        <ToolLibrary
+          tool={tool}
+          shortcuts={shortcuts}
+          onOpen={(id) => { open(id); if (!isDesktop && id) setDrawerOpen(false) }}
+          assets={allAgentAssets}
+          selectedId={(kind) => { const slot = tool && slotFor(tool, kind, target); return tool ? slot && picked[slot.key]?.id : browsed }}
+          onSelect={pick}
+          onAdd={(asset) => { addAsset(asset); pick(asset.kind, asset.id) }}
+          onLoadPexels={loadPexelsModels}
+          manageSelectedId={(kind) => {
+            const slot = tool && slotFor(tool, kind, target)
+            return tool ? slot && picks[tool.id]?.[slot.key] : browsed
+          }}
+          actionsDisabled={assetActionsDisabled}
+          onEditRights={(asset) => {
+            if (canEditAssetRights(asset) && canChangeAssets()) setEditingAsset(asset)
+          }}
+          onRemoveAsset={removeAsset}
+        />
+      }
+      agent={
+        <AgentSidebar
+          assets={allAgentAssets}
+          onPickAsset={(asset) => { setDraftAddition(asset); if (!isDesktop) setDrawerOpen(false) }}
+          onAddAsset={(asset) => {
+            addAsset(asset)
+            setDraftAddition(asset)
+            if (!isDesktop) setDrawerOpen(false)
+          }}
+        />
+      }
+    />
+  )
+
   return (
     <div data-mode={mode} className="studio-shell grid h-svh min-h-[680px] min-w-0 grid-cols-[230px_minmax(0,1fr)_250px] gap-3 bg-muted/60 p-3">
+      {mode === "agent" && (
+        <a
+          href="#agent-message"
+          className="agent-skip-link sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-card focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-foreground focus:ring-1 focus:ring-graphite"
+        >
+          Skip to message
+        </a>
+      )}
       {mode === "agent" && theme === "dark" && <SkyDither />}
       {mode === "agent" && theme === "light" && (
         <Grainient className="agent-backdrop" colors={["#120f17", "#2a0f0a", "#9a3412", "#f97316", "#fed7aa"]}
           angle={55} flow={0} silk={0.21} grainAmount={0.04} lightMode />
       )}
-      <Sidebar
-        entries={visibleEntries}
-        selectedId={selectedEntry?.id}
-        savedCount={savedCount}
-        query={historyQuery}
-        onQueryChange={setHistoryQuery}
-        historySearchRef={historySearchRef}
-        onSelect={setSelectedId}
-        mode={mode}
-        onModeChange={setMode}
-        onToolGroup={(g) => { setGroup(g); open(null); setMode("tools") }}
-        settings={<div className="ml-auto flex items-center gap-1">
-          <ThemeToggle theme={theme} onChange={setTheme} />
-          <SettingsDialog
-            onSave={setKeys}
-            onDeleteImages={deleteImages}
-            me={me}
-            onOpen={refreshMe}
-            canDelete={storesLoaded && canChangeAssets()}
-            deleteDisabledReason={!storesLoaded ? "Saved records are still loading." : "Finish running image work and Agent sends first."}
-          />
-        </div>}
-        tools={
-          <ToolLibrary
-            tool={tool}
-            shortcuts={shortcuts}
-            onOpen={open}
-            assets={allAgentAssets}
-            selectedId={(kind) => { const slot = tool && slotFor(tool, kind, target); return tool ? slot && picked[slot.key]?.id : browsed }}
-            onSelect={pick}
-            onAdd={(asset) => { addAsset(asset); pick(asset.kind, asset.id) }}
-            onLoadPexels={loadPexelsModels}
-            manageSelectedId={(kind) => {
-              const slot = tool && slotFor(tool, kind, target)
-              return tool ? slot && picks[tool.id]?.[slot.key] : browsed
-            }}
-            actionsDisabled={assetActionsDisabled}
-            onEditRights={(asset) => {
-              if (canEditAssetRights(asset) && canChangeAssets()) setEditingAsset(asset)
-            }}
-            onRemoveAsset={removeAsset}
-          />
-        }
-        agent={
-          <AgentSidebar
-            assets={allAgentAssets}
-            onPickAsset={(asset) => setDraftAddition(asset)}
-            onAddAsset={(asset) => {
-              addAsset(asset)
-              setDraftAddition(asset)
-            }}
-          />
-        }
-      />
+      {isDesktop ? sidebar : (
+        <Drawer open={drawerOpen} onOpenChange={setDrawerOpen}>
+          <DrawerContent title="Menu" keepMounted>
+            {sidebar}
+          </DrawerContent>
+        </Drawer>
+      )}
       <main id="studio-main" className="flex min-h-0 min-w-0 flex-col items-center">
+        {!isDesktop && mode !== "agent" && (
+          <div className="flex w-full shrink-0 items-center gap-2 pb-2">
+            <Button type="button" variant="outline" size="sm" aria-label="Open menu" onClick={() => setDrawerOpen(true)}>
+              <Menu className="size-4" aria-hidden />
+              Menu
+            </Button>
+          </div>
+        )}
         {storageError && <Notice className="mt-3" title="This browser's storage is unavailable. Plan runs are disabled until chat records load; download any images you want to keep." />}
         <div className={mode === "agent" ? "flex min-h-0 w-full flex-1 flex-col" : "hidden"}>
-          <AgentChat
+          <MobileMenuContext.Provider value={mobileMenu}>
+            <AgentChat
             library={library}
             chatAssets={chatAssets}
             planRuns={planRuns}
@@ -524,8 +580,10 @@ export function App() {
             onConsumeDraftAddition={() => setDraftAddition(null)}
             serverStatus={serverStatus}
             onCheckServer={checkServer}
+            onOpenSettings={() => setFalKeyRequest((n) => n + 1)}
             resetNonce={chatResetNonce}
           />
+          </MobileMenuContext.Provider>
         </div>
         {gallery ? (
           <ToolGallery group={group} onGroupChange={setGroup} pins={pins} connected={falOn} onPin={pin} onOpen={open} returnTo={lastId} />

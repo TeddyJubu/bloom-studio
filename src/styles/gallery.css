@@ -2,7 +2,7 @@
 
 /* The gallery has no right panel, so it takes that column too. */
 .studio-shell[data-mode="tools"] > main:has(.gallery-hero) { grid-column: 2 / -1; }
-@media (width < 700px) { .studio-shell[data-mode="tools"] > main:has(.gallery-hero) { grid-column: 1 / -1; } }
+@media (width < 768px) { .studio-shell[data-mode="tools"] > main:has(.gallery-hero) { grid-column: 1 / -1; } }
 
 /* ---------- Gallery ---------- */
 .gallery-tabs { scrollbar-width: none; }
@@ -132,7 +132,7 @@ section[aria-label="Result"] > .result-strip { justify-content: safe center; }
 .result-strip img { width: 100%; aspect-ratio: 3 / 4; border-radius: var(--radius-nav); box-shadow: var(--studio-ring); }
 .result-strip > [aria-pressed="true"] img { box-shadow: var(--studio-selected-image); }
 
-@media (width < 700px) {
+@media (width < 768px) {
   /* Full height is for side-by-side columns; here the page scrolls instead. */
   .tool-page { overflow: visible; }
   .tool-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); }

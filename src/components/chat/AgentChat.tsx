@@ -21,6 +21,7 @@ import {
   Download,
   Hourglass,
   LoaderCircle,
+  Lock,
   Plus,
   RotateCcw,
   Square,
@@ -124,6 +125,7 @@ interface Props {
   onConsumeDraftAddition?: () => void
   serverStatus: "checking" | "online" | "offline"
   onCheckServer: () => void
+  onOpenSettings?: () => void
   resetNonce: number
 }
 
@@ -136,12 +138,8 @@ function formatEveError(error: Error | undefined): { message: string; detail?: s
   if (ClientError.is(error)) {
     return { message: error.message }
   }
-  if (/fetch|network|ECONNREFUSED|Failed to fetch/i.test(error.message)) {
-    return {
-      message: "Couldn't reach the local eve agent server.",
-      detail: "Start it from studio/ with: npm run agent (and set ANTHROPIC_API_KEY in studio/.env.local).",
-    }
-  }
+  // Unreachable: the offline banner above the chat already says so, with Reconnect and the setup steps.
+  if (/fetch|network|ECONNREFUSED|Failed to fetch/i.test(error.message)) return null
   return { message: error.message }
 }
 
@@ -298,6 +296,7 @@ export function AgentChat({
   onConsumeDraftAddition,
   serverStatus,
   onCheckServer,
+  onOpenSettings,
   resetNonce,
 }: Props) {
   const [saved] = useState(readSavedSession)
@@ -405,6 +404,8 @@ export function AgentChat({
       setPlanDrafts({})
       setAttachedAssets([])
       setSessionResetNotice(false)
+      // The draft stays (drafts are never lost); the old send error doesn't.
+      setSendError(false)
       agent.newSession()
     } finally {
       resettingRef.current = false
@@ -445,6 +446,7 @@ export function AgentChat({
       const trimmed = rawText.trim()
       if (!trimmed && attachedAssets.length === 0) return
       if (
+        serverStatus === "offline" ||
         sendingRef.current ||
         resettingRef.current ||
         activityRef.current.sending ||
@@ -482,7 +484,7 @@ export function AgentChat({
         setSending(false)
       }
     },
-    [activityRef, agent, attachedAssets, onActivityChange, onCheckServer, syncSendingActivity],
+    [activityRef, agent, attachedAssets, onActivityChange, onCheckServer, serverStatus, syncSendingActivity],
   )
 
   const sendRawReport = useCallback(
@@ -817,19 +819,24 @@ export function AgentChat({
   const turnOpen = activeTurn(agent.view) !== undefined
   const formattedError = formatEveError(agent.error)
   const busy = isAgentBusy(agent.status)
+  // Typing stays allowed while Sunday is offline; sending waits for the health check to pass.
+  const offline = serverStatus === "offline"
+  // Reconnect shows its work: "Checking…" for at least 600 ms, then "checked just now" if Sunday is still away.
+  const [reconnect, setReconnect] = useState<"idle" | "checking" | "checked">("idle")
+  const reconnecting = reconnect === "checking" || (reconnect === "checked" && serverStatus === "checking")
+  const reconnectNow = () => {
+    setReconnect("checking")
+    onCheckServer()
+    window.setTimeout(() => setReconnect("checked"), 600)
+  }
   syncSendingActivity()
 
   useEffect(() => { onActivityChange() }, [busy, onActivityChange, turnOpen])
+  useEffect(() => { if (serverStatus === "online") setReconnect("idle") }, [serverStatus])
 
   return (
     <ChatRuntimeContext.Provider value={runtimeValue}>
       <div className="agent-shell flex min-h-0 w-full flex-1 flex-col gap-3 px-2 pt-1 pb-2">
-        <a
-          href="#agent-message"
-          className="agent-skip-link sr-only focus:not-sr-only focus:rounded-md focus:bg-card focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-foreground focus:ring-1 focus:ring-graphite"
-        >
-          Skip to message
-        </a>
         <AgentHeader
           avatar={(size) => <BotAvatar {...AGENT_BOT} size={size} state={serverStatus === "offline" ? "sleeping" : busy || turnOpen ? "working" : "default"} />}
           status={serverStatus}
@@ -849,16 +856,22 @@ export function AgentChat({
           )}
         />
 
-        {serverStatus === "offline" && (
+        {(offline || reconnecting) && (
           <div role="status" className="agent-notice">
-            <span aria-hidden className="agent-dot" data-status="offline" />
-            <p className="min-w-0 flex-1">
-              <span className="text-foreground">Sunday can’t be reached.</span>{" "}
-              Run <code>npm run agent</code> in <code>studio/</code>, with <code>ANTHROPIC_API_KEY</code> in <code>.env.local</code>.
+            <span aria-hidden className="agent-dot" data-status={reconnecting ? "checking" : "offline"} />
+            <p className="min-w-0 flex-1 text-foreground">
+              Sunday is offline. Your drafts are safe.
+              {reconnect === "checked" && offline && <span className="text-muted-foreground"> Still offline · checked just now</span>}
             </p>
-            <Button type="button" variant="ghost" size="sm" onClick={onCheckServer}>
-              Retry
+            <Button type="button" variant="ghost" size="sm" className="agent-reconnect" disabled={reconnecting} onClick={reconnectNow}>
+              {reconnecting ? <><LoaderCircle className="animate-spin" aria-hidden />Checking…</> : "Reconnect"}
             </Button>
+            <details className="agent-notice-setup">
+              <summary>Setup steps</summary>
+              <p>
+                Run <code>npm run agent</code> in <code>studio/</code>, with <code>ANTHROPIC_API_KEY</code> in <code>.env.local</code>.
+              </p>
+            </details>
           </div>
         )}
 
@@ -875,7 +888,11 @@ export function AgentChat({
                 <div className="agent-welcome flex flex-col gap-4 rounded-xl bg-card p-5 ring-1 ring-foreground/10" style={{ boxShadow: "var(--studio-card)" }}>
                   <div className="flex items-center justify-between gap-6">
                     <div className="flex min-w-0 flex-col gap-1">
-                      <span className="text-xs text-muted-foreground">{TOOLBOX.length} studio tools ready</span>
+                      <span className="agent-eyebrow text-xs text-muted-foreground">
+                        {serverStatus === "online" ? `${TOOLBOX.length} studio tools ready`
+                          : serverStatus === "offline" ? "Tools unavailable while Sunday is offline"
+                          : "Connecting to Sunday…"}
+                      </span>
                       <h3 className="text-base font-medium text-foreground">
                         <BlurText text="What would you like to create?" trigger="load" delay={50} distance={10} blur={6} stepDuration={0.25} />
                       </h3>
@@ -889,21 +906,37 @@ export function AgentChat({
                     </div>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    {STARTERS.map((starter) => (
-                      <button
-                        key={starter.prompt}
-                        type="button"
-                        className={cn(buttonVariants({ variant: "outline", size: "sm" }), "agent-starter max-w-full justify-start whitespace-normal py-1.5 text-left text-xs leading-snug")}
-                        disabled={agent.status === "resuming" || (!connected && starter.requiresFal)}
-                        onClick={() => suggest(starter.prompt)}
-                      >
-                        <span>{starter.prompt}</span>
-                        {starter.requiresFal && (
-                          <span className="agent-starter-tag">{connected ? "Paid" : "Key needed"}</span>
-                        )}
-                      </button>
-                    ))}
+                    {STARTERS.map((starter) => {
+                      const needsKey = !connected && starter.requiresFal
+                      return (
+                        <button
+                          key={starter.prompt}
+                          type="button"
+                          className={cn(buttonVariants({ variant: "outline", size: "sm" }), "agent-starter max-w-full justify-start whitespace-normal py-1.5 text-left text-xs leading-snug")}
+                          disabled={agent.status === "resuming" || needsKey}
+                          aria-describedby={needsKey ? "agent-starter-key-note" : undefined}
+                          onClick={() => suggest(starter.prompt)}
+                        >
+                          {needsKey && <Lock className="size-3.5 shrink-0" aria-hidden />}
+                          <span>{starter.prompt}</span>
+                          {starter.requiresFal && connected && <span className="agent-starter-tag">Paid</span>}
+                        </button>
+                      )
+                    })}
                   </div>
+                  {!connected && (() => {
+                    const locked = STARTERS.filter((s) => s.requiresFal).length
+                    return (
+                      <p id="agent-starter-key-note" className="agent-starter-note text-xs text-muted-foreground">
+                        {locked} more {locked === 1 ? "starter needs" : "starters need"} a fal.ai key.{" "}
+                        {onOpenSettings && (
+                          <button type="button" className="underline underline-offset-2 hover:text-foreground" onClick={onOpenSettings}>
+                            Add key
+                          </button>
+                        )}
+                      </p>
+                    )
+                  })()}
                 </div>
               ) : (
                 agent.messages.map((msg) => {
@@ -1039,15 +1072,19 @@ export function AgentChat({
               </div>
 
               <div className="flex items-center gap-2">
-                <span className="hidden text-xs text-muted-foreground sm:inline">
-                  {sending ? "Sending…" : agent.status === "resuming" ? "Resuming…" : busy || turnOpen ? "Working…" : <><kbd className="agent-kbd">↵</kbd> to send</>}
-                </span>
+                {offline ? (
+                  <span id="agent-send-offline-hint" className="text-xs text-muted-foreground">Sunday is offline — press Reconnect to send</span>
+                ) : (
+                  <span className="hidden text-xs text-muted-foreground sm:inline">
+                    {sending ? "Sending…" : agent.status === "resuming" ? "Resuming…" : busy || turnOpen ? "Working…" : <><kbd className="agent-kbd">↵</kbd> to send</>}
+                  </span>
+                )}
                 {(() => {
-                  const blocked = sending || busy || turnOpen || activityRef.current.sending || activityRef.current.deleting || activityRef.current.mutating || (!composer.trim() && attachedAssets.length === 0)
+                  const blocked = offline || sending || busy || turnOpen || activityRef.current.sending || activityRef.current.deleting || activityRef.current.mutating || (!composer.trim() && attachedAssets.length === 0)
                   return (
                     // Glows only when there is something to send.
                     <NoiseBackground containerClassName={cn("agent-send", blocked && "glow-idle")} gradientColors={SKY_GLOW} animating={!blocked}>
-                      <Button type="submit" size="icon" aria-label="Send message" disabled={blocked}>
+                      <Button type="submit" size="icon" aria-label="Send message" aria-describedby={offline ? "agent-send-offline-hint" : undefined} disabled={blocked}>
                         {sending || busy || activityRef.current.sending ? <LoaderCircle className="animate-spin" /> : <ArrowUp />}
                       </Button>
                     </NoiseBackground>
@@ -1058,13 +1095,13 @@ export function AgentChat({
                 <div role="alert" className="flex w-full flex-wrap items-center justify-between gap-2 rounded-lg bg-card p-2 text-xs text-foreground ring-1 ring-graphite">
                   <span className="flex min-w-0 flex-1 items-start gap-2">
                     <TriangleAlert className="mt-0.5 size-4 shrink-0 text-charcoal" aria-hidden />
-                    <span>Couldn't send your message. Your draft and attachments are still here.</span>
+                    <span>Your message wasn't sent. Your draft and attachments are still here.</span>
                   </span>
                   <Button
                     type="button"
                     size="sm"
                     variant="outline"
-                    disabled={sending || busy || turnOpen || activityRef.current.sending}
+                    disabled={offline || sending || busy || turnOpen || activityRef.current.sending}
                     onClick={() => void sendMessage(composer)}
                   >
                     Try again

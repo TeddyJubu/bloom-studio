@@ -34,8 +34,14 @@ export interface StudioActivity {
 
 export type StudioActivityRef = MutableRefObject<StudioActivity>
 
+export interface MobileMenuState {
+  open: boolean
+  onOpen: () => void
+}
+
 export const ChatRuntimeContext = createContext<ChatRuntimeValue | null>(null)
 export const MessageIdContext = createContext<string>("msg")
+export const MobileMenuContext = createContext<MobileMenuState | null>(null)
 
 export function useChatRuntime(): ChatRuntimeValue {
   const ctx = useContext(ChatRuntimeContext)
