@@ -1,0 +1,12 @@
+[Unit]
+Description=Deploy bloom-studio when GitHub main moves
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+RuntimeDirectory=bloom-studio-deploy
+# Always run the deploy script as it is on main (and nothing until main has one).
+ExecStart=/bin/bash -c 'cd ~/bloom-studio-build && git fetch -q origin main && { git cat-file -e origin/main:deploy/deploy.sh 2>/dev/null || exit 0; } && git show origin/main:deploy/deploy.sh > "$RUNTIME_DIRECTORY/deploy.sh" && exec bash "$RUNTIME_DIRECTORY/deploy.sh"'
+TimeoutStartSec=20min
