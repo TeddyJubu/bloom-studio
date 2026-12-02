@@ -16,6 +16,8 @@ export default defineConfig({
   build: { rolldownOptions: { output: { codeSplitting: { groups: [
     { name: "react", test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/ },
     { name: "agent", test: /node_modules[\\/](eve|@openuidev|@ui-sdk|zod)[\\/]/ },
+    // Only the image-generation effect uses these, and it imports them on demand.
+    { name: "three", test: /node_modules[\\/](three|img-fx)[\\/]/ },
     { name: "vendor", test: /node_modules[\\/]/ },
   ] } } } },
 })
