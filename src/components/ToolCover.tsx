@@ -1,7 +1,7 @@
 import type { ReactNode } from "react"
 import { cn } from "@/lib/utils"
 
-/** Pictures in covers/ are real results of these tools, or the images they were made from. Keep it that way: a drawn "after" promises the wrong thing. */
+/** Pictures in covers/ are samples made with gen-image to show what each tool does, each card with its own subject so the gallery doesn't repeat. */
 const photo = (src: string, position?: string) => <img src={src} alt="" loading="lazy" draggable={false} className="cover-photo" style={{ objectPosition: position }} />
 const c = (name: string, position?: string) => photo(`covers/${name}.jpg`, position)
 const flat = (g: "slip" | "wrap") => <img src={`fashion/sketch-${g}.svg`} alt="" loading="lazy" draggable={false} className="cover-flat" />
@@ -16,34 +16,33 @@ const ARROW = <span className="cover-arrow"><svg viewBox="0 0 24 24" fill="none"
 const pair = (from: ReactNode, to: ReactNode) => <>{from}{to}{ARROW}</>
 
 const COVERS: Record<string, { art: ReactNode; wide?: boolean }> = {
-  "text-to-image": { art: pair(words("Double-breasted camel wool coat, horn buttons"), cell(c("coat"))) },
+  "text-to-image": { art: pair(words("Cropped black leather biker jacket, silver zips"), cell(c("jacket"))) },
   collage: { art: pair(cell(<>
-    <span className="cover-clip a">{c("slip")}</span><span className="cover-clip b">{c("print")}</span><span className="cover-clip c">{c("wrap")}</span>
+    <span className="cover-clip a">{c("knit")}</span><span className="cover-clip b">{c("lemons")}</span><span className="cover-clip c">{c("tote")}</span>
   </>, "bare"), cell(c("collage"))) },
-  "style-fusion": { art: pair(cells([whole("wrap"), c("villa")], "stack"), cell(c("fusion"))) },
-  "style-extension": { art: pair(cell(c("wrap")), cells([whole("extension-1"), whole("extension-2")], "stack")) },
-  redesign: { art: pair(cell(c("wrap")), cell(c("redesign"))) },
+  "style-fusion": { art: pair(cells([whole("denim-jacket"), c("ink")], "stack"), cell(c("fusion"))) },
+  "style-extension": { art: pair(cell(c("gown")), cells([whole("extension-1"), whole("extension-2")], "stack")) },
+  redesign: { art: pair(cell(c("shirt")), cell(c("redesign"))) },
   silhouette: { art: pair(cell(c("coat")), cell(c("silhouette"))) },
-  "back-view": { art: pair(cell(<>{c("coat")}<b className="cover-tag photo-tag stamp">Front</b></>), cell(<>{c("back")}<b className="cover-tag photo-tag stamp">Back</b></>)) },
-  turnaround: { art: pair(cell(c("wrap")), cells([whole("views-side"), whole("views-back")], "stack")) },
-  "multi-angle": { art: pair(cell(photo("fashion/tryon-zara-wrap.png")), cells([c("angle-right"), c("angle-left")], "stack")) },
+  "back-view": { art: pair(cell(<>{c("jacket")}<b className="cover-tag photo-tag stamp">Front</b></>), cell(<>{c("back")}<b className="cover-tag photo-tag stamp">Back</b></>)) },
+  turnaround: { art: pair(cell(c("knit")), cells([whole("views-side"), whole("views-back")], "stack")) },
+  "multi-angle": { art: pair(cell(c("ava")), cells([c("angle-right"), c("angle-left")], "stack")) },
   "matching-set": { art: pair(cell(c("coat")), cells([c("set-1"), c("set-2"), c("set-3"), c("set-4")], "quad")) },
   "sketch-print": { art: pair(cell(<>{flat("wrap")}{swatch("covers/print.jpg")}</>), cell(c("sketch-print"))) },
   "sketch-fabric": { art: pair(cell(<>{flat("slip")}{swatch("covers/denim.jpg")}</>), cell(c("sketch-fabric"))) },
-  "fabric-swap": { art: pair(cell(<>{c("coat")}{swatch("covers/tweed.jpg")}</>), cell(c("fabric-swap"))) },
-  "pattern-maker": { art: pair(words("Small blue cornflowers on cream"), cell(c("print"))) },
-  "image-editor": { art: pair(cell(c("ava")), cell(c("image-editor"))) },
-  extractor: { art: pair(cell(c("ava")), cell(c("extractor"))) },
+  "fabric-swap": { art: pair(cell(<>{c("blazer")}{swatch("covers/tartan-red.jpg")}</>), cell(c("fabric-swap"))) },
+  "pattern-maker": { art: pair(words("Lemons and blossoms on terracotta"), cell(c("lemons"))) },
+  "image-editor": { art: pair(cell(c("leo")), cell(c("image-editor"))) },
+  extractor: { art: pair(cell(c("mei")), cell(c("extractor"))) },
   "background-remover": { art: pair(cell(c("wrap")), cell(photo("covers/background-remover.png"), "checks")) },
-  // The wrap's real cut-out on white: what this tool's own cut-out method makes.
-  "white-background": { art: pair(cell(c("wrap")), cell(photo("covers/background-remover.png"))) },
-  "background-changer": { art: pair(cell(c("ava")), cell(c("background-changer"))) },
+  "white-background": { art: pair(cell(c("tote")), cell(c("white-background"))) },
+  "background-changer": { art: pair(cell(c("kofi")), cell(c("background-changer"))) },
   extender: { wide: true, art: <>{c("extender")}<span className="cover-original" /></> },
   upscaler: { wide: true, art: <><span className="cover-close">{c("upscaler", "50% 45%")}<span className="cover-before">{c("upscaler-before", "50% 45%")}</span></span><span className="cover-divider" /></> },
-  illustration: { art: pair(cell(c("ava")), cell(c("illustration"))) },
+  illustration: { art: pair(cell(c("rosa")), cell(c("illustration"))) },
   "try-on": { art: pair(cell(<>{c("wrap")}<span className="cover-face"><img src="fashion/model-zara.png" alt="" loading="lazy" draggable={false} /></span></>), cell(photo("fashion/tryon-zara-wrap.png"))) },
-  campaign: { art: pair(cell(c("wrap")), cell(c("campaign"))) },
-  catalog: { art: pair(cell(c("wrap")), cell(c("catalog"))) },
+  campaign: { art: pair(cell(c("denim-jacket")), cell(c("campaign"))) },
+  catalog: { art: pair(cell(c("gown")), cell(c("catalog"))) },
   "dress-to-sketch": { art: pair(cell(c("slip")), cell(flat("slip"))) },
   "sketch-clean": { art: pair(cell(c("sketch-clean-before")), cell(c("sketch-clean"))) },
   "sketch-to-dress": { art: pair(cell(flat("wrap")), cell(c("wrap"))) },
