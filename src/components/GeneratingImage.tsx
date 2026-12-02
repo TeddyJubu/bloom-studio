@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react"
+import { Component, lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import type { ImageGenerationHandle } from "img-fx"
 import { Working } from "@/components/ui/working"
 
@@ -9,7 +9,14 @@ const ImageGeneration = lazy(() => load().then((m) => ({ default: m.ImageGenerat
 // ponytail: every bundled preset reveals in 3 s (img-fx 0.5.1). Read it from the preset if a custom one is added.
 const REVEAL_MS = 3400
 
-type Props ={ running: boolean; id?: string; src?: string }
+/** The effect is decoration: without WebGL2, or if its chunk fails to load, it drops out and the frame works as before. */
+class Optional extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false }
+  static getDerivedStateFromError() { return { failed: true } }
+  render() { return this.state.failed ? null : this.props.children }
+}
+
+type Props = { running: boolean; id?: string; src?: string }
 
 /**
  * What the result frame does during a run, in one pixel language:
@@ -67,6 +74,7 @@ export function GeneratingImage({ running, id, src }: Props) {
   return (
     <>
       {stage !== "off" && (
+        <Optional>
         <Suspense>
           <ImageGeneration
             key={run}
@@ -87,6 +95,7 @@ export function GeneratingImage({ running, id, src }: Props) {
             <div className="size-full" />
           </ImageGeneration>
         </Suspense>
+        </Optional>
       )}
       {running && <span className="absolute bottom-3 left-3 photo-tag flex p-1.5!"><Working label="Generating" state="solving" /></span>}
     </>
