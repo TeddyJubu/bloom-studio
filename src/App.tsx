@@ -5,7 +5,9 @@ import { AddAssetDialog } from "@/components/AddAssetDialog"
 import { canEditAssetRights, canRemoveAsset } from "@/components/AssetActions"
 import { HistoryArchive } from "@/components/HistoryArchive"
 import { RightsPanel } from "@/components/RightsPanel"
+import Grainient from "@/components/reactbits/Grainient"
 import { SkyDither } from "@/components/SkyDither"
+import { ThemeToggle, useTheme } from "@/components/ThemeToggle"
 import { SettingsDialog } from "@/components/SettingsDialog"
 import { Sidebar, type Mode } from "@/components/Sidebar"
 import { inOrder, resolvePicks, slotFor, type Picks } from "@/components/slots"
@@ -41,6 +43,7 @@ export function App() {
   const [focusHistorySearch, setFocusHistorySearch] = useState(false)
   const historySearchRef = useRef<HTMLInputElement>(null)
   const [mode, setMode] = useState<Mode>("agent")
+  const [theme, setTheme] = useTheme()
   const [openId, setOpenId] = useState<string | null>(null)
   const [lastId, setLastId] = useState<string | null>(null)
   const [group, setGroup] = useState(GROUPS[0])
@@ -92,6 +95,7 @@ export function App() {
   }, [])
   // Going there yourself closes it.
   useEffect(() => { if (here) dismissToast(`run-${here}`) }, [here])
+  // The agent view is always dark glass over its gradient. Set on <html> so menus and dialogs, which render outside the shell, match.
   const seenRunsRef = useRef(planRuns)
   useEffect(() => {
     const news = planNews(seenRunsRef.current, planRuns)
@@ -416,7 +420,11 @@ export function App() {
 
   return (
     <div data-mode={mode} className="studio-shell grid h-svh min-h-[680px] min-w-0 grid-cols-[230px_minmax(0,1fr)_250px] gap-3 bg-muted/60 p-3">
-      {mode === "agent" && <SkyDither />}
+      {mode === "agent" && theme === "dark" && <SkyDither />}
+      {mode === "agent" && theme === "light" && (
+        <Grainient className="agent-backdrop" colors={["#120f17", "#2a0f0a", "#9a3412", "#f97316", "#fed7aa"]}
+          angle={55} flow={0} silk={0.21} grainAmount={0.04} lightMode />
+      )}
       <Sidebar
         entries={visibleEntries}
         selectedId={selectedEntry?.id}
@@ -428,7 +436,8 @@ export function App() {
         mode={mode}
         onModeChange={setMode}
         onToolGroup={(g) => { setGroup(g); open(null); setMode("tools") }}
-        settings={
+        settings={<div className="ml-auto flex items-center gap-1">
+          <ThemeToggle theme={theme} onChange={setTheme} />
           <SettingsDialog
             onSave={setKeys}
             onDeleteImages={deleteImages}
@@ -437,7 +446,7 @@ export function App() {
             canDelete={storesLoaded && canChangeAssets()}
             deleteDisabledReason={!storesLoaded ? "Saved records are still loading." : "Finish running image work and Agent sends first."}
           />
-        }
+        </div>}
         tools={
           <ToolLibrary
             tool={tool}

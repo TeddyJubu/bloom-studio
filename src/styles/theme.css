@@ -2,7 +2,7 @@
 @import "@fontsource-variable/geist";
 @import "@fontsource-variable/geist-mono";
 
-/* Light only. Without this line, dark: utilities would follow the system setting. */
+/* The palette follows the system setting by itself; dark: utilities stay off unless .dark is set. */
 @custom-variant dark (&:is(.dark *));
 /* :where() keeps these at the build's specificity, so later utilities still win. */
 @custom-variant data-horizontal (&:where([data-orientation="horizontal"]));
@@ -15,18 +15,19 @@
 /* ---------- Design system ---------- */
 /* static: every token is emitted, used by a utility or not. */
 @theme static {
-  --color-paper-white: #fafafa;
-  --color-pure-white: #ffffff;
-  --color-hairline: #ebebeb;
-  --color-ash: #c9c9c9;
-  --color-smoke: #a8a8a8;
-  --color-graphite: #8f8f8f;
-  --color-slate: #7d7d7d;
-  --color-stone: #666666;
-  --color-charcoal: #4d4d4d;
-  --color-obsidian: #171717;
-  --color-carbon: #000000;
-  --color-terminal-green: #297a3a;
+  /* The house greys, now read from the palette below, so they turn with light and dark. */
+  --color-paper-white: var(--pal-background);
+  --color-pure-white: var(--pal-card);
+  --color-hairline: var(--pal-solid-secondary);
+  --color-ash: color-mix(in srgb, var(--pal-ink) 20%, var(--pal-background));
+  --color-smoke: color-mix(in srgb, var(--pal-ink) 32%, var(--pal-background));
+  --color-graphite: color-mix(in srgb, var(--pal-ink) 42%, var(--pal-background));
+  --color-slate: color-mix(in srgb, var(--pal-ink) 52%, var(--pal-background));
+  --color-stone: var(--pal-muted);
+  --color-charcoal: var(--pal-ink-secondary);
+  --color-obsidian: var(--pal-ink);
+  --color-carbon: var(--pal-ink);
+  --color-terminal-green: var(--pal-good);
 
   --font-geist-sans: "Geist Variable", "Geist Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-geist-mono: "Geist Mono Variable", "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -48,8 +49,8 @@
 
   /* No drop shadows: shadow-sm, -md, -lg and -xl no longer exist. */
   --shadow-*: initial;
-  --shadow-subtle: 0 0 0 1px rgb(0 0 0 / .08), 0 0 0 2px #fafafa;
-  --shadow-subtle-2: 0 0 0 1px #ebebeb;
+  --shadow-subtle: 0 0 0 1px var(--pal-line), 0 0 0 2px var(--pal-background);
+  --shadow-subtle-2: 0 0 0 1px var(--pal-line);
 }
 
 /* Not in @theme: there, --spacing-4 would turn p-4 from 16px into 4px. */
@@ -69,33 +70,68 @@
   --surface-inverted-surface: var(--color-obsidian);
 }
 
+/* ---------- Palette ---------- */
+/* The one place colours are written down, each as light-dark(light, dark). The pair is resolved
+   where the colour is used, by that element's color-scheme: the system setting by default, and
+   or whatever the theme toggle picked (data-theme on <html>, see ThemeToggle).
+   A rule, not an inline style: the build turns light-dark() into variables that only rules switch. */
+:root {
+  color-scheme: light dark;
+  --pal-background: light-dark(#e7e8ea, #0f0f11);
+  --pal-card: light-dark(#f9f9f9, #19191c);
+  --pal-card-secondary: light-dark(#efeff0, #212124);
+  --pal-solid-secondary: light-dark(#e3e3e5, #2a2a2e);
+  --pal-ink: light-dark(#141416, #f2f2f3);
+  --pal-ink-secondary: light-dark(#303034, #d4d4d7);
+  --pal-muted: light-dark(#5d5e63, #a3a3a9);
+  --pal-line: light-dark(#14141814, #ffffff13);
+  --pal-line-secondary: light-dark(#14141826, #ffffff24);
+  --pal-accent: light-dark(#f0412b, #ff5a43);
+  --pal-accent-hover: light-dark(#d9341f, #ff735f);
+  --pal-accent-text: light-dark(#c02a17, #ff8a78);
+  --pal-accent-soft: light-dark(#f0412b1f, #ff5a4326);
+  --pal-good: light-dark(#1d7a4c, #5fcf96);
+  --pal-bad: light-dark(#c02a17, #ff8a78);
+  --pal-warn: light-dark(#8c5300, #f1b25a);
+  --pal-info: light-dark(#2f5f9a, #8fb3f0);
+  --pal-dock: light-dark(#161618, #232327);
+  --pal-on-dock: light-dark(#f4f4f5, #f2f2f3);
+  --pal-pill: light-dark(#161618, #f2f2f3);
+  --pal-on-pill: light-dark(#f4f4f5, #141416);
+  --pal-glass-edge: light-dark(rgb(255 255 255 / .55), rgb(255 255 255 / .12));
+  --pal-glass-shade: light-dark(rgb(20 20 22 / .35), rgb(0 0 0 / .6));
+}
+
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
 /* ---------- Roles ---------- */
 /* What the components ask for, in terms of the tokens above. */
 :root {
-  color-scheme: light;
-  --background: var(--color-paper-white);
-  --foreground: var(--color-obsidian);
-  --card: var(--color-pure-white);
-  --card-foreground: var(--color-obsidian);
-  --popover: var(--color-pure-white);
-  --popover-foreground: var(--color-obsidian);
-  --primary: var(--color-obsidian);
-  --primary-foreground: var(--color-pure-white);
-  --secondary: var(--color-hairline);
-  --secondary-foreground: var(--color-obsidian);
-  --muted: var(--color-hairline);
-  --muted-foreground: var(--color-stone);
-  --accent: var(--color-hairline);
-  --accent-foreground: var(--color-obsidian);
-  --destructive: var(--color-obsidian);
-  --border: var(--color-hairline);
-  --input: var(--color-hairline);
-  --ring: var(--color-obsidian);
-  --bubble-sent: var(--color-obsidian);
-  --bubble-sent-foreground: var(--color-pure-white);
-  --bubble-received: var(--color-hairline);
-  --bubble-received-foreground: var(--color-obsidian);
-  --nav-hover: var(--color-hairline);
+  --background: var(--pal-background);
+  --foreground: var(--pal-ink);
+  --card: var(--pal-card);
+  --card-foreground: var(--pal-ink);
+  --popover: var(--pal-card);
+  --popover-foreground: var(--pal-ink);
+  /* TODO(human): which colour fills the main buttons (Send, Run, Approve)? */
+  --primary: var(--pal-pill);
+  --primary-foreground: var(--pal-on-pill);
+  --secondary: var(--pal-card-secondary);
+  --secondary-foreground: var(--pal-ink);
+  --muted: var(--pal-card-secondary);
+  --muted-foreground: var(--pal-muted);
+  --accent: var(--pal-card-secondary);
+  --accent-foreground: var(--pal-ink);
+  --destructive: var(--pal-bad);
+  --border: var(--pal-line);
+  --input: var(--pal-line-secondary);
+  --ring: var(--pal-accent);
+  --bubble-sent: var(--pal-pill);
+  --bubble-sent-foreground: var(--pal-on-pill);
+  --bubble-received: var(--pal-card-secondary);
+  --bubble-received-foreground: var(--pal-ink);
+  --nav-hover: var(--pal-card-secondary);
   /* Navigation menu motion: the hover pill and the dropdown's resize. */
   --tabs-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --tabs-duration: 250ms;
@@ -112,7 +148,7 @@
   --color-destructive: var(--destructive); --color-border: var(--border); --color-input: var(--input); --color-ring: var(--ring);
   --color-bubble-sent: var(--bubble-sent); --color-bubble-sent-foreground: var(--bubble-sent-foreground);
   --color-nav-hover: var(--nav-hover);
-  --color-error: var(--color-obsidian); --color-warning: var(--color-charcoal); --color-info: var(--color-stone);
+  --color-error: var(--pal-bad); --color-warning: var(--pal-warn); --color-info: var(--pal-info); --color-good: var(--pal-good);
   --color-bubble-received: var(--bubble-received); --color-bubble-received-foreground: var(--bubble-received-foreground);
 }
 

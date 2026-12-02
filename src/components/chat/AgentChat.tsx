@@ -67,6 +67,7 @@ import { cn } from "@/lib/utils"
 import { ChatRuntimeContext, MessageIdContext, type StudioActivityRef } from "./context"
 import { chatLibrary, SKY_GLOW } from "./library"
 import { ProseBlock } from "./ProseBlock"
+import { AgentHeader } from "./AgentHeader"
 
 const UPLOAD_MENU: { kind: Kind; label: string }[] = [
   { kind: "dress", label: "Add garment design" },
@@ -829,55 +830,40 @@ export function AgentChat({
         >
           Skip to message
         </a>
-        <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b pb-3">
-          <div className="flex min-w-0 items-center gap-3">
-            <BotAvatar {...AGENT_BOT} size={52} state={serverStatus === "offline" ? "sleeping" : busy || turnOpen ? "working" : "default"} />
-            <div className="min-w-0">
-            <h2 className="text-heading font-w450">Sunday</h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Plan fashion workflows, review the estimate, and approve image steps before they run.
-            </p>
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Status tone={serverStatus === "online" ? "ok" : "warn"}>
-              {serverStatus === "online" ? "Sunday online" : serverStatus === "checking" ? "Checking Sunday…" : "Sunday offline"}
-            </Status>
-            <span className="rounded-full bg-card px-2.5 py-1 stamp text-charcoal ring-1 ring-border">
-              {connected ? "Full mode · fal.ai key set" : "Demo mode · fal.ai key needed for paid runs"}
-            </span>
-            {agent.messages.length > 0 && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={sending || busy || turnOpen || activityRef.current.sending || activityRef.current.plans > 0 || hasPausedPlan || resettingRef.current}
-                title={activityRef.current.plans > 0 ? "Stop or wait for active plan runs before starting a new chat." : hasPausedPlan ? "Pick an option or stop the paused plan first." : undefined}
-                onClick={() => void resetSession()}
-              >
-                <RotateCcw />
-                New chat
-              </Button>
-            )}
-          </div>
-        </header>
+        <AgentHeader
+          avatar={(size) => <BotAvatar {...AGENT_BOT} size={size} state={serverStatus === "offline" ? "sleeping" : busy || turnOpen ? "working" : "default"} />}
+          status={serverStatus}
+          connected={connected}
+          action={agent.messages.length > 0 && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={sending || busy || turnOpen || activityRef.current.sending || activityRef.current.plans > 0 || hasPausedPlan || resettingRef.current}
+            title={activityRef.current.plans > 0 ? "Stop or wait for active plan runs before starting a new chat." : hasPausedPlan ? "Pick an option or stop the paused plan first." : undefined}
+            onClick={() => void resetSession()}
+          >
+            <RotateCcw />
+            New chat
+          </Button>
+          )}
+        />
 
         {serverStatus === "offline" && (
-          <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-card px-3.5 py-2.5 text-xs ring-1 ring-border">
-            <p className="text-charcoal">
-              Start the local eve server in <code className="font-mono text-foreground">studio/</code> with{" "}
-              <code className="whitespace-nowrap rounded bg-muted px-1.5 py-0.5 font-mono text-foreground">npm run agent</code>{" "}
-              (with <code className="font-mono text-foreground">ANTHROPIC_API_KEY</code> in{" "}
-              <code className="font-mono text-foreground">.env.local</code>).
+          <div role="status" className="agent-notice">
+            <span aria-hidden className="agent-dot" data-status="offline" />
+            <p className="min-w-0 flex-1">
+              <span className="text-foreground">Sunday can’t be reached.</span>{" "}
+              Run <code>npm run agent</code> in <code>studio/</code>, with <code>ANTHROPIC_API_KEY</code> in <code>.env.local</code>.
             </p>
-            <Button type="button" variant="outline" size="sm" onClick={onCheckServer}>
-              Retry connection
+            <Button type="button" variant="ghost" size="sm" onClick={onCheckServer}>
+              Retry
             </Button>
           </div>
         )}
 
         {sessionResetNotice && (
-          <p className="rounded-lg bg-card px-3 py-2 text-xs text-muted-foreground ring-1 ring-border">
+          <p role="status" className="agent-notice">
             Previous server session expired — started a fresh conversation.
           </p>
         )}
@@ -886,10 +872,10 @@ export function AgentChat({
           <ScrollAreaViewport role="log" aria-label="Conversation with Sunday" className="agent-viewport scroll-fade">
             <ScrollAreaContent className="mx-auto flex w-full max-w-[820px] flex-col gap-5 py-3 pr-3">
               {agent.messages.length === 0 ? (
-                <div className="flex flex-col gap-4 rounded-xl bg-card p-5 ring-1 ring-foreground/10" style={{ boxShadow: "var(--studio-card)" }}>
+                <div className="agent-welcome flex flex-col gap-4 rounded-xl bg-card p-5 ring-1 ring-foreground/10" style={{ boxShadow: "var(--studio-card)" }}>
                   <div className="flex items-center justify-between gap-6">
                     <div className="flex min-w-0 flex-col gap-1">
-                      <span className="stamp text-muted-foreground">{TOOLBOX.length} studio tools available</span>
+                      <span className="text-xs text-muted-foreground">{TOOLBOX.length} studio tools ready</span>
                       <h3 className="text-base font-medium text-foreground">
                         <BlurText text="What would you like to create?" trigger="load" delay={50} distance={10} blur={6} stepDuration={0.25} />
                       </h3>
@@ -907,15 +893,13 @@ export function AgentChat({
                       <button
                         key={starter.prompt}
                         type="button"
-                        className={cn(buttonVariants({ variant: "outline", size: "sm" }), "max-w-full flex-wrap justify-start whitespace-normal py-1.5 text-left text-xs leading-snug")}
+                        className={cn(buttonVariants({ variant: "outline", size: "sm" }), "agent-starter max-w-full justify-start whitespace-normal py-1.5 text-left text-xs leading-snug")}
                         disabled={agent.status === "resuming" || (!connected && starter.requiresFal)}
                         onClick={() => suggest(starter.prompt)}
                       >
                         <span>{starter.prompt}</span>
                         {starter.requiresFal && (
-                          <span className="stamp text-muted-foreground">
-                            {connected ? "Paid · fal.ai" : "Needs fal.ai key"}
-                          </span>
+                          <span className="agent-starter-tag">{connected ? "Paid" : "Key needed"}</span>
                         )}
                       </button>
                     ))}
@@ -1055,8 +1039,8 @@ export function AgentChat({
               </div>
 
               <div className="flex items-center gap-2">
-                <span className="hidden stamp text-muted-foreground sm:inline">
-                  {sending ? "Sending…" : agent.status === "resuming" ? "Resuming…" : busy || turnOpen ? "Working…" : "Enter to send"}
+                <span className="hidden text-xs text-muted-foreground sm:inline">
+                  {sending ? "Sending…" : agent.status === "resuming" ? "Resuming…" : busy || turnOpen ? "Working…" : <><kbd className="agent-kbd">↵</kbd> to send</>}
                 </span>
                 {(() => {
                   const blocked = sending || busy || turnOpen || activityRef.current.sending || activityRef.current.deleting || activityRef.current.mutating || (!composer.trim() && attachedAssets.length === 0)
