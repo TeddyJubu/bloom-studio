@@ -36,6 +36,7 @@ import BlurText from "@/components/reactbits/BlurText"
 import BounceCards from "@/components/reactbits/BounceCards"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Dialog, DialogClose, DialogContent } from "@/components/ui/dialog"
+import { NoiseBackground } from "@/components/ui/noise-background"
 import { DropdownMenu } from "@/components/arc/dropdown-menu/dropdown-menu"
 import { Status } from "@/components/ui/status"
 import { Working } from "@/components/ui/working"
@@ -902,12 +903,14 @@ export function AgentChat({
                     </div>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    {STARTERS.map((starter) => (
+                    {STARTERS.map((starter) => {
+                      const off = agent.status === "resuming" || (!connected && starter.requiresFal)
+                      return (
+                      <NoiseBackground key={starter.prompt} containerClassName="max-w-full rounded-[18px] p-1" animating={!off}>
                       <button
-                        key={starter.prompt}
                         type="button"
                         className={cn(buttonVariants({ variant: "outline", size: "sm" }), "max-w-full flex-wrap justify-start whitespace-normal py-1.5 text-left text-xs leading-snug")}
-                        disabled={agent.status === "resuming" || (!connected && starter.requiresFal)}
+                        disabled={off}
                         onClick={() => suggest(starter.prompt)}
                       >
                         <span>{starter.prompt}</span>
@@ -917,7 +920,9 @@ export function AgentChat({
                           </span>
                         )}
                       </button>
-                    ))}
+                      </NoiseBackground>
+                      )
+                    })}
                   </div>
                 </div>
               ) : (
@@ -1057,14 +1062,17 @@ export function AgentChat({
                 <span className="hidden stamp text-muted-foreground sm:inline">
                   {sending ? "Sending…" : agent.status === "resuming" ? "Resuming…" : busy || turnOpen ? "Working…" : "Enter to send"}
                 </span>
-                <Button
-                  type="submit"
-                  size="icon"
-                  aria-label="Send message"
-                  disabled={sending || busy || turnOpen || activityRef.current.sending || activityRef.current.deleting || activityRef.current.mutating || (!composer.trim() && attachedAssets.length === 0)}
-                >
-                  {sending || busy || activityRef.current.sending ? <LoaderCircle className="animate-spin" /> : <ArrowUp />}
-                </Button>
+                {(() => {
+                  const blocked = sending || busy || turnOpen || activityRef.current.sending || activityRef.current.deleting || activityRef.current.mutating || (!composer.trim() && attachedAssets.length === 0)
+                  return (
+                    // Glows only when there is something to send.
+                    <NoiseBackground containerClassName="rounded-[18px] p-1" animating={!blocked}>
+                      <Button type="submit" size="icon" aria-label="Send message" disabled={blocked}>
+                        {sending || busy || activityRef.current.sending ? <LoaderCircle className="animate-spin" /> : <ArrowUp />}
+                      </Button>
+                    </NoiseBackground>
+                  )
+                })()}
               </div>
               {sendError && (
                 <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-card p-2 text-xs text-foreground ring-1 ring-graphite">
