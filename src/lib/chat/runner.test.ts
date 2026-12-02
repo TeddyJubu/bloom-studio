@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 import { LIBRARY } from "@/lib/data"
 import type { Asset } from "@/lib/types"
 import { buildAgentClientContext, formatPlanResultMessage } from "./context"
@@ -35,6 +35,7 @@ const unconsentedModel: Asset = {
 }
 
 describe("chat plan runner", () => {
+  afterEach(() => vi.unstubAllGlobals())
   it("scopes plan keys to their Eve session", () => {
     expect(planKey("one", "turn_0:assistant", "p")).not.toBe(planKey("two", "turn_0:assistant", "p"))
   })
@@ -767,5 +768,112 @@ describe("chat plan runner", () => {
     const restored = restorePlanRun(legacyRunning)
     expect(restored.status).toBe("interrupted")
     expect(restored.steps[0].status).toBe("interrupted")
+  })
+
+  it.each([
+    ["magic-eraser", "Magic Eraser"],
+    ["watermark-removal", "Watermark Removal"],
+  ] as const)("refuses brush tool %s in validatePlan and executePlan before runTool with no fetch", async (toolId, toolName) => {
+    const fetchMock = vi.fn()
+    vi.stubGlobal("fetch", fetchMock)
+    vi.stubGlobal("localStorage", { getItem: () => JSON.stringify({ fal: "test-key" }) })
+    const expectedError = `${toolName} needs a brush. Open it in Tools.`
+    const drafts = [normalizeStepDraft({ stepId: "s1", tool: toolId, images: { image: "look-ava-slip" } })]
+
+    const validation = validatePlan(drafts, LIBRARY, true)
+    expect(validation.valid).toBe(false)
+    expect(validation.errors).toEqual([expectedError])
+    expect(validation.steps[0]?.errors).toEqual([expectedError])
+
+    const runToolFn = vi.fn(async () => ({ asset: null, demo: false }))
+    const failedWithSpy = await executePlan({
+      key: `m1:paint-spy:${toolId}`,
+      planId: `paint-spy-${toolId}`,
+      title: "Paint check",
+      drafts,
+      assets: LIBRARY,
+      connected: true,
+      runToolFn,
+      onUpdate: () => {},
+      onAssetsProduced: () => {},
+    })
+    expect(failedWithSpy.status).toBe("failed")
+    expect(failedWithSpy.error).toBe(expectedError)
+    expect(failedWithSpy.steps[0]?.status).toBe("failed")
+    expect(failedWithSpy.steps[0]?.message).toBe(expectedError)
+    expect(runToolFn).not.toHaveBeenCalled()
+    expect(fetchMock).not.toHaveBeenCalled()
+
+    const failedDefault = await executePlan({
+      key: `m1:paint-default:${toolId}`,
+      planId: `paint-default-${toolId}`,
+      title: "Paint default runner check",
+      drafts,
+      assets: LIBRARY,
+      connected: true,
+      onUpdate: () => {},
+      onAssetsProduced: () => {},
+    })
+    expect(failedDefault.status).toBe("failed")
+    expect(failedDefault.error).toBe(expectedError)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it("preserves fabric, dress, and look across smart-recolor while turnaround maps model to look", () => {
+    const fabricChain = validatePlan(
+      [
+        normalizeStepDraft({
+          stepId: "s1",
+          tool: "smart-recolor",
+          images: { image: "fabric-floral" },
+          choices: { mode: "One colour", colour: "Sage" },
+        }),
+        normalizeStepDraft({
+          stepId: "s2",
+          tool: "pattern-texture",
+          images: { pattern: "$step:s1" },
+          choices: { material: "Embroidery" },
+        }),
+      ],
+      LIBRARY,
+      true,
+    )
+    expect(fabricChain.valid).toBe(true)
+    expect(fabricChain.steps[0]?.predictedOutputKind).toBe("fabric")
+
+    const dressChain = validatePlan(
+      [
+        normalizeStepDraft({
+          stepId: "s1",
+          tool: "smart-recolor",
+          images: { image: "dress-slip" },
+          choices: { mode: "One colour", colour: "Navy" },
+        }),
+        normalizeStepDraft({
+          stepId: "s2",
+          tool: "try-on",
+          images: { dress: "$step:s1", model: "model-ava" },
+        }),
+      ],
+      LIBRARY,
+      true,
+    )
+    expect(dressChain.valid).toBe(true)
+    expect(dressChain.steps[0]?.predictedOutputKind).toBe("dress")
+
+    const lookStep = validatePlan(
+      [
+        normalizeStepDraft({
+          stepId: "s1",
+          tool: "smart-recolor",
+          images: { image: "look-ava-slip" },
+          choices: { mode: "One colour", colour: "Black" },
+        }),
+      ],
+      LIBRARY,
+      true,
+    )
+    expect(lookStep.valid).toBe(true)
+    expect(lookStep.steps[0]?.predictedOutputKind).toBe("look")
   })
 })
