@@ -18,6 +18,12 @@ class Optional extends Component<{ children: ReactNode }, { failed: boolean }> {
 
 type Props = { running: boolean; id?: string; src?: string }
 
+function currentTheme(): "light" | "dark" {
+  const attr = document.documentElement.dataset.theme
+  if (attr === "light" || attr === "dark") return attr
+  return matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"
+}
+
 /**
  * What the result frame does during a run, in one pixel language:
  * the old image (if any) breaks into img-fx's churning grid, the grid churns while the tool works,
@@ -26,8 +32,13 @@ type Props = { running: boolean; id?: string; src?: string }
  */
 export function GeneratingImage({ running, id, src }: Props) {
   const handle = useRef<ImageGenerationHandle | null>(null)
-  // The shader fades out colours near the card's, so it gets the frame's own grey from the theme.
-  const [cardBg] = useState(() => getComputedStyle(document.documentElement).getPropertyValue("--muted").trim())
+  const [theme, setTheme] = useState<"light" | "dark">(currentTheme)
+  useEffect(() => {
+    const observer = new MutationObserver(() => setTheme(currentTheme()))
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] })
+    return () => observer.disconnect()
+  }, [])
+  const cardBg = theme === "light" ? "#f9f9f9" : "#19191c"
   const [stage, setStage] = useState<"off" | "run" | "end">("off")
   const [run, setRun] = useState(0) // a fresh img-fx instance per run
   // What was showing when the run started. Compared by id: demo results reuse the same file.
@@ -80,7 +91,7 @@ export function GeneratingImage({ running, id, src }: Props) {
             key={run}
             ref={attach}
             preset="pixels-organic"
-            theme="light"
+            theme={theme}
             cardBg={cardBg}
             images={stage === "end" ? (target ? [target] : []) : before.current.src ? [before.current.src] : []}
             onCycle={(e) => {

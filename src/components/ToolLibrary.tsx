@@ -79,7 +79,7 @@ function PexelsSection({ assets, selectedId, onSelect, onLoad }: Pick<GridProps,
   return (
     <AssetGrid kind="model" title="Pexels models" assets={assets} selectedId={selectedId} onSelect={onSelect}>
       {assets.length === 0 && (
-        <div className="flex flex-col gap-2 rounded-lg border border-dashed p-2.5 text-xs text-muted-foreground">
+        <div className="flex flex-col gap-2 rounded-xl border border-dashed border-[var(--pal-line-secondary)] bg-[var(--studio-fill)] p-2.5 text-xs text-charcoal">
           <p>Eight full-body stock models, free under the Pexels License. They are reference only: the licence doesn't include the person's consent for try-on.</p>
           <Button variant="outline" size="sm" onClick={load} loading={loading} disabled={loading}>
             Load Pexels models
@@ -130,14 +130,14 @@ export function ToolLibrary({
   const pick = (kind: Kind) => (id: string) => onSelect(kind, id)
   return (
     <div className="flex flex-col gap-5">
-      <Listbox aria-label="Tools" value={tool?.id ?? ALL} onValueChange={(v) => onOpen(v === ALL ? null : v)}>
+      <Listbox aria-label="Tools" className="tool-nav" value={tool?.id ?? ALL} onValueChange={(v) => onOpen(v === ALL ? null : v)}>
         <ListboxItem value={ALL}>
-          <span className="grid size-9 shrink-0 place-items-center rounded-md bg-muted [&_svg]:size-4"><LayoutGrid aria-hidden /></span>
+          <span className="tool-nav-badge grid size-8 shrink-0 place-items-center rounded-full [&_svg]:size-4"><LayoutGrid aria-hidden /></span>
           <span className="text-xs font-medium">All tools</span>
         </ListboxItem>
         {shortcuts.map((t) => (
           <ListboxItem key={t.id} value={t.id}>
-            <span className="grid size-9 shrink-0 place-items-center rounded-md bg-muted [&_svg]:size-4"><ToolIcon id={t.id} /></span>
+            <span className="tool-nav-badge grid size-8 shrink-0 place-items-center rounded-full [&_svg]:size-4"><ToolIcon id={t.id} /></span>
             <span className="truncate text-xs font-medium">{t.name}</span>
           </ListboxItem>
         ))}

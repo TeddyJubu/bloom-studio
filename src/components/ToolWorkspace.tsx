@@ -32,7 +32,7 @@ function SlotCard({ slot, asset, small, target, onTarget, onClear }: SlotProps) 
       <span className={CAPTION}>{slot.label}{slot.optional && <span> (optional)</span>}</span>
       {asset
         ? <img src={asset.src} alt="" className={cn("aspect-[3/4] w-full rounded-xl object-cover", asset.kind === "sketch" && "bg-white object-contain")} />
-        : <span className="slot-empty grid aspect-[3/4] place-items-center rounded-xl border border-dashed p-2 text-center text-xs text-muted-foreground">{target || !onTarget ? "Pick an image in the library" : "Choose, then pick an image"}</span>}
+        : <span className="slot-empty grid aspect-[3/4] place-items-center rounded-xl border border-dashed p-2 text-center text-xs text-charcoal">{target || !onTarget ? "Pick an image in the library" : "Choose, then pick an image"}</span>}
       {asset && <span className="truncate text-xs font-medium">{asset.name}</span>}
     </>
   )
@@ -183,7 +183,7 @@ export function ToolWorkspace(props: Props) {
               <div className="grid min-h-0 flex-1 place-items-center [container-type:size]">
                 <div
                   className={cn(
-                    "result-frame relative grid aspect-[3/4] w-[min(100cqw,75cqh)] place-items-center overflow-hidden rounded-2xl ring-1 ring-foreground/10",
+                    "result-frame relative grid aspect-[3/4] w-[min(100cqw,75cqh)] place-items-center overflow-hidden rounded-2xl shadow-(--studio-ring)",
                     asset?.kind === "sketch" ? "bg-white" : "bg-muted",
                     asset && asset.kind !== "sketch" && "see-through",
                   )}

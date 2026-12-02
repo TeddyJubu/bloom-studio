@@ -68,7 +68,7 @@ function AssetRights({ asset }: { asset: Asset }) {
 
 export function RightsPanel({ assets }: { assets: Asset[] }) {
   return (
-    <Card className="gap-0 py-0">
+    <Card className="studio-rights gap-0 py-0">
       <div className="px-4 py-3.5">
         <h2 className="text-sm font-w450">Rights & credits</h2>
         <p className="text-xs text-muted-foreground">For the images in this tool</p>
@@ -80,7 +80,7 @@ export function RightsPanel({ assets }: { assets: Asset[] }) {
           : <p className="p-4 text-xs text-muted-foreground">Pick images in the library to see their source and licence.</p>}
       </div>
       <Separator />
-      <div className="flex flex-col gap-2 p-4 text-xs text-muted-foreground">
+      <div className="flex flex-col gap-2 p-4 text-xs text-charcoal">
         <h3 className="flex items-center gap-1.5 text-foreground">
           <ShieldCheck className="size-3.5" aria-hidden /> How the studio respects copyright
         </h3>

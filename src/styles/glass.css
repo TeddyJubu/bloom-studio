@@ -7,6 +7,9 @@
   position: relative;
   isolation: isolate;
   background: #1c1c1c url("/backgrounds/agent-blend.jpg") center / cover no-repeat;
+}
+/* The phone drawer renders in a portal outside the shell, so it takes the same tokens by name. */
+:is(#root > .studio-shell, .studio-drawer) {
   --glass-blur: blur(14px) saturate(1.25);
   /* Glass is the card colour let through; ink, accent and the pill come from the palette as they are. */
   --background: color-mix(in srgb, var(--pal-card) 55%, transparent);
@@ -122,8 +125,8 @@
 
 /* Light theme panes are frosted glass over Grainient: card colour at 74%, blurred and saturated,
    with a white top highlight and faint outer hairline so the gradient tints panes without cutting text contrast. */
-:root[data-theme="light"] #root > .studio-shell {
-  background: var(--pal-background);
+:root[data-theme="light"] #root > .studio-shell { background: var(--pal-background); }
+:root[data-theme="light"] :is(#root > .studio-shell, .studio-drawer) {
   --glass-blur: blur(20px) saturate(1.5);
   --background: var(--pal-background);
   --card: color-mix(in srgb, var(--pal-card) 74%, transparent);
