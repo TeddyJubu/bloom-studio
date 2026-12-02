@@ -33,7 +33,7 @@
   --space-1: .25rem; --space-2: .5rem; --space-3: .75rem; --space-4: 1rem; --space-5: 1.125rem;
   --space-6: 1.25rem; --space-8: 1.5rem; --space-10: 2rem; --space-12: 2.5rem;
   --control-height-sm: 2rem; --control-height-md: 2.5rem; --control-height-lg: 2.75rem;
-  --font-body: var(--font-geist-sans);
+  --font-body: var(--font-sans);
   --text-field: .875rem; --text-field-floor: 0px;
   --tracking-body: -.01em; --leading-body: 1.4;
 

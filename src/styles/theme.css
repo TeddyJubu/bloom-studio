@@ -1,5 +1,8 @@
 @import "tailwindcss";
-@import "@fontsource-variable/geist";
+@import "@fontsource-variable/instrument-sans";
+@import "@fontsource-variable/instrument-sans/wght-italic.css";
+@import "@fontsource-variable/funnel-sans";
+@import "@fontsource-variable/funnel-sans/wght-italic.css";
 @import "@fontsource-variable/geist-mono";
 
 /* The palette follows the system setting by itself; dark: utilities stay off unless .dark is set. */
@@ -29,9 +32,10 @@
   --color-carbon: var(--pal-ink);
   --color-terminal-green: var(--pal-good);
 
-  --font-geist-sans: "Geist Variable", "Geist Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  /* Instrument Sans for reading, Funnel Sans for headings, Geist Mono for stamps. */
+  --font-sans: "Instrument Sans Variable", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Funnel Sans Variable", var(--font-sans);
   --font-geist-mono: "Geist Mono Variable", "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
   --font-weight-w450: 450;
 
@@ -165,5 +169,6 @@
 @layer base {
   * { @apply border-border outline-ring/50; }
   body { @apply bg-background text-foreground; }
-  html { @apply font-sans; font-feature-settings: "calt" 0, "rlig", "ss11"; }
+  html { @apply font-sans; }
+  :where(h1, h2, h3, .text-heading, .text-heading-lg) { font-family: var(--font-display); }
 }

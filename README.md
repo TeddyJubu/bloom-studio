@@ -16,7 +16,8 @@
 - `src/lib/rights.ts` decides which images may be used.
 - `src/styles/theme.css` holds the design tokens and the `stamp` utility; `refine.css`
   applies them. House rules: monochrome plus terminal green for ✓, rings instead of
-  shadows, weight 500 at most, Geist Sans to read and Geist Mono (`stamp`) for labels.
+  shadows, weight 500 at most, Instrument Sans to read, Funnel Sans for headings and
+  Geist Mono (`stamp`) for labels.
   Corners: 6px tags, 10px thumbnails, 14px controls, 20px panels and cards, 24px
   dialogs. Controls are 32px or 40px tall. Status differs by glyph and value, never by
   hue alone.

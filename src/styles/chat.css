@@ -90,6 +90,12 @@
     max-height: 32svh;
     min-height: 0;
   }
+  /* One header row (logo, name, buttons) instead of two, so the item list under the tabs isn't one item tall
+     and lost in the scroll fade. */
+  .studio-sidebar > :first-child { flex-direction: row; align-items: center; padding-block: 10px; }
+  .studio-sidebar > :first-child > :first-child { display: contents; }
+  .studio-sidebar > :first-child > :last-child { flex: 1; }
+  .studio-sidebar > :first-child .ml-auto { order: 1; }
 
   #root > .studio-shell > #studio-main {
     grid-column: 1;
