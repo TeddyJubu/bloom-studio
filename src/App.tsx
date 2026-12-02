@@ -411,6 +411,7 @@ export function App() {
         onSelect={setSelectedId}
         mode={mode}
         onModeChange={setMode}
+        onToolGroup={(g) => { setGroup(g); open(null); setMode("tools") }}
         settings={
           <SettingsDialog
             onSave={setKeys}
