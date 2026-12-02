@@ -5,6 +5,7 @@ import { AddAssetDialog } from "@/components/AddAssetDialog"
 import { canEditAssetRights, canRemoveAsset } from "@/components/AssetActions"
 import { HistoryArchive } from "@/components/HistoryArchive"
 import { RightsPanel } from "@/components/RightsPanel"
+import { SkyDither } from "@/components/SkyDither"
 import { SettingsDialog } from "@/components/SettingsDialog"
 import { Sidebar, type Mode } from "@/components/Sidebar"
 import { inOrder, resolvePicks, slotFor, type Picks } from "@/components/slots"
@@ -415,6 +416,7 @@ export function App() {
 
   return (
     <div data-mode={mode} className="studio-shell grid h-svh min-h-[680px] min-w-0 grid-cols-[230px_minmax(0,1fr)_250px] gap-3 bg-muted/60 p-3">
+      {mode === "agent" && <SkyDither />}
       <Sidebar
         entries={visibleEntries}
         selectedId={selectedEntry?.id}

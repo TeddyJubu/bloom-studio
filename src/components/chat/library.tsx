@@ -797,7 +797,7 @@ function ToolPlanCard({
             const blocked = !validation.valid || isStreaming || !runsLoaded || !sessionId
             return (
               // The agent's one next step, so it glows; it holds still until the plan can run.
-              <NoiseBackground containerClassName="rounded-[18px] p-1" animating={!blocked}>
+              <NoiseBackground containerClassName={cn("rounded-[18px] p-1", blocked && "glow-idle")} gradientColors={SKY_GLOW} animating={!blocked}>
                 <UiButton
                   type="button"
                   disabled={blocked}
@@ -862,7 +862,7 @@ const AssetStripComp = defineComponent({
           <span className="stamp text-muted-foreground">{items.length}</span>
         </div>
         {items.length > 0 ? (
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(108px,1fr))] gap-2.5">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(132px,1fr))] gap-2.5">
             {items.map((asset) => {
               const check = checkRights(asset)
               return (
@@ -1054,6 +1054,9 @@ const ChatBlockComp = defineComponent({
     )
   },
 })
+
+/** The glow on the agent's next step, in the sky background's colours. */
+export const SKY_GLOW = ["#7cc3ec", "#1f6fa3", "#ffffff"]
 
 export const chatLibrary = createLibrary({
   components: [

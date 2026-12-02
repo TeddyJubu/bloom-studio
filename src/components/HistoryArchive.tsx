@@ -41,7 +41,7 @@ export function HistoryArchive({ entry, onUse, onOpenTools, query, savedCount, e
         </span>
       </header>
       {error && (
-        <div className="flex items-start gap-2 px-1">
+        <div className="flex items-center gap-2 px-1">
           <Notice className="flex-1" title={error} />
           <Button variant="outline" size="sm" onClick={onRetry}>Retry</Button>
         </div>
@@ -49,7 +49,7 @@ export function HistoryArchive({ entry, onUse, onOpenTools, query, savedCount, e
 
       {entry ? (
         <figure className="mx-auto flex min-h-[12rem] w-full min-w-0 flex-1 flex-col px-1">
-          <div className="flex min-h-[12rem] min-w-0 max-h-[65svh] flex-1 items-center justify-center overflow-hidden rounded-lg bg-muted/40 p-2 ring-1 ring-foreground/5">
+          <div className="history-frame flex min-h-[12rem] min-w-0 max-h-[65svh] flex-1 items-center justify-center overflow-hidden p-2">
             <img
               key={entry.id}
               src={entry.src}
@@ -57,7 +57,7 @@ export function HistoryArchive({ entry, onUse, onOpenTools, query, savedCount, e
               className="h-full w-full max-h-full max-w-full object-contain"
             />
           </div>
-          <figcaption className="flex flex-wrap items-center justify-between gap-3 border-t py-3">
+          <figcaption className="flex flex-wrap items-center justify-between gap-3 py-3">
             <div className="min-w-0 flex-1">
               <h3 className="break-words text-sm font-medium text-foreground">{entry.title}</h3>
               <p className="mt-0.5 stamp text-muted-foreground">{entry.detail}</p>
@@ -92,7 +92,7 @@ export function HistoryArchive({ entry, onUse, onOpenTools, query, savedCount, e
             description={query.trim()
               ? "Try another search, or open Tools to make something new."
               : "Images from Tools and Agent appear here. Start with a tool or ask Agent to create an image."}
-            action={<Button variant="outline" onClick={onOpenTools}>Open Tools</Button>}
+            action={<Button variant={query.trim() ? "outline" : "default"} onClick={onOpenTools}>Open Tools</Button>}
           />
         </div>
       )}

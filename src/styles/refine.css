@@ -264,3 +264,11 @@ section[aria-busy="true"] .result-frame::after {
   main div:has(> section[aria-label="Result"]) > svg { rotate: 90deg; }
   section[aria-label="Result"] > div:first-child { flex: none; height: 440px; }
 }
+
+/* ---------- Tools: quiet controls ---------- */
+/* Ghost buttons get a visible fill on hover against the grey page, and no box when pressed. */
+.quiet:hover:not(:disabled),
+.quiet[aria-pressed="true"]:hover:not(:disabled) { background: var(--studio-fill); color: var(--foreground); }
+.quiet[aria-pressed="true"] { border-color: transparent; color: var(--foreground); }
+/* A primary action that can't run yet: a flat grey with readable text, not a faded black. */
+.run-button:disabled:not([aria-busy="true"]) { opacity: 1; border-color: transparent; background: var(--color-hairline); color: var(--color-stone); }

@@ -1,14 +1,14 @@
 /* Tools gallery and tool pages. Unlayered and imported after refine.css. */
 
 /* The gallery has no right panel, so it takes that column too. */
-#root > div > main:last-child { grid-column: 2 / -1; }
-@media (width < 700px) { #root > div > main:last-child { grid-column: 1 / -1; } }
+.studio-shell[data-mode="tools"] > main:has(.gallery-hero) { grid-column: 2 / -1; }
+@media (width < 700px) { .studio-shell[data-mode="tools"] > main:has(.gallery-hero) { grid-column: 1 / -1; } }
 
 /* ---------- Gallery ---------- */
 .gallery-tabs { scrollbar-width: none; }
 .tool-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
   gap: 1rem;
   padding: .25rem .25rem 1.5rem;
 }
@@ -39,6 +39,9 @@
 }
 .tool-badge svg { width: 1rem; height: 1rem; }
 .tool-pin { position: absolute; z-index: 1; top: .625rem; right: .625rem; }
+/* Over a picture the pin keeps a surface, so it reads on any photo. */
+.tool-pin .pin-button,
+.tool-pin .pin-button:hover:not(:disabled) { background: var(--card); color: var(--foreground); box-shadow: var(--studio-ring); }
 /* Shown on hover, but never hidden from touch or the keyboard, or once pinned. */
 @media (hover: hover) {
   .tool-card:not(:hover, :focus-within) .tool-pin:not(:has([aria-pressed="true"])) { opacity: 0; }
@@ -114,7 +117,11 @@
 .slot-card img, .slot-empty { object-position: 50% 0; }
 .slot-card > button { cursor: pointer; }
 /* The column is barely wider than the longest label. */
-.slot-card .tone { max-width: 100%; letter-spacing: 0; }
+.slot-card .tone { max-width: 100%; padding-inline: .375rem .5rem; letter-spacing: 0; }
+.slot-card.w-24 .tone { font-size: 10px; }
+.tool-slots.grid { gap: 1rem .75rem; }
+/* "(optional)" reads as an aside, not a second shout. */
+.slot-card :is(button, div) > .stamp:first-child > span { text-transform: none; letter-spacing: 0; color: var(--color-stone); }
 .slot-card > button[aria-pressed="true"] :is(img, .slot-empty) { box-shadow: var(--studio-selected-image); }
 .slot-empty { border-color: var(--color-ash); }
 /* Over the picture, clear of a label that wraps. */
@@ -128,7 +135,7 @@ section[aria-label="Result"] > .result-strip { justify-content: safe center; }
 @media (width < 700px) {
   /* Full height is for side-by-side columns; here the page scrolls instead. */
   .tool-page { overflow: visible; }
-  .tool-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  .tool-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); }
   .tool-stage { min-height: 0; }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -65,7 +65,7 @@ import { TOOLBOX } from "@/lib/tools"
 import type { Asset, Kind } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { ChatRuntimeContext, MessageIdContext, type StudioActivityRef } from "./context"
-import { chatLibrary } from "./library"
+import { chatLibrary, SKY_GLOW } from "./library"
 import { ProseBlock } from "./ProseBlock"
 
 const UPLOAD_MENU: { kind: Kind; label: string }[] = [
@@ -843,7 +843,7 @@ export function AgentChat({
             <Status tone={serverStatus === "online" ? "ok" : "warn"}>
               {serverStatus === "online" ? "Sunday online" : serverStatus === "checking" ? "Checking Sunday…" : "Sunday offline"}
             </Status>
-            <span className="rounded-md bg-card px-2.5 py-1 stamp text-charcoal ring-1 ring-border">
+            <span className="rounded-full bg-card px-2.5 py-1 stamp text-charcoal ring-1 ring-border">
               {connected ? "Full mode · fal.ai key set" : "Demo mode · fal.ai key needed for paid runs"}
             </span>
             {agent.messages.length > 0 && (
@@ -1040,10 +1040,10 @@ export function AgentChat({
               onValueChange={(value) => setComposer(value)}
               onSubmit={(value) => void sendMessage(value)}
               placeholder="Ask the agent to design, try on, swap fabric, or chain studio tools…"
-              className="agent-textarea w-full resize-none rounded-md border border-graphite bg-transparent px-1.5 py-1 text-base text-foreground outline-none placeholder:text-muted-foreground"
+              className="agent-textarea w-full resize-none border-0 bg-transparent px-2.5 pt-2 pb-1 text-base text-foreground outline-none placeholder:text-muted-foreground"
             />
 
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-1.5">
                 <DropdownMenu label="Add image" icon={<Plus className="size-4" />} items={UPLOAD_MENU.map((item) => ({ label: item.label, onSelect: () => setUploadKind(item.kind) }))} />
                 {turnOpen && (
@@ -1062,7 +1062,7 @@ export function AgentChat({
                   const blocked = sending || busy || turnOpen || activityRef.current.sending || activityRef.current.deleting || activityRef.current.mutating || (!composer.trim() && attachedAssets.length === 0)
                   return (
                     // Glows only when there is something to send.
-                    <NoiseBackground containerClassName="rounded-[18px] p-1" animating={!blocked}>
+                    <NoiseBackground containerClassName={cn("agent-send", blocked && "glow-idle")} gradientColors={SKY_GLOW} animating={!blocked}>
                       <Button type="submit" size="icon" aria-label="Send message" disabled={blocked}>
                         {sending || busy || activityRef.current.sending ? <LoaderCircle className="animate-spin" /> : <ArrowUp />}
                       </Button>
@@ -1071,7 +1071,7 @@ export function AgentChat({
                 })()}
               </div>
               {sendError && (
-                <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-card p-2 text-xs text-foreground ring-1 ring-graphite">
+                <div role="alert" className="flex w-full flex-wrap items-center justify-between gap-2 rounded-lg bg-card p-2 text-xs text-foreground ring-1 ring-graphite">
                   <span className="flex min-w-0 flex-1 items-start gap-2">
                     <TriangleAlert className="mt-0.5 size-4 shrink-0 text-charcoal" aria-hidden />
                     <span>Couldn't send your message. Your draft and attachments are still here.</span>

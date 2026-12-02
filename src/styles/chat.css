@@ -57,14 +57,6 @@
   overflow-y: auto;
 }
 
-.agent-textarea:hover {
-  border-color: var(--color-charcoal);
-}
-
-.agent-textarea:focus-visible {
-  border-color: var(--studio-accent);
-}
-
 /* The fan of results is decoration: it goes when the text needs the room. */
 .agent-showcase img {
   object-position: 50% 0;
@@ -242,6 +234,10 @@
   letter-spacing: 0.071em;
   text-transform: uppercase;
   color: var(--color-stone);
+  /* Room for the focus outline, without moving the label off the card's edge. */
+  margin-inline: -.25rem;
+  padding: .125rem .25rem;
+  border-radius: var(--radius-nav);
   cursor: pointer;
 }
 
@@ -466,4 +462,195 @@
 
 @media (prefers-reduced-motion: reduce) {
   .t-msg-dot { animation: none; opacity: .6; }
+}
+
+/* ---------- Agent page: sky photo with light frosted glass ----------
+   Only the agent view. The colour roles are re-pointed here, so every bg-card,
+   ring and text colour inside picks up the sky without touching the components. */
+/* #root: refine.css paints every #root > div with the page colour. */
+#root > .studio-shell[data-mode="agent"] {
+  background: #2f88ba url("/backgrounds/agent-sky.jpg") center / cover no-repeat;
+  --glass-blur: blur(14px) saturate(1.25);
+  --background: rgb(255 255 255 / .55);
+  --card: rgb(255 255 255 / .42);
+  --muted: rgb(255 255 255 / .38);
+  --accent: rgb(255 255 255 / .5);
+  --border: rgb(255 255 255 / .5);
+  --input: rgb(255 255 255 / .5);
+  --nav-hover: rgb(255 255 255 / .45);
+  --foreground: #0c2a40;
+  --card-foreground: #0c2a40;
+  --muted-foreground: #284a60;
+  --primary: #14507a;
+  --bubble-sent: rgb(20 80 122 / .88);
+  --bubble-received: rgb(255 255 255 / .5);
+  --bubble-received-foreground: #0c2a40;
+  --color-charcoal: #213f55;
+  --color-stone: #2e5068;
+  --color-graphite: #5f8299;
+  --color-ash: rgb(255 255 255 / .7);
+  --studio-accent: #14507a;
+  --studio-line: rgb(255 255 255 / .5);
+  --studio-card: 0 0 0 1px rgb(255 255 255 / .55), 0 10px 30px -18px rgb(8 45 75 / .45);
+  --studio-ring: 0 0 0 1px rgb(255 255 255 / .5);
+  --studio-ring-hover: 0 0 0 1px rgb(255 255 255 / .85);
+  /* The greys and black of the house palette, in the sky's navy and glass. */
+  --color-obsidian: #0c2a40;
+  --color-carbon: #0c2a40;
+  --color-hairline: rgb(255 255 255 / .5);
+  --color-paper-white: rgb(255 255 255 / .32);
+  --color-smoke: #6c8ea5;
+  --color-slate: #44687f;
+  /* theme.css, refine.css and arc.css work these out once on :root, from the grey
+     palette; worked out again here they follow the colours above. */
+  --ring: var(--studio-accent);
+  --secondary: rgb(255 255 255 / .5);
+  --destructive: var(--color-obsidian);
+  --studio-fill: rgb(255 255 255 / .35);
+  --studio-selected: 0 0 0 1px var(--studio-accent);
+  --studio-selected-image: 0 0 0 2px rgb(255 255 255 / .9), 0 0 0 3.5px var(--studio-accent);
+  --surface: rgb(255 255 255 / .5);
+  --surface-muted: rgb(255 255 255 / .72);
+  --text-secondary: var(--color-charcoal);
+  --text-muted: var(--color-stone);
+  --border-subtle: var(--border);
+  --border-strong: var(--color-graphite);
+  --accent-strong: var(--color-obsidian);
+  --warning: var(--color-obsidian);
+  --danger: var(--color-obsidian);
+  --info: var(--color-charcoal);
+  --control-on: var(--primary);
+  --control-fill: var(--primary);
+  --control-track: rgb(255 255 255 / .5);
+  --control-thumb-shadow: 0 0 0 1px var(--primary);
+}
+
+/* Status pills: glass, not solid white. */
+.studio-shell[data-mode="agent"] .tone { --surface: rgb(255 255 255 / .55); }
+/* Labels on pictures keep a near-solid ground so they read on any photo. */
+.studio-shell[data-mode="agent"] .photo-tag { background: rgb(255 255 255 / .88); }
+/* Filled buttons take the sky blue of Send, with white text: Arc's uses the page colour,
+   which is glass here. */
+.studio-shell[data-mode="agent"] [class*="_primary_"] {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+/* An outlined button that is off reads fainter than one that is on, not brighter. */
+.studio-shell[data-mode="agent"] [class*="_secondary_"]:disabled {
+  background: rgb(255 255 255 / .22);
+  color: var(--color-stone);
+}
+
+/* The agent view has no right panel: let the chat pane take that column too. */
+@media (width >= 700px) {
+  #root > .studio-shell[data-mode="agent"] > #studio-main { grid-column: 2 / -1; }
+}
+
+/* The chat column gets its own pane so text never sits straight on the photo. */
+.studio-shell[data-mode="agent"] .agent-shell {
+  padding: .875rem 1rem 1rem;
+  border-radius: var(--radius-cards);
+  background: rgb(255 255 255 / .3);
+  box-shadow: var(--studio-card);
+  /* Only a light blur here, so the sky's dither lens (SkyDither) still reads through the big pane. */
+  -webkit-backdrop-filter: blur(3px) saturate(1.15);
+  backdrop-filter: blur(3px) saturate(1.15);
+}
+
+@media (width < 700px) {
+  .studio-shell[data-mode="agent"] .agent-shell { padding: .625rem .5rem .5rem; }
+}
+
+/* ponytail: one blur list; nested panes blur twice, fine at this count. */
+.studio-shell[data-mode="agent"] :is(.studio-sidebar, .bg-card, .agent-reasoning, .agent-scroll-end, .agent-user-bubble) {
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+
+/* Browsers without backdrop-filter get a more solid pane so text keeps its contrast. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .studio-shell[data-mode="agent"] {
+    --card: rgb(255 255 255 / .78);
+    --muted: rgb(255 255 255 / .7);
+  }
+  .studio-shell[data-mode="agent"] .agent-shell { background: rgb(255 255 255 / .6); }
+}
+
+/* ---------- Composer: one glass box, no box inside it ---------- */
+.studio-shell[data-mode="agent"] .agent-composer {
+  gap: .25rem;
+  padding: .375rem .5rem .5rem;
+  border-radius: var(--radius-cards);
+  background: rgb(255 255 255 / .5);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / .65), 0 14px 34px -22px rgb(8 45 75 / .55);
+  transition: background-color .2s, box-shadow .2s;
+}
+
+/* Focus shows on the whole box, since the field has no border of its own. */
+.studio-shell[data-mode="agent"] .agent-composer:focus-within {
+  background: rgb(255 255 255 / .64);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / .9), 0 0 0 4px rgb(20 80 122 / .14), 0 14px 34px -22px rgb(8 45 75 / .55);
+}
+
+/* Add image: a quiet ghost button until it is pointed at. */
+.agent-composer [aria-haspopup="menu"] {
+  border-color: transparent;
+  border-radius: var(--radius-pills);
+  background: transparent;
+  box-shadow: none;
+  color: var(--muted-foreground);
+}
+.agent-composer [aria-haspopup="menu"]:is(:hover, [data-state="open"]) {
+  border-color: transparent;
+  background: rgb(255 255 255 / .6);
+  box-shadow: none;
+  color: var(--foreground);
+}
+
+/* Send: a round button. The glow ring shows only when there is something to send. */
+.agent-send {
+  padding: 3px;
+  border-radius: var(--radius-pills);
+}
+.agent-send [data-slot="button"] {
+  width: 2.25rem;
+  height: 2.25rem;
+  min-height: 0;
+  border: 0;
+  border-radius: var(--radius-pills);
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+/* Send and Approve: no glow ring while there is nothing to do. */
+.glow-idle {
+  background: transparent;
+  box-shadow: none;
+}
+.glow-idle > :not(:last-child) {
+  display: none;
+}
+.glow-idle [data-slot="button"]:disabled {
+  background: rgb(255 255 255 / .55);
+  color: var(--muted-foreground);
+  opacity: 1;
+}
+
+/* SkyDither: the sky photo redrawn in WebGL, with a dither lens under the cursor.
+   It sits behind every pane (z-index -1 inside the shell's own stacking context), so the glass blurs it too.
+   Until the photo is in, the canvas stays hidden and the CSS photo shows. */
+#root > .studio-shell[data-mode="agent"] {
+  position: relative;
+  isolation: isolate;
+}
+.sky-dither {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.sky-dither:not([data-ready]) {
+  visibility: hidden;
 }

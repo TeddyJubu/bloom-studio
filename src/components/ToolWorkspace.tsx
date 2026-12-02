@@ -152,7 +152,7 @@ export function ToolWorkspace(props: Props) {
   return (
     <div className={cn("tool-page flex min-h-0 w-full flex-1 flex-col gap-4 overflow-y-auto px-1 pt-1 pb-5", !realTime && "max-w-[760px]")}>
       <div className="flex shrink-0 items-center justify-between">
-        <Button variant="ghost" size="sm" onClick={onBack}><ArrowLeft /> All tools</Button>
+        <Button variant="ghost" size="sm" className="quiet" onClick={onBack}><ArrowLeft /> All tools</Button>
         <PinButton name={tool.name} pinned={pinned} onToggle={onPin} />
       </div>
       <header className="flex shrink-0 items-baseline justify-between gap-3">
@@ -244,7 +244,7 @@ export function ToolWorkspace(props: Props) {
                   <Price label={costLabel} />
                   {reason && <span className="block text-foreground">{reason}</span>}
                 </p>
-                <Button type="submit" size="lg" aria-describedby={hint} loading={running} disabled={!!reason || !!blocked || running}>
+                <Button type="submit" size="lg" className="run-button" aria-describedby={hint} loading={running} disabled={!!reason || !!blocked || running}>
                   <Sparkles />
                   {tool.runLabel}{count > 1 ? ` · ${count} images` : ""}
                 </Button>
