@@ -1,22 +1,20 @@
 import { loadImage, toJpeg } from "../compose"
 import { asPng, cutBackdrop, pad } from "../compose-image"
 import { toMask } from "../compose-mask"
-import { runImage } from "../fal"
+import { editImage, runImage } from "../fal"
 import type { Asset, Kind } from "../types"
 import { dont, DRAWN, ending, GUARD, made, PRODUCT, sentence, together, type Brief, type Outcome, type Slot, type Tool } from "./contract"
 
 export { DRAWN }
 
-const NANO = "fal-ai/nano-banana/edit"
 const CUTOUT = "pixelcut/background-removal"
 const UPSCALE = "fal-ai/recraft/upscale/crisp"
 const BRIA_UPSCALE = "bria/increase-resolution"
 const REMOVE = "fal-ai/object-removal/mask"
-const NANO_PRICE = "About $0.04 per image"
+const EDIT_PRICE = "About $0.05-0.10 per image"
 
 const PICTURE: Slot = { key: "image", label: "Image", kinds: ["look", "dress"] }
-const nano = (prompt: string, image_urls: string[], aspect_ratio = "auto") =>
-  runImage(NANO, { prompt, image_urls, aspect_ratio, output_format: "png", sync_mode: true })
+const edit = (prompt: string, image_urls: string[], ratio = "auto") => editImage(prompt, image_urls, ratio)
 /** A garment stays a garment and a photo stays a photo. */
 const result = (from: Asset, what: string, src: string, kind: Kind = from.kind, demo = false): Outcome =>
   ({ asset: made(kind, `${from.name} · ${what}`, src, [from]), demo })
@@ -75,17 +73,17 @@ export const image: Tool[] = [
   {
     id: "image-editor", name: "AI Fashion Image Editor", groups: ["Image Editing"],
     description: "Changes what you describe and keeps the rest. The model redraws the whole picture, so small details can shift.",
-    inputs: [PICTURE], makes: "look", runLabel: "Edit image", price: NANO_PRICE,
+    inputs: [PICTURE], makes: "look", runLabel: "Edit image", price: EDIT_PRICE,
     note: { label: "What to change", placeholder: "e.g. make the coat navy (no brand names or logos)", required: true },
-    make: async ({ image: a }, { note }) => result(a, "edited", await nano(
+    make: async ({ image: a }, { note }) => result(a, "edited", await edit(
       `Edit this fashion image. Make only this change: ${sentence(note)}. Keep everything else the same, including framing, light and background. ${dont("leave any of the old version showing under, over or beside the change", "change anything that wasn't asked for", "crop, zoom or shift the picture", "change the person's pose or expression")} ${GUARD}`, [await toJpeg(a.src)])),
   },
   {
     id: "extractor", name: "Clothing Extractor", groups: ["Garment Design", "Image Editing"],
     description: "Shows one garment from a photo by itself, without the person. Hidden parts are the model's guess.",
-    inputs: [{ key: "image", label: "Photo", kinds: ["look"] }], makes: "dress", runLabel: "Extract garment", price: NANO_PRICE,
+    inputs: [{ key: "image", label: "Photo", kinds: ["look"] }], makes: "dress", runLabel: "Extract garment", price: EDIT_PRICE,
     note: { label: "Which garment", placeholder: "e.g. the jacket" },
-    make: async ({ image: a }, { note }) => result(a, "garment", await nano(
+    make: async ({ image: a }, { note }) => result(a, "garment", await edit(
       `Take ${note ? `this garment from the photo: ${sentence(note)}` : "the main garment from the photo"}. Show only that garment, front view, as if photographed empty. Keep its cut, colour, fabric, print and details. Leave out the person, every body part and everything else. ${dont("keep other clothes, layers, shoes, jewellery or bags", "keep the photo's background, shadow of the person or pose", "invent sleeves, straps or details that aren't visible", "change the colour, print or length")} ${PRODUCT}`,
       [await toJpeg(a.src)], "3:4"), "dress"),
   },
@@ -103,11 +101,11 @@ export const image: Tool[] = [
     id: "white-background", name: "White Background Maker", groups: ["E-commerce Visuals", "Image Editing"],
     description: "Puts clothing, bags, shoes or accessories on white. A cut-out keeps pegs and creases. A redraw removes pegs and hangers, but details can shift.",
     inputs: [{ key: "image", label: "Product photo", kinds: ["dress"] }], makes: "dress", runLabel: "Make white background",
-    price: "About $0.02 cut out, or $0.06 redrawn", priceFor: ({ choice }) => (choice.method === REDRAW ? "About $0.06 per image" : "About $0.02 per image"),
+    price: "About $0.02 cut out, or $0.07-0.12 redrawn", priceFor: ({ choice }) => (choice.method === REDRAW ? "About $0.07-0.12 per image" : "About $0.02 per image"),
     choices: [{ id: "method", label: "Method", options: [CUT, REDRAW] }],
     make: async ({ image: a }, { choice }) => {
       const photo = await toJpeg(a.src), redraw = choice.method === REDRAW
-      const product = !redraw ? photo : await nano(
+      const product = !redraw ? photo : await edit(
         `Show the main product in this photo (clothing, bag, shoes or accessory) as a shop's catalogue photo: complete, straightened, centred and seen from the same side, on pure white (#ffffff). Remove whatever holds it up or lies around it. Keep its cut, proportions, colour, fabric or material, print and details. ${dont("keep pegs, hangers, lines, hooks or the old background", "add a label, tag, lettering, belt, pockets, hardware or trim", "change the colour or lighten the print", "tint the background or add a horizon")} ${PRODUCT.replace("plain light backdrop", "plain white backdrop")}`, [photo], "3:4")
       // The model's white is slightly off, so a redraw is cut out as well. If that fails, the paid redraw is kept.
       const { src, message } = await onWhite(product).catch((e: Error) => {
@@ -124,24 +122,24 @@ export const image: Tool[] = [
   {
     id: "background-changer", name: "Background Changer", groups: ["Image Editing", "E-commerce Visuals"],
     description: "Puts the subject in front of a new background. The model redraws the picture, so small details can shift.",
-    inputs: [PICTURE], makes: "look", runLabel: "Change background", price: NANO_PRICE,
+    inputs: [PICTURE], makes: "look", runLabel: "Change background", price: EDIT_PRICE,
     choices: [{ id: "backdrop", label: "Background", options: [...Object.keys(BACKDROP), OWN] }],
     note: { label: "Your background or extra detail", placeholder: "e.g. a white gallery with tall windows" },
     count: ({ note, choice }) => (choice.backdrop === OWN && !note ? 0 : 1),
     make: async ({ image: a }, { note, choice }) => {
       const scene = [BACKDROP[choice.backdrop], sentence(note)].filter(Boolean).join(", ")
-      return result(a, "new background", await nano(
+      return result(a, "new background", await edit(
         `Replace only the background of this image with ${scene}. Keep the subject's position, size, pose and clothing the same, and match the light to the new background. ${dont("leave any of the old background, its shadow or a halo around the subject", "let the background show through the subject", "change, crop or resize the subject", "add people, animals or objects in front of the subject")} ${GUARD}`, [await toJpeg(a.src)]))
     },
   },
   {
     id: "extender", name: "Image Extender", groups: ["Image Editing"],
     description: "Fills in around a picture to make a wider or taller one. The added parts are invented, and the original can shift slightly.",
-    inputs: [PICTURE], makes: "look", runLabel: "Extend image", price: NANO_PRICE,
+    inputs: [PICTURE], makes: "look", runLabel: "Extend image", price: EDIT_PRICE,
     choices: [{ id: "shape", label: "New shape", options: Object.keys(SHAPE), initial: "16:9" }],
     make: async ({ image: a }, { choice }) => {
       const shape = Object.hasOwn(SHAPE, choice.shape) ? choice.shape : "16:9"
-      return result(a, shape, await nano(
+      return result(a, shape, await edit(
         `The middle of this picture is the original. The smeared bands at its edges are placeholders. Replace the bands completely with a natural continuation of the scene, matching its colour, light and grain so no seam or darker area shows. Keep the original the same size, in the same place and unchanged. ${dont("add people", "leave smears, stripes, seams, frames or blurred bands", "mirror or repeat the subject", "move, crop, resize or redraw the original")} ${GUARD}`,
         [await pad(a.src, SHAPE[shape])], shape))
     },
@@ -167,7 +165,7 @@ export const image: Tool[] = [
   {
     id: "illustration", name: "Fashion Illustration", groups: ["Garment Design", "Image Editing"],
     description: "Redraws a photo or garment as a fashion illustration. A drawing for mood and presentation, not a technical flat.",
-    inputs: [PICTURE], makes: "look", runLabel: "Illustrate", price: NANO_PRICE,
+    inputs: [PICTURE], makes: "look", runLabel: "Illustrate", price: EDIT_PRICE,
     choices: [
       { id: "type", label: "Type", options: ["Sketch", "Color"] },
       { id: "sketch", label: "Style", options: styles(true), menu: true, when: { id: "type", is: "Sketch" } },
@@ -175,14 +173,14 @@ export const image: Tool[] = [
     ],
     make: async ({ image: a }, { choice }) => {
       const style = STYLE[choice.type === "Color" ? choice.color : choice.sketch] ?? STYLE["Design Sketch"]
-      return result(a, "illustration", await nano(
+      return result(a, "illustration", await edit(
         `Redraw this whole image by hand as ${style.look}. It is a raw sketch made quickly by a person's hand: lines wobble, overshoot, break and restart, pressure varies, fills miss the edges, and hair, shoes and hems trail off unfinished. Bare paper inside a garment is paper, never skin. ${style.mono ? "" : "Fill all skin with a full layer of the person's own skin tone, exactly as light or dark as in the photo, with no bare paper showing through it. "}Draw anyone's eyes, nose and mouth with a few simple marks. Draw it on plain white paper, and leave the paper bare around the subject. Draw everything in that medium, including the face, hair, skin and clothing: simplified, with visible marks of the medium and no photographic texture. It must not look like a photo, or a photo on a painted background. Keep the garment's cut, print and details${style.mono ? "" : ", its colour, everyone's skin tone and hair colour,"} and the same pose and framing.${style.mono ? " Use only black, white and grey." : ""} ${dont("trace the photo or tidy the lines into clean, digital edges", "leave any photographic part, smooth shading or glossy highlight", "draw a background, floor line, cast shadow or frame", "leave out a person's eyes, nose or mouth", style.mono ? "use any colour, even the garment's own" : "lighten, darken or change anyone's skin tone", "change the garment's design, or add a print or texture it doesn't have", "add a signature, notes or a second figure")} ${DRAWN}`, [await toJpeg(a.src)]), "look")
     },
   },
   {
     id: "smart-recolor", name: "Smart Recolor", groups: ["Image Editing", "Fabric & Pattern"],
     description: "Changes the colour of a garment or pattern while keeping its fabric, texture and folds. The model redraws the picture, so small details can shift.",
-    inputs: [{ key: "image", label: "Image", kinds: ["look", "dress", "fabric"] }], makes: "look", runLabel: "Recolour", price: NANO_PRICE,
+    inputs: [{ key: "image", label: "Image", kinds: ["look", "dress", "fabric"] }], makes: "look", runLabel: "Recolour", price: EDIT_PRICE,
     choices: [
       { id: "mode", label: "Mode", options: ["One colour", "Three colourways"] },
       { id: "colour", label: "Colour", options: COLOURS, menu: true, when: { id: "mode", is: "One colour" } },
@@ -192,7 +190,7 @@ export const image: Tool[] = [
     make: async ({ image: a }, { note, choice }) => {
       const photo = await toJpeg(a.src)
       const what = sentence(note) || "the main garment or pattern"
-      const recolour = (to: string) => nano(
+      const recolour = (to: string) => edit(
         `Recolour ${what} in this image to ${to}. Change only colour: keep fabric texture, shading, folds, print layout and everything else the same. ${dont("change anything but colour", "leave patches of the old colour", "flatten the shading or texture", "recolour skin, hair or background")} ${ending(a.kind)}`,
         [photo])
       if (choice.mode === "Three colourways") {

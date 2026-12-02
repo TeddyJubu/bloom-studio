@@ -9,6 +9,7 @@ import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto"
 import { readFileSync } from "node:fs"
 import { createServer } from "node:http"
 import { DatabaseSync } from "node:sqlite"
+import { checkWith } from "../src/lib/haiku-check.mjs"
 import { prepareFalInput } from "../src/lib/fal-upload.mjs"
 
 const MAX_BODY = 60 * 1024 * 1024
@@ -21,9 +22,8 @@ const FAL_TIMEOUT = 180_000
  * Charged before the request, refunded if fal.ai refuses it. Endpoints not listed are refused.
  */
 export const PRICES = {
-  "microsoft/mai-image-2.7/text-to-image": 70_000, // billed in "units"; the studio sees $0.04-0.07
-  "microsoft/mai-image-2.7/edit": 80_000, // plus input image tokens
-  "fal-ai/nano-banana/edit": 39_800,
+  "openai/gpt-image-2.6/flare/text-to-image": 100_000, // tokens: about $0.04-0.05 of output at high, plus reasoning
+  "openai/gpt-image-2.6/flare/edit": 150_000, // plus up to three reference images at $8 per million tokens
   "bria/fibo-edit/sketch_to_colored_image": 40_000,
   "bria/fibo-edit-1.5/virtual-try-on": 40_000,
   "pixelcut/background-removal": 16_000,
@@ -83,7 +83,8 @@ export function addUser(db, name, password, budgetDollars) {
     .run(name, hash(password), budgetDollars === null ? null : Math.round(budgetDollars * 1_000_000), now, now)
 }
 
-export function handler(db, { owner = "studio", password, falKey, fetchFal = fetch } = {}) {
+/** `check(job)` is Haiku looking at a finished picture (see src/lib/haiku-check.mjs); left out, /check is off. */
+export function handler(db, { owner = "studio", password, falKey, fetchFal = fetch, check } = {}) {
   const list = db.prepare("SELECT asset, created_at FROM images WHERE owner = ? ORDER BY created_at DESC, rowid DESC")
   const image = db.prepare("SELECT type, bytes FROM images WHERE id = ? AND owner = ?")
   const insert = db.prepare("INSERT OR IGNORE INTO images (id, type, bytes, asset, created_at, owner) VALUES (?, ?, ?, ?, ?, ?)")
@@ -155,6 +156,14 @@ export function handler(db, { owner = "studio", password, falKey, fetchFal = fet
         return send(201, { asset: rest, createdAt })
       }
       if (req.method === "POST" && path.startsWith("/fal/")) return await fal(name, path.slice(5), req, send)
+      if (req.method === "POST" && path === "/check") {
+        // ponytail: not charged to the budget. A Haiku look costs well under a cent; charge it if that changes.
+        if (!check) return send(404, { error: "The studio can't check pictures." })
+        const job = JSON.parse(await body(req))
+        if (typeof job?.result !== "string" || typeof job.request !== "string" || !(job.inputs === undefined || Array.isArray(job.inputs)))
+          return send(400, { error: "Send a result, a request and the input images." })
+        return send(200, { problem: await check({ result: job.result, request: job.request, inputs: job.inputs ?? [] }) })
+      }
       return send(404, { error: "Not found." })
     } catch (e) {
       console.error(e)
@@ -233,7 +242,10 @@ if (import.meta.main) {
   } else {
     const port = Number(process.env.HISTORY_PORT ?? 2001)
     const host = process.env.HISTORY_HOST ?? "127.0.0.1"
-    createServer(handler(db, { owner, password: process.env.EVE_BASIC_PASSWORD, falKey: process.env.FAL_KEY }))
+    const { default: Anthropic } = await import("@anthropic-ai/sdk")
+    const claude = process.env.ANTHROPIC_API_KEY ? new Anthropic() : null
+    const check = claude ? (job) => checkWith(claude, job) : undefined
+    createServer(handler(db, { owner, password: process.env.EVE_BASIC_PASSWORD, falKey: process.env.FAL_KEY, check }))
       .listen(port, host, () => console.log(`Studio server on http://${host}:${port}`))
   }
 }

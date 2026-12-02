@@ -46,9 +46,9 @@ describe("chat pricing", () => {
     const tti = toolById("text-to-image")!
     const live = estimateStepCost(tti, { note: "Silk gown", choice: { count: "3" } }, true)
     expect(live.imageCount).toBe(3)
-    expect(live.min).toBeCloseTo(0.12)
-    expect(live.max).toBeCloseTo(0.21)
-    expect(live.label).toBe("~$0.12–$0.21")
+    expect(live.min).toBeCloseTo(0.15)
+    expect(live.max).toBeCloseTo(0.3)
+    expect(live.label).toBe("~$0.15–$0.30")
 
     const tryOn = toolById("try-on")!
     const demo = estimateStepCost(tryOn, { note: "", choice: defaultChoices(tryOn) }, false)
@@ -68,10 +68,10 @@ describe("chat pricing", () => {
       true,
     )
     expect(plan.imageCount).toBe(3)
-    expect(plan.min).toBeCloseTo(0.12)
-    expect(plan.max).toBeCloseTo(0.21)
+    expect(plan.min).toBeCloseTo(0.14)
+    expect(plan.max).toBeCloseTo(0.3)
     expect(plan.hasVectorizingFee).toBe(true)
-    expect(plan.label).toBe("~$0.12–$0.21 + vectorizing fee")
+    expect(plan.label).toBe("~$0.14–$0.30 + vectorizing fee")
   })
 })
 

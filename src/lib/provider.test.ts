@@ -103,7 +103,7 @@ it("connected: renders a sketch with a note on the edit model", async () => {
   const fetch = connect(200, { images: [{ url: "data:image/png;base64,x" }] })
   expect((await provider.sketchToDress(get("sketch-wrap"), " lavender linen ")).asset).toMatchObject({ name: "lavender linen", kind: "dress" })
   expect(fetch).toHaveBeenCalledTimes(1)
-  expect(fetch.mock.calls[0][0]).toBe("https://fal.run/microsoft/mai-image-2.7/edit")
+  expect(fetch.mock.calls[0][0]).toBe("https://fal.run/openai/gpt-image-2.6/flare/edit")
   const body = JSON.parse(fetch.mock.calls[0][1].body)
   expect(body.image_urls).toEqual([`jpeg:${get("sketch-wrap").src}`])
   expect(body.prompt).toContain("Fabric and colour: lavender linen.")
@@ -114,7 +114,7 @@ it("connected: cleans a sketch in one request, with no vectorizing", async () =>
   expect(r).toMatchObject({ demo: false, asset: { kind: "sketch", name: "Wrap dress flat clean", src: "data:image/png;base64,x", derivedFrom: ["sketch-wrap"], rights: { basis: "generated", credit: "Studio sketchbook" } } })
   expect(r.asset?.demoKey).toBeUndefined()
   expect(fetch).toHaveBeenCalledTimes(1)
-  expect(fetch.mock.calls[0][0]).toBe("https://fal.run/microsoft/mai-image-2.7/edit")
+  expect(fetch.mock.calls[0][0]).toBe("https://fal.run/openai/gpt-image-2.6/flare/edit")
   expect(JSON.parse(fetch.mock.calls[0][1].body).image_urls).toEqual([`jpeg:${get("sketch-wrap").src}`])
 })
 it.each([

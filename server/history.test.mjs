@@ -25,7 +25,8 @@ beforeAll(async () => {
     sentToFal.push({ url, key: init.headers.authorization })
     return new Response(JSON.stringify({ images: [{ url: "https://fal.media/x.png" }] }), { status: falStatus })
   }
-  server = createServer(handler(db, { password: "pw", falKey: "secret", fetchFal }))
+  const check = async ({ result, request, inputs }) => (result.endsWith("bad.jpg") ? `wrong for ${request} with ${inputs.length} inputs` : null)
+  server = createServer(handler(db, { password: "pw", falKey: "secret", fetchFal, check }))
   await new Promise((r) => server.listen(0, "127.0.0.1", r))
   base = `http://127.0.0.1:${server.address().port}`
 })
@@ -70,16 +71,24 @@ describe("studio server", () => {
     expect((await fetch(`${base}/history`, { method: "POST", headers: owner, body: "{" })).status).toBe(400)
   })
 
+  it("checks a picture for a signed-in user, and refuses bad bodies", async () => {
+    expect(await (await post("/check", { result: "https://fal.media/ok.jpg", request: "a dress" }, teddy)).json()).toEqual({ problem: null })
+    expect(await (await post("/check", { result: "https://fal.media/bad.jpg", request: "a dress", inputs: ["x"] }, teddy)).json())
+      .toEqual({ problem: "wrong for a dress with 1 inputs" })
+    expect((await post("/check", { request: "a dress" }, teddy)).status).toBe(400)
+    expect((await fetch(`${base}/check`, { method: "POST", body: "{}" })).status).toBe(401)
+  })
+
   it("runs fal.ai on the studio's key and stops at the budget", async () => {
-    const run = () => post("/fal/fal-ai/nano-banana/edit", { prompt: "x" }, teddy)
+    const run = () => post("/fal/bria/fibo-edit-1.5/virtual-try-on", { prompt: "x" }, teddy)
     const first = await run()
     expect(first.status).toBe(200)
     expect(await first.json()).toEqual({ images: [{ url: "https://fal.media/x.png" }] }) // fal.ai's reply, unchanged
-    expect(sentToFal.at(-1)).toEqual({ url: "https://fal.run/fal-ai/nano-banana/edit", key: "Key secret" })
-    expect((await me(teddy)).spent).toBeCloseTo(0.0398)
+    expect(sentToFal.at(-1)).toEqual({ url: "https://fal.run/bria/fibo-edit-1.5/virtual-try-on", key: "Key secret" })
+    expect((await me(teddy)).spent).toBeCloseTo(0.04)
     falStatus = 422
     expect((await run()).status).toBe(422)
-    expect((await me(teddy)).spent).toBeCloseTo(0.0398) // refused, so refunded
+    expect((await me(teddy)).spent).toBeCloseTo(0.04) // refused, so refunded
     falStatus = 200
     await run()
     const over = await run() // a third would pass $0.10
