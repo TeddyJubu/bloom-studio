@@ -25,7 +25,9 @@ export function HistoryArchive({ entry, onUse, onOpenTools, query, savedCount, e
   const asset = entry?.asset
   const rights = asset ? checkRights(asset) : undefined
   const compatibleTools =
-    asset && rights?.allowed ? TOOLBOX.filter((tool) => slotFor(tool, asset.kind)) : []
+    asset && rights?.allowed
+      ? TOOLBOX.filter((tool) => slotFor(tool, asset.kind) && (!tool.only || tool.only.includes(asset.rights.basis)))
+      : []
 
   return (
     <section className="flex min-h-0 w-full min-w-0 flex-1 flex-col gap-3 overflow-y-auto pt-1">

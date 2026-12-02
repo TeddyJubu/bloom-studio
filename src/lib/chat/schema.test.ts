@@ -1,6 +1,8 @@
 import { createParser } from "@openuidev/lang-core"
 import { describe, expect, it } from "vitest"
+import agentInstructions from "../../../agent/instructions"
 import instructions from "../../../agent/instructions.ts?raw"
+import { TOOLBOX } from "../tools"
 import { fullNote, needsPick, normalizeStepDraft } from "./runner"
 import { chatCoreLibrary, getChatOpenUIPrompt } from "./schema"
 
@@ -92,5 +94,28 @@ describe("step options and notes", () => {
     expect(needsPick(normalizeStepDraft({ stepId: "s", tool: "try-on", options: [] }))).toBe(false)
     expect(needsPick(normalizeStepDraft({ stepId: "s", tool: "sketch-to-dress", options: null }))).toBe(true)
     expect(needsPick(normalizeStepDraft({ stepId: "s", tool: "sketch-to-dress" }))).toBe(false)
+  })
+})
+
+describe("agent instructions catalog", () => {
+  it("excludes paint tools from the catalog and heading count while keeping non-paint tools", () => {
+    const content = agentInstructions.content
+    const chatTools = TOOLBOX.filter((t) => !t.paint)
+
+    expect(content).not.toContain("magic-eraser")
+    expect(content).not.toContain("watermark-removal")
+    expect(content).toContain(`## Studio Toolbox (${chatTools.length} tools)`)
+
+    for (const id of [
+      "smart-recolor",
+      "pattern-extractor",
+      "pattern-extension",
+      "pattern-fusion",
+      "pattern-modification",
+      "pattern-texture",
+    ]) {
+      expect(content).toContain(`id: "${id}"`)
+    }
+    expect(content).toContain("`smart-recolor`")
   })
 })

@@ -1,14 +1,17 @@
-import { toJpeg } from "../compose"
+import { loadImage, toJpeg } from "../compose"
 import { asPng, cutBackdrop, pad } from "../compose-image"
+import { toMask } from "../compose-mask"
 import { runImage } from "../fal"
 import type { Asset, Kind } from "../types"
-import { dont, DRAWN, GUARD, made, PRODUCT, type Outcome, type Slot, type Tool } from "./contract"
+import { dont, DRAWN, ending, GUARD, made, PRODUCT, sentence, together, type Brief, type Outcome, type Slot, type Tool } from "./contract"
 
 export { DRAWN }
 
 const NANO = "fal-ai/nano-banana/edit"
 const CUTOUT = "pixelcut/background-removal"
 const UPSCALE = "fal-ai/recraft/upscale/crisp"
+const BRIA_UPSCALE = "bria/increase-resolution"
+const REMOVE = "fal-ai/object-removal/mask"
 const NANO_PRICE = "About $0.04 per image"
 
 const PICTURE: Slot = { key: "image", label: "Image", kinds: ["look", "dress"] }
@@ -17,7 +20,27 @@ const nano = (prompt: string, image_urls: string[], aspect_ratio = "auto") =>
 /** A garment stays a garment and a photo stays a photo. */
 const result = (from: Asset, what: string, src: string, kind: Kind = from.kind, demo = false): Outcome =>
   ({ asset: made(kind, `${from.name} · ${what}`, src, [from]), demo })
-const sentence = (note: string) => note.replace(/[.\s]+$/, "")
+
+/** Resizes the painted strokes to the sent JPEG (not the original), then removes what was brushed. */
+async function erase(a: Asset, brief: Brief, what: string): Promise<Outcome> {
+  const photo = await toJpeg(a.src)
+  const { naturalWidth: w, naturalHeight: h } = await loadImage(photo)
+  const src = await runImage(REMOVE, {
+    image_url: photo,
+    mask_url: await toMask(brief.mask!.src, w, h),
+    model: "best_quality",
+    mask_expansion: 15,
+    enable_safety_checker: true,
+  })
+  return result(a, what, src)
+}
+
+const COLOURS = ["Black", "Ivory", "Navy", "Sage", "Terracotta", "Butter yellow", "Cobalt", "Burgundy", "Blush", "Chocolate"]
+const COLOURWAYS: [string, string][] = [
+  ["muted, earthy", "a muted, earthy colourway"],
+  ["bright, saturated", "a bright, saturated colourway"],
+  ["dark, tonal", "a dark, tonal colourway"],
+]
 
 const BACKDROP: Record<string, string> = {
   "Plain white": "a plain, evenly lit white studio backdrop",
@@ -125,9 +148,21 @@ export const image: Tool[] = [
   },
   {
     id: "upscaler", name: "Image Upscaler", groups: ["Image Editing", "E-commerce Visuals"],
-    description: "Enlarges and sharpens a picture. Detail it adds is a guess, and very large pictures are reduced to 2048 px first.",
-    inputs: [PICTURE], makes: "look", runLabel: "Upscale", price: "Less than $0.01 per image",
-    make: async ({ image: a }) => result(a, "upscaled", await runImage(UPSCALE, { image_url: await asPng(a.src), sync_mode: true, enable_safety_checker: true })),
+    description: "Up to 4096 px. 2× and 4× return a JPEG, so use Sharpen on cut-outs to keep them transparent.",
+    inputs: [PICTURE], makes: "look", runLabel: "Upscale",
+    choices: [{ id: "size", label: "Size", options: ["Sharpen", "2×", "4×"], initial: "2×" }],
+    price: "About $0.04 per image, or $0.01 to sharpen",
+    priceFor: ({ choice }) => (choice.size === "Sharpen" ? "Less than $0.01 per image" : "About $0.04 per image"),
+    make: async ({ image: a }, { choice }) => {
+      if (choice.size === "Sharpen") {
+        return result(a, "sharpened", await runImage(UPSCALE, { image_url: await asPng(a.src), sync_mode: true, enable_safety_checker: true }))
+      }
+      const increase = choice.size === "4×" ? 4 : 2
+      const max = increase === 4 ? 1024 : 2048
+      return result(a, `${increase}×`, await runImage(BRIA_UPSCALE, {
+        image_url: await asPng(a.src, max), desired_increase: increase, preserve_color: true, output_type: "jpeg", sync_mode: true,
+      }))
+    },
   },
   {
     id: "illustration", name: "Fashion Illustration", groups: ["Garment Design", "Image Editing"],
@@ -143,5 +178,43 @@ export const image: Tool[] = [
       return result(a, "illustration", await nano(
         `Redraw this whole image by hand as ${style.look}. It is a raw sketch made quickly by a person's hand: lines wobble, overshoot, break and restart, pressure varies, fills miss the edges, and hair, shoes and hems trail off unfinished. Bare paper inside a garment is paper, never skin. ${style.mono ? "" : "Fill all skin with a full layer of the person's own skin tone, exactly as light or dark as in the photo, with no bare paper showing through it. "}Draw anyone's eyes, nose and mouth with a few simple marks. Draw it on plain white paper, and leave the paper bare around the subject. Draw everything in that medium, including the face, hair, skin and clothing: simplified, with visible marks of the medium and no photographic texture. It must not look like a photo, or a photo on a painted background. Keep the garment's cut, print and details${style.mono ? "" : ", its colour, everyone's skin tone and hair colour,"} and the same pose and framing.${style.mono ? " Use only black, white and grey." : ""} ${dont("trace the photo or tidy the lines into clean, digital edges", "leave any photographic part, smooth shading or glossy highlight", "draw a background, floor line, cast shadow or frame", "leave out a person's eyes, nose or mouth", style.mono ? "use any colour, even the garment's own" : "lighten, darken or change anyone's skin tone", "change the garment's design, or add a print or texture it doesn't have", "add a signature, notes or a second figure")} ${DRAWN}`, [await toJpeg(a.src)]), "look")
     },
+  },
+  {
+    id: "smart-recolor", name: "Smart Recolor", groups: ["Image Editing", "Fabric & Pattern"],
+    description: "Changes the colour of a garment or pattern while keeping its fabric, texture and folds. The model redraws the picture, so small details can shift.",
+    inputs: [{ key: "image", label: "Image", kinds: ["look", "dress", "fabric"] }], makes: "look", runLabel: "Recolour", price: NANO_PRICE,
+    choices: [
+      { id: "mode", label: "Mode", options: ["One colour", "Three colourways"] },
+      { id: "colour", label: "Colour", options: COLOURS, menu: true, when: { id: "mode", is: "One colour" } },
+    ],
+    note: { label: "What to recolour", placeholder: "e.g. the sweater only" },
+    count: ({ choice }) => (choice.mode === "Three colourways" ? 3 : 1),
+    make: async ({ image: a }, { note, choice }) => {
+      const photo = await toJpeg(a.src)
+      const what = sentence(note) || "the main garment or pattern"
+      const recolour = (to: string) => nano(
+        `Recolour ${what} in this image to ${to}. Change only colour: keep fabric texture, shading, folds, print layout and everything else the same. ${dont("change anything but colour", "leave patches of the old colour", "flatten the shading or texture", "recolour skin, hair or background")} ${ending(a.kind)}`,
+        [photo])
+      if (choice.mode === "Three colourways") {
+        return together(COLOURWAYS.map(([label, target]) => async () => made(a.kind, `${a.name} · ${label}`, await recolour(target), [a])))
+      }
+      const colour = (COLOURS.includes(choice.colour) ? choice.colour : COLOURS[0]).toLowerCase()
+      return result(a, colour, await recolour(colour))
+    },
+  },
+  {
+    id: "magic-eraser", name: "Magic Eraser", groups: ["Image Editing"],
+    description: "Removes what you brush over and fills in behind it. What's filled in is a guess.",
+    inputs: [PICTURE], makes: "look", runLabel: "Erase", price: "Less than $0.01 per image",
+    paint: { slot: "image", label: "Brush over what to remove" },
+    make: ({ image: a }, brief) => erase(a, brief, "erased"),
+  },
+  {
+    id: "watermark-removal", name: "Watermark Removal", groups: ["Image Editing"],
+    description: "Removes your own studio marks or stamps from your own photos and images made here. It doesn't work on images from the web or licensed images.",
+    inputs: [PICTURE], makes: "look", runLabel: "Remove mark", price: "Less than $0.01 per image",
+    only: ["own", "generated"],
+    paint: { slot: "image", label: "Brush over the mark" },
+    make: ({ image: a }, brief) => erase(a, brief, "mark removed"),
   },
 ]

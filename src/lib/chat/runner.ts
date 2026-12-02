@@ -160,13 +160,14 @@ export interface PlanValidation {
 }
 
 const STEP_REF_PREFIX = "$step:"
-/** Tools that keep a garment a garment, and make anything else what they say they make. */
+/** Tools that keep a garment a garment (and smart-recolor a fabric a fabric), and make anything else what they say they make. */
 const KIND_PRESERVING_TOOLS = new Set([
   "image-editor",
   "background-remover",
   "background-changer",
   "extender",
   "upscaler",
+  "smart-recolor",
   "turnaround",
   "multi-angle",
 ])
@@ -234,7 +235,7 @@ function predictOutputKind(
     const val = draft.images.image
     const refId = parseStepRef(val)
     const kind = refId ? priorKinds.get(refId) : assetsById.get(val)?.kind
-    if (kind === "dress") return kind
+    if (kind === "dress" || (kind === "fabric" && tool.id === "smart-recolor")) return kind
   }
   return tool.makes
 }
@@ -295,6 +296,10 @@ export function validatePlan(
     const costBrief = needsPick(draft) ? { ...brief, note: brief.note || "picked later" } : brief
     costBriefs.push({ tool, brief: costBrief })
     const cost = estimateStepCost(tool, costBrief, connected)
+
+    if (tool.paint) {
+      stepErrors.push(`${tool.name} needs a brush. Open it in Tools.`)
+    }
 
     for (const slot of tool.inputs) {
       const value = draft.images[slot.key]
@@ -575,9 +580,10 @@ export async function executePlan({
     const brief = vStep.brief
 
     const picked: Picked = {}
-    let runtimeError: string | null = null
+    let runtimeError: string | null = tool.paint ? `${tool.name} needs a brush. Open it in Tools.` : null
 
     for (const slot of tool.inputs) {
+      if (runtimeError) break
       const value = draft.images[slot.key]
       if (!value) continue
       const refStepId = parseStepRef(value)

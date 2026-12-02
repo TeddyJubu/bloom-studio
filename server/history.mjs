@@ -9,6 +9,7 @@ import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto"
 import { readFileSync } from "node:fs"
 import { createServer } from "node:http"
 import { DatabaseSync } from "node:sqlite"
+import { prepareFalInput } from "../src/lib/fal-upload.mjs"
 
 const MAX_BODY = 60 * 1024 * 1024
 const DATA_URL = /^data:(image\/[a-z0-9.+-]+);base64,([A-Za-z0-9+/=]+)$/
@@ -31,6 +32,9 @@ export const PRICES = {
   "fal-ai/recraft/vectorize": 10_000,
   "fal-ai/z-image/turbo/tiling/lora": 25_000, // square_hd, 1 megapixel
   "fal-ai/flux-2/klein/4b/edit": 10_000, // per megapixel; drafts are under 1
+  "fal-ai/object-removal/mask": 6_000,
+  "bria/increase-resolution": 40_000,
+  "ideogram/v4/tiling": 40_000,
 }
 const dollars = (micros) => micros == null ? null : micros / 1_000_000
 
@@ -162,11 +166,21 @@ export function handler(db, { owner = "studio", password, falKey, fetchFal = fet
     if (!falKey) return send(404, { error: "The studio has no fal.ai key. Add your own in Settings." })
     const cost = PRICES[model]
     if (!cost) return send(400, { error: `${model} isn't open on the studio's key.` })
-    const input = await body(req)
+    let input = await body(req)
+    const parsed = model === "bria/increase-resolution" ? JSON.parse(input) : null
+    if (model === "bria/increase-resolution" && (!parsed || typeof parsed !== "object" || Array.isArray(parsed)))
+      return send(400, { error: "Send an image input object." })
     const charged = name !== owner
     if (charged && reserve.run(cost, new Date().toISOString(), name, cost).changes === 0) {
       const row = user.get(name)
       return send(402, { error: `Out of fal.ai credit: $${dollars(row.spent).toFixed(2)} of $${dollars(row.budget).toFixed(2)} used.` })
+    }
+    if (parsed) {
+      try { input = JSON.stringify(await prepareFalInput(model, parsed, falKey, fetchFal)) }
+      catch {
+        if (charged) refund.run(cost, new Date().toISOString(), name)
+        return send(502, { error: "Couldn't upload the image to fal.ai. No upscale was requested." })
+      }
     }
     let res
     try {

@@ -21,8 +21,13 @@ Send images as JPEG data URLs from `compose.toJpeg(src)` (PNG where the endpoint
 | `openai/gpt-image-2.6/sunburst/edit` | `prompt, image_urls[], mask_url` (white = edit, black = keep), `image_size: "auto", quality, output_format, sync_mode` | $1/unit; units per image not published |
 | `fal-ai/flux-2/klein/4b/edit` | `prompt, image_urls[1-4], image_size {width,height}, seed, output_format, sync_mode` | $0.01/megapixel |
 | MAI-Image-2.7 (`editImage`, `textToImage`) | see `fal.ts`; up to 5 images | about $0.04-0.07/image |
+| `fal-ai/object-removal/mask` | `image_url, mask_url` (white = remove, same size as the image), `model: "best_quality"`, `mask_expansion` 0-50 (default 15), `enable_safety_checker` | $0.006/image |
+| `bria/increase-resolution` | `image_url, desired_increase` 2 or 4, `preserve_color, output_type` png/jpeg, `sync_mode` | $0.04/image |
+| `ideogram/v4/tiling` | `prompt, image_url` (optional: image-to-image tiling), `strength` 0-1, `tiling_mode: "both"`, `image_size, expansion_model: "None", rendering_speed, output_format, sync_mode, enable_safety_checker` | $0.04/image |
 
 Not used for angles: `fal-ai/flux-2-lora-gallery/multiple-angles` ($0.021/processed megapixel) and `fal-ai/qwen-image-edit-2509-lora-gallery/multiple-angles` ($0.035/megapixel, 90° each way only). Neither takes a prompt, so they can't carry `GUARD`.
+
+Nothing on fal.ai removes watermarks as such. Watermark Removal uses the object-removal mask endpoint.
 
 Never turn off or relax a model's safety settings. Set `enable_safety_checker: true` where it exists.
 

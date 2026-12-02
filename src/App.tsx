@@ -24,7 +24,7 @@ import { all, clear, deleteItem, put } from "@/lib/db"
 import { addHistory, inlined, listHistory, loadMe, type Me, type Saved } from "@/lib/history"
 import { loadPexels, PEXELS_STORE, readPexels } from "@/lib/pexels"
 import { readPins, savePins, togglePin } from "@/lib/pins"
-import { defaultChoices, GROUPS, runTool, toolById, type Tool } from "@/lib/tools"
+import { defaultChoices, GROUPS, runTool, toolById, type Brief, type Tool } from "@/lib/tools"
 import { checkRights } from "@/lib/rights"
 import type { Asset, Kind } from "@/lib/types"
 
@@ -50,6 +50,7 @@ export function App() {
   const [targets, setTargets] = useState<Record<string, string>>({})
   const [notes, setNotes] = useState<Record<string, string>>({})
   const [choices, setChoices] = useState<Record<string, Record<string, string>>>({})
+  const [mask, setMask] = useState<{ toolId: string; for: string; src: string } | undefined>(undefined)
   const [results, setResults] = useState<Record<string, Result>>({})
   const [running, setRunning] = useState<ReadonlySet<string>>(new Set())
   const runningRef = useRef(new Set<string>())
@@ -222,6 +223,7 @@ export function App() {
       setSavedIds(new Set())
       setResults({})
       setPicks({})
+      setMask(undefined)
       setDraftAddition(null)
       setEditingAsset(null)
       setRunErrors({})
@@ -347,7 +349,19 @@ export function App() {
   const tool = openId ? toolById(openId) : undefined
   const picked = tool ? resolvePicks(tool, picks[tool.id] ?? {}, allAgentAssets) : {}
   const target = tool && (targets[tool.id] ?? tool.inputs[0]?.key)
-  const brief = { note: (tool && notes[tool.id]) ?? "", choice: tool ? { ...defaultChoices(tool), ...choices[tool.id] } : {} }
+  const paintedId = tool?.paint ? picked[tool.paint.slot]?.id : undefined
+  // Keep mask state in lockstep with MaskPainter's mount lifecycle: leaving "tools" unmounts the canvas.
+  useEffect(() => {
+    setMask(undefined)
+  }, [tool?.id, paintedId, mode])
+  const activeMask = mode === "tools" && mask && tool && paintedId && mask.toolId === tool.id && mask.for === paintedId
+    ? { for: mask.for, src: mask.src }
+    : undefined
+  const brief: Brief = {
+    note: (tool && notes[tool.id]) ?? "",
+    choice: tool ? { ...defaultChoices(tool), ...choices[tool.id] } : {},
+    ...(activeMask ? { mask: activeMask } : {}),
+  }
   const result = (tool && results[tool.id]) ?? null
   const ready = tool ? inOrder(tool, picked) : []
   const shortcuts = [...pins, ...(openId && !pins.includes(openId) ? [openId] : [])].map(toolById).filter((t): t is Tool => !!t)
@@ -515,6 +529,7 @@ export function App() {
             brief={brief}
             onNote={(note) => setNotes((n) => ({ ...n, [tool.id]: note }))}
             onChoice={(id, value) => setChoices((c) => ({ ...c, [tool.id]: { ...c[tool.id], [id]: value } }))}
+            onMask={(src) => setMask(tool && paintedId && src ? { toolId: tool.id, for: paintedId, src } : undefined)}
             result={result}
             runError={runErrors[tool.id]}
             running={running.has(tool.id)}

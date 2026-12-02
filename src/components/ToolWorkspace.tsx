@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react"
 import { ArrowLeft, ArrowRight, BookmarkPlus, Download, Info, Shirt, Sparkles, X } from "lucide-react"
+import { MaskPainter } from "@/components/MaskPainter"
 import { GeneratingImage } from "@/components/GeneratingImage"
 import { PinButton } from "@/components/PinButton"
 import { RealTimeDesign } from "@/components/RealTimeDesign"
@@ -12,7 +13,7 @@ import { Notice, Status } from "@/components/ui/status"
 import { checkRights, firstBlocked } from "@/lib/rights"
 import { imageExtension } from "@/lib/download"
 import { estimateStepCost } from "@/lib/chat/pricing"
-import { shownChoices, type Brief, type Outcome, type Picked, type Slot, type Tool } from "@/lib/tools"
+import { firstDisallowed, shownChoices, type Brief, type Outcome, type Picked, type Slot, type Tool } from "@/lib/tools"
 import type { Asset, Kind } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
@@ -56,6 +57,7 @@ interface Props {
   brief: Brief
   onNote: (note: string) => void
   onChoice: (id: string, value: string) => void
+  onMask: (src: string | null) => void
   result: Result | null
   runError?: string
   running: boolean
@@ -73,6 +75,7 @@ interface Props {
 function reasonNotReady(tool: Tool, picked: Picked, brief: Brief, count: number, connected: boolean) {
   const empty = tool.inputs.find((s) => !s.optional && !picked[s.key])
   if (empty) return `Pick an image for ${empty.label.toLowerCase()}.`
+  if (tool.paint && (!brief.mask || brief.mask.for !== picked[tool.paint.slot]?.id)) return "Brush over what to remove first."
   if (tool.note?.required && !brief.note) return `Fill in “${tool.note.label}” first.`
   if (count === 0) return "Choose at least one change first."
   if (!connected && !tool.demo) return `Add your fal.ai API key in Settings to use ${tool.name}.`
@@ -80,7 +83,7 @@ function reasonNotReady(tool: Tool, picked: Picked, brief: Brief, count: number,
 }
 
 export function ToolWorkspace(props: Props) {
-  const { tool, picked, target, onTarget, onClear, brief, onNote, onChoice, result, runError, running, isSaved, connected, pinned, onPin, onBack, onRun, onSave, onUseOnModel } = props
+  const { tool, picked, target, onTarget, onClear, brief, onNote, onChoice, onMask, result, runError, running, isSaved, connected, pinned, onPin, onBack, onRun, onSave, onUseOnModel } = props
   const [shown, setShown] = useState(0)
   const heading = useRef<HTMLHeadingElement>(null)
   // Opening a card removes it, and the focus with it.
@@ -94,20 +97,55 @@ export function ToolWorkspace(props: Props) {
     ? `Estimated total: ${estimate.label}`
     : tool.demo ? "Free demo" : "Requires fal.ai key"
   const ready = inOrder(tool, picked)
-  const blocked = firstBlocked(ready)
-  const reason = reasonNotReady(tool, picked, trimmed, count, connected)
+  const rightsHit = firstBlocked(ready)
+  const basisHit = !rightsHit ? firstDisallowed(tool, ready) : null
+  const blocked = rightsHit
+    ? { title: rightsHit.asset.name, reason: rightsHit.check.reason }
+    : basisHit
+      ? { title: basisHit.asset.name, reason: basisHit.reason }
+      : null
+  const reason = blocked ? null : reasonNotReady(tool, picked, trimmed, count, connected)
   const set = result?.asset ? [result.asset, ...(result.others ?? [])] : []
   const asset = set[shown] ?? set[0]
   const alert = blocked && (
-    <Notice title={blocked.asset.name}>{blocked.check.reason}</Notice>
+    <Notice title={blocked.title}>{blocked.reason}</Notice>
   )
   const many = tool.inputs.length > 2
+  const painted = tool.paint ? picked[tool.paint.slot] : undefined
+  const paintedCheck = painted && checkRights(painted)
+  const extraSlots = tool.paint ? tool.inputs.filter((s) => s.key !== tool.paint!.slot) : []
   const slots = tool.inputs.length > 0 && (
-    <div className={cn("tool-slots shrink-0", many && !realTime ? "grid grid-cols-2 content-start gap-2" : "flex gap-3", !many && !realTime && "flex-col")}>
-      {tool.inputs.map((slot) => (
-        <SlotCard key={slot.key} slot={slot} asset={picked[slot.key]} small={many || realTime} target={slot.key === target}
-          onTarget={tool.inputs.length > 1 ? () => onTarget(slot.key) : undefined} onClear={() => onClear(slot.key)} />
-      ))}
+    <div
+      className={cn(
+        "tool-slots",
+        painted
+          ? "flex min-w-0 flex-1"
+          : cn("shrink-0", many && !realTime ? "grid grid-cols-2 content-start gap-2" : "flex gap-3", !many && !realTime && "flex-col"),
+      )}
+    >
+      {painted && tool.paint ? (
+        <div className="flex w-full min-w-0 flex-col gap-2">
+          <span className={CAPTION}>{tool.paint.label}</span>
+          <MaskPainter key={painted.id} src={painted.src} label={tool.paint.label} onMask={onMask} />
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="truncate text-xs font-medium">{painted.name}</span>
+            {paintedCheck && <Status tone={paintedCheck.tone}>{paintedCheck.label}</Status>}
+          </div>
+          {extraSlots.length > 0 && (
+            <div className="flex flex-wrap gap-3 pt-1">
+              {extraSlots.map((slot) => (
+                <SlotCard key={slot.key} slot={slot} asset={picked[slot.key]} small={many || realTime} target={slot.key === target}
+                  onTarget={() => onTarget(slot.key)} onClear={() => onClear(slot.key)} />
+              ))}
+            </div>
+          )}
+        </div>
+      ) : (
+        tool.inputs.map((slot) => (
+          <SlotCard key={slot.key} slot={slot} asset={picked[slot.key]} small={many || realTime} target={slot.key === target}
+            onTarget={tool.inputs.length > 1 ? () => onTarget(slot.key) : undefined} onClear={() => onClear(slot.key)} />
+        ))
+      )}
     </div>
   )
 

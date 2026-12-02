@@ -1,5 +1,6 @@
 import { readApiKeys, usesStudioFal } from "./api-keys"
 import { serverUrl } from "./urls"
+import { prepareFalInput } from "./fal-upload.mjs"
 import type { Settings } from "./types"
 
 /** Billed by size: $0.035 per 1024x1024 image, plus $8 per million input image tokens for edits (fal.ai, Dec 2026). */
@@ -27,6 +28,7 @@ async function call<T>(model: string, input: object): Promise<T> {
   const key = readApiKeys().fal
   const studio = !key && usesStudioFal()
   if (!key && !studio) throw Error("Add your fal.ai API key in Settings.")
+  if (!studio) input = await prepareFalInput(model, input, key)
   let res: Response
   let body: unknown
   try {

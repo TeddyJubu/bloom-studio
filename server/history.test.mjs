@@ -1,17 +1,27 @@
 import { createServer } from "node:http"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
-import { addUser, handler, open } from "./history.mjs"
+import { addUser, handler, open, PRICES } from "./history.mjs"
 
 const PNG = "data:image/png;base64,iVBORw0KGgo="
 const basic = (user, pw) => ({ authorization: `Basic ${Buffer.from(`${user}:${pw}`).toString("base64")}` })
 const owner = basic("studio", "pw"), teddy = basic("teddy", "teddy-pass")
 const sentToFal = []
 let falStatus = 200
+let uploadStatus = 200
+const uploads = []
 let server, base
 beforeAll(async () => {
   const db = open(":memory:")
   addUser(db, "teddy", "teddy-pass", 0.1)
+  addUser(db, "upscaler", "upscale-pass", 0.1)
   const fetchFal = async (url, init) => {
+    if (url.includes("/storage/upload/initiate") || url.startsWith("https://upload.example/")) {
+      uploads.push({ url, init })
+      return new Response(JSON.stringify({ upload_url: "https://upload.example/image", file_url: "https://fal.media/input.png" }), { status: uploadStatus })
+    }
+    if (url.endsWith("/bria/increase-resolution")) {
+      expect(JSON.parse(init.body).image_url).toBe("https://fal.media/input.png")
+    }
     sentToFal.push({ url, key: init.headers.authorization })
     return new Response(JSON.stringify({ images: [{ url: "https://fal.media/x.png" }] }), { status: falStatus })
   }
@@ -78,8 +88,33 @@ describe("studio server", () => {
     expect(sentToFal).toHaveLength(3)
   })
 
+  it("uploads shared-account Bria inputs server-side and refunds failed uploads", async () => {
+    const headers = basic("upscaler", "upscale-pass")
+    const run = () => post("/fal/bria/increase-resolution", { image_url: PNG, desired_increase: 2 }, headers)
+    const before = sentToFal.length
+    expect((await run()).status).toBe(200)
+    expect(uploads).toHaveLength(2)
+    expect(uploads[0].init.headers.Authorization).toBe("Key secret")
+    expect(uploads[1].init.headers).not.toHaveProperty("Authorization")
+    expect((await me(headers)).spent).toBeCloseTo(0.04)
+    uploadStatus = 503
+    expect((await run()).status).toBe(502)
+    expect(sentToFal).toHaveLength(before + 1)
+    expect((await me(headers)).spent).toBeCloseTo(0.04)
+    uploadStatus = 200
+    expect((await run()).status).toBe(200)
+    const attempts = uploads.length
+    expect((await run()).status).toBe(402)
+    expect(uploads).toHaveLength(attempts)
+  })
+
   it("refuses endpoints without a price, and never passes on fal.ai's 401", async () => {
     expect((await post("/fal/fal-ai/some-video-model", {}, teddy)).status).toBe(400)
+    expect(PRICES).toMatchObject({
+      "fal-ai/object-removal/mask": 6_000,
+      "bria/increase-resolution": 40_000,
+      "ideogram/v4/tiling": 40_000,
+    })
     falStatus = 401
     const res = await post("/fal/fal-ai/recraft/upscale/crisp", {}, owner)
     expect(res.status).toBe(502)
