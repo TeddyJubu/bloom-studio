@@ -178,8 +178,6 @@ export function MaskPainter({ src, label, onMask }: MaskPainterProps) {
         />
         <canvas
           ref={canvasRef}
-          width={0}
-          height={0}
           aria-label={label ?? "Brush over what to remove"}
           className="absolute inset-0 size-full touch-none cursor-crosshair text-primary opacity-50"
           onPointerDown={startStroke}

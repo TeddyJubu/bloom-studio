@@ -73,6 +73,8 @@ it("makes a pattern that feeds the other tools", async () => {
 it("needs words, and has no demo, for a pattern", async () => {
   const fetch = connect()
   expect((await run("pattern-maker")).message).toBe("Fill in “Pattern” first.")
+  expect((await run("pattern-maker", {}, { note: "..." })).message).toBe("Fill in “Pattern” first.")
+  expect((await run("pattern-maker", {}, { note: " . . " })).message).toBe("Fill in “Pattern” first.")
   expect(fetch).not.toHaveBeenCalled()
   connect("")
   expect((await run("pattern-maker", {}, { note: "dots" })).message).toBe("Add your fal.ai API key in Settings to use Seamless Pattern Maker.")
@@ -108,8 +110,9 @@ it("upgrades pattern-maker with an optional motif input via ideogram/v4/tiling",
   expect(blocked).not.toHaveBeenCalled()
 
   const punct = connect()
-  await run("pattern-maker", { motif }, { note: "..." })
+  const punctResult = await run("pattern-maker", { motif }, { note: "..." })
   expect(sent(punct).body.prompt).toContain("from the motifs in this image. Arrange")
+  expect(punctResult.asset?.name).toBe("Motif · pattern")
 })
 it("swaps only garments shown by themselves", () => expect(tool("fabric-swap").inputs[0].kinds).toEqual(["dress"]))
 

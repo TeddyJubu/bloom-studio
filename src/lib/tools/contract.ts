@@ -39,6 +39,8 @@ export interface Tool {
 
 /** What a tool is prone to get wrong, put just before GUARD or PRODUCT. Keep it to real faults: a long list drowns the request. */
 export const dont = (...faults: string[]) => `Do not ${faults.join(". Do not ")}.`
+/** Trims outer whitespace and trailing dots/spaces from a user note for embedding in a prompt. */
+export const sentence = (note: string) => note.trim().replace(/[.\s]+$/, "")
 /** Add to every prompt that can include a person or a brand. */
 export const GUARD = "Anyone shown is an adult, stays fully clothed and keeps their face and body unchanged. Don't add text, logos or brand names that aren't in the images. Don't add watermarks, borders or extra people. Don't distort faces, hands or limbs, and keep clothing as covering as it is in the images."
 /** GUARD for drawings: an unchanged face would have to stay a photo. Everything else in it still applies. */
@@ -63,6 +65,16 @@ export const ending = (kind: Kind) => (kind === "fabric" ? SWATCH : kind === "dr
 
 const BASIS: Record<Basis, string> = { own: "your own image", generated: "made in the studio", licensed: "licensed", web: "from the web", "public-domain": "public domain" }
 
+/** Returns the first input whose rights basis isn't allowed by `tool.only`, with a user-facing reason. */
+export function firstDisallowed(tool: Pick<Tool, "name" | "only">, inputs: readonly Asset[]): { asset: Asset; reason: string } | null {
+  const asset = tool.only && inputs.find((a) => !tool.only!.includes(a.rights.basis))
+  if (!asset) return null
+  return {
+    asset,
+    reason: `${tool.name} only works on ${tool.only!.map((x) => BASIS[x]).join(" and ")}. ${asset.name} is ${BASIS[asset.rights.basis]}.`,
+  }
+}
+
 export const defaultChoices = (tool: Pick<Tool, "choices">) =>
   Object.fromEntries((tool.choices ?? []).map((c) => [c.id, c.initial ?? c.options[0]]))
 
@@ -79,8 +91,8 @@ export async function runTool(tool: Tool, picked: Picked, brief: Brief, expected
   const inputs = tool.inputs.map((s) => picked[s.key]).filter((a): a is Asset => !!a)
   const hit = firstBlocked(inputs)
   if (hit) return stop(`${hit.asset.name}: ${hit.check.reason}`)
-  const wrong = tool.only && inputs.find((a) => !tool.only!.includes(a.rights.basis))
-  if (wrong) return stop(`${tool.name} only works on ${tool.only!.map((x) => BASIS[x]).join(" and ")}. ${wrong.name} is ${BASIS[wrong.rights.basis]}.`)
+  const disallowed = firstDisallowed(tool, inputs)
+  if (disallowed) return stop(disallowed.reason)
   const empty = tool.inputs.find((s) => !s.optional && !picked[s.key])
   if (empty) return stop(`Pick an image for ${empty.label.toLowerCase()}.`)
   if (tool.paint && (!brief.mask || brief.mask.for !== picked[tool.paint.slot]?.id)) return stop("Brush over what to remove first.")

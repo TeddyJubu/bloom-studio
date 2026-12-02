@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest"
 import type { Asset, Basis } from "../types"
-import { ending, GUARD, PRODUCT, runTool, SWATCH, TOOLBOX, together, type Tool } from "./index"
+import { ending, firstDisallowed, GUARD, PRODUCT, runTool, sentence, SWATCH, TOOLBOX, together, type Tool } from "./index"
 afterEach(() => vi.unstubAllGlobals())
 const asset = (over: Partial<Asset> = {}): Asset => ({ id: "a", kind: "dress", name: "A", src: "a", aiGenerated: false, rights: { basis: "own", confirmed: true }, ...over })
 const out = { asset: asset(), demo: false }
@@ -89,6 +89,32 @@ it("paint: needs a mask made on this same image", async () => {
   expect(t.make).not.toHaveBeenCalled()
   await runTool(t, { image: pic("own") }, { ...brief, mask: { for: "a", src: "m" } })
   expect(t.make).toHaveBeenCalledTimes(1)
+})
+it("firstDisallowed checks tool.only against input rights bases", () => {
+  const onlyOwn = imageTool({ only: ["own", "generated"] })
+  const anyBasis = imageTool()
+  const okOwn = pic("own", "ok1")
+  const okGen = pic("generated", "ok2")
+  const badLic = pic("licensed", "bad1")
+  const badWeb = pic("web", "bad2")
+  const badPd = pic("public-domain", "bad3")
+
+  expect(firstDisallowed(anyBasis, [badLic, badWeb, badPd])).toBeNull()
+  expect(firstDisallowed(onlyOwn, [okOwn, okGen])).toBeNull()
+  expect(firstDisallowed(onlyOwn, [okOwn, badLic])).toEqual({
+    asset: badLic,
+    reason: "T only works on your own image and made in the studio. Pic is licensed.",
+  })
+  expect(firstDisallowed(onlyOwn, [badWeb])?.reason).toBe(
+    "T only works on your own image and made in the studio. Pic is from the web.",
+  )
+  expect(firstDisallowed(onlyOwn, [badPd])?.reason).toBe(
+    "T only works on your own image and made in the studio. Pic is public domain.",
+  )
+})
+it("sentence trims outer whitespace and trailing dots/spaces", () => {
+  expect(sentence("  blue cornflowers... ")).toBe("blue cornflowers")
+  expect(sentence(" . . ")).toBe("")
 })
 it("ending picks the right safety text", () => {
   expect(ending("fabric")).toBe(SWATCH); expect(ending("dress")).toBe(PRODUCT); expect(ending("look")).toBe(GUARD)

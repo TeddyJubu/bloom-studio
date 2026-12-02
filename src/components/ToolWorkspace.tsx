@@ -13,7 +13,7 @@ import { Working } from "@/components/ui/working"
 import { checkRights, firstBlocked } from "@/lib/rights"
 import { imageExtension } from "@/lib/download"
 import { estimateStepCost } from "@/lib/chat/pricing"
-import { shownChoices, type Brief, type Outcome, type Picked, type Slot, type Tool } from "@/lib/tools"
+import { firstDisallowed, shownChoices, type Brief, type Outcome, type Picked, type Slot, type Tool } from "@/lib/tools"
 import type { Asset, Kind } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
@@ -97,12 +97,18 @@ export function ToolWorkspace(props: Props) {
     ? `Estimated total: ${estimate.label}`
     : tool.demo ? "Free demo" : "Requires fal.ai key"
   const ready = inOrder(tool, picked)
-  const blocked = firstBlocked(ready)
-  const reason = reasonNotReady(tool, picked, trimmed, count, connected)
+  const rightsHit = firstBlocked(ready)
+  const basisHit = !rightsHit ? firstDisallowed(tool, ready) : null
+  const blocked = rightsHit
+    ? { title: rightsHit.asset.name, reason: rightsHit.check.reason }
+    : basisHit
+      ? { title: basisHit.asset.name, reason: basisHit.reason }
+      : null
+  const reason = blocked ? null : reasonNotReady(tool, picked, trimmed, count, connected)
   const set = result?.asset ? [result.asset, ...(result.others ?? [])] : []
   const asset = set[shown] ?? set[0]
   const alert = blocked && (
-    <Notice title={blocked.asset.name}>{blocked.check.reason}</Notice>
+    <Notice title={blocked.title}>{blocked.reason}</Notice>
   )
   const many = tool.inputs.length > 2
   const painted = tool.paint ? picked[tool.paint.slot] : undefined

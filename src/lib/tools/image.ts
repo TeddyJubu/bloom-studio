@@ -3,7 +3,7 @@ import { asPng, cutBackdrop, pad } from "../compose-image"
 import { toMask } from "../compose-mask"
 import { runImage } from "../fal"
 import type { Asset, Kind } from "../types"
-import { dont, DRAWN, ending, GUARD, made, PRODUCT, together, type Brief, type Outcome, type Slot, type Tool } from "./contract"
+import { dont, DRAWN, ending, GUARD, made, PRODUCT, sentence, together, type Brief, type Outcome, type Slot, type Tool } from "./contract"
 
 export { DRAWN }
 
@@ -20,7 +20,6 @@ const nano = (prompt: string, image_urls: string[], aspect_ratio = "auto") =>
 /** A garment stays a garment and a photo stays a photo. */
 const result = (from: Asset, what: string, src: string, kind: Kind = from.kind, demo = false): Outcome =>
   ({ asset: made(kind, `${from.name} · ${what}`, src, [from]), demo })
-const sentence = (note: string) => note.trim().replace(/[.\s]+$/, "")
 
 /** Resizes the painted strokes to the sent JPEG (not the original), then removes what was brushed. */
 async function erase(a: Asset, brief: Brief, what: string): Promise<Outcome> {

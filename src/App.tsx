@@ -336,10 +336,11 @@ export function App() {
   const picked = tool ? resolvePicks(tool, picks[tool.id] ?? {}, allAgentAssets) : {}
   const target = tool && (targets[tool.id] ?? tool.inputs[0]?.key)
   const paintedId = tool?.paint ? picked[tool.paint.slot]?.id : undefined
+  // Keep mask state in lockstep with MaskPainter's mount lifecycle: leaving "tools" unmounts the canvas.
   useEffect(() => {
     setMask(undefined)
-  }, [tool?.id, paintedId])
-  const activeMask = tool && paintedId && mask && mask.toolId === tool.id && mask.for === paintedId
+  }, [tool?.id, paintedId, mode])
+  const activeMask = mode === "tools" && mask && tool && paintedId && mask.toolId === tool.id && mask.for === paintedId
     ? { for: mask.for, src: mask.src }
     : undefined
   const brief: Brief = {

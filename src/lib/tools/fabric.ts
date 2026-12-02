@@ -3,7 +3,7 @@ import { clothe } from "../compose-fabric"
 import { DEMO } from "../data"
 import { editImage, runImage } from "../fal"
 import type { Asset, Kind } from "../types"
-import { dont, made, PRODUCT, SWATCH, type Outcome, type Slot, type Tool } from "./contract"
+import { dont, made, PRODUCT, sentence, SWATCH, type Outcome, type Slot, type Tool } from "./contract"
 
 const EDIT = "fal-ai/nano-banana/edit"
 const TILING = "fal-ai/z-image/turbo/tiling/lora"
@@ -95,20 +95,21 @@ export const fabric: Tool[] = [
     note: { label: "Pattern", placeholder: "e.g. small blue cornflowers on cream (no brand names or logos)", required: true },
     price: "About $0.03 from words, $0.04 from an image",
     async make({ motif }, { note }) {
-      const clean = note.trim().replace(/[.\s]+$/, "")
+      const clean = sentence(note)
       if (motif) {
         const src = await runImage(MOTIF_TILING, {
           prompt: `Seamless repeating textile pattern from the motifs in this image${clean ? `: ${clean}` : ""}. Arrange the motifs into an even all-over repeat while keeping their style and colours. ${dont("show a visible edge, seam or cut-off motif", "keep a garment, person, background or shadows from the image", "add shading, creases or a frame", "distort or blur the motifs")} ${SWATCH}`,
           image_url: await toJpeg(motif.src), strength: 0.85, tiling_mode: "both", image_size: "square_hd",
           expansion_model: "None", output_format: "png", sync_mode: true, enable_safety_checker: true,
         })
-        return { asset: made("fabric", (clean || note).slice(0, 32), src, [motif]), demo: false }
+        return { asset: made("fabric", clean ? clean.slice(0, 32) : `${motif.name} · pattern`, src, [motif]), demo: false }
       }
+      if (!clean) throw Error("Fill in “Pattern” first.")
       const src = await runImage(TILING, {
-        prompt: `Seamless repeating textile pattern${clean ? `: ${clean}` : ""}. Flat, evenly lit artwork filling the whole image edge to edge, no folds, no garment, no border. ${dont("show a visible edge, seam or cut-off motif", "add shading, perspective, creases or a frame", "show a mock-up or product", "add text, logos or brand names")}`,
+        prompt: `Seamless repeating textile pattern: ${clean}. Flat, evenly lit artwork filling the whole image edge to edge, no folds, no garment, no border. ${dont("show a visible edge, seam or cut-off motif", "add shading, perspective, creases or a frame", "show a mock-up or product", "add text, logos or brand names")}`,
         image_size: "square_hd", tiling_mode: "both", output_format: "png", sync_mode: true, enable_safety_checker: true,
       })
-      return { asset: made("fabric", (clean || note).slice(0, 32), src, []), demo: false }
+      return { asset: made("fabric", clean.slice(0, 32), src, []), demo: false }
     },
   },
 ]
