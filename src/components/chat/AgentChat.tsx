@@ -903,14 +903,12 @@ export function AgentChat({
                     </div>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    {STARTERS.map((starter) => {
-                      const off = agent.status === "resuming" || (!connected && starter.requiresFal)
-                      return (
-                      <NoiseBackground key={starter.prompt} containerClassName="max-w-full rounded-[18px] p-1" animating={!off}>
+                    {STARTERS.map((starter) => (
                       <button
+                        key={starter.prompt}
                         type="button"
                         className={cn(buttonVariants({ variant: "outline", size: "sm" }), "max-w-full flex-wrap justify-start whitespace-normal py-1.5 text-left text-xs leading-snug")}
-                        disabled={off}
+                        disabled={agent.status === "resuming" || (!connected && starter.requiresFal)}
                         onClick={() => suggest(starter.prompt)}
                       >
                         <span>{starter.prompt}</span>
@@ -920,9 +918,7 @@ export function AgentChat({
                           </span>
                         )}
                       </button>
-                      </NoiseBackground>
-                      )
-                    })}
+                    ))}
                   </div>
                 </div>
               ) : (
