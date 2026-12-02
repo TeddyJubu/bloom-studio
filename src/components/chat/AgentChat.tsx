@@ -833,7 +833,7 @@ export function AgentChat({
           <div className="flex min-w-0 items-center gap-3">
             <BotAvatar {...AGENT_BOT} size={52} state={serverStatus === "offline" ? "sleeping" : busy || turnOpen ? "working" : "default"} />
             <div className="min-w-0">
-            <h2 className="text-heading font-w450">Agent</h2>
+            <h2 className="text-heading font-w450">Sunday</h2>
             <p className="mt-1 text-sm text-muted-foreground">
               Plan fashion workflows, review the estimate, and approve image steps before they run.
             </p>
@@ -841,7 +841,7 @@ export function AgentChat({
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Status tone={serverStatus === "online" ? "ok" : "warn"}>
-              {serverStatus === "online" ? "Agent online" : serverStatus === "checking" ? "Checking agent…" : "Agent offline"}
+              {serverStatus === "online" ? "Sunday online" : serverStatus === "checking" ? "Checking Sunday…" : "Sunday offline"}
             </Status>
             <span className="rounded-md bg-card px-2.5 py-1 stamp text-charcoal ring-1 ring-border">
               {connected ? "Full mode · fal.ai key set" : "Demo mode · fal.ai key needed for paid runs"}
@@ -883,7 +883,7 @@ export function AgentChat({
         )}
 
         <ScrollArea stickToEnd={agent.messages.length > 0} className="agent-scroll min-h-0 flex-1">
-          <ScrollAreaViewport role="log" aria-label="Agent conversation" className="agent-viewport scroll-fade">
+          <ScrollAreaViewport role="log" aria-label="Conversation with Sunday" className="agent-viewport scroll-fade">
             <ScrollAreaContent className="mx-auto flex w-full max-w-[820px] flex-col gap-5 py-3 pr-3">
               {agent.messages.length === 0 ? (
                 <div className="flex flex-col gap-4 rounded-xl bg-card p-5 ring-1 ring-foreground/10" style={{ boxShadow: "var(--studio-card)" }}>
@@ -1033,7 +1033,7 @@ export function AgentChat({
 
             <Textarea
               id="agent-message"
-              aria-label="Message studio agent"
+              aria-label="Message Sunday"
               autoResize
               submitShortcut="enter"
               value={composer}
