@@ -101,7 +101,7 @@ export function SettingsDialog({ onSave, onDeleteImages, canDelete, deleteDisabl
               Delete saved images and local chat…
             </Button>
             <DialogClose className={cn(buttonVariants({ variant: "ghost" }))} disabled={deleting}>Cancel</DialogClose>
-            <Button type="submit" disabled={deleting}>Save</Button>
+            <Button type="submit" className="run-button" disabled={deleting}>Save</Button>
           </div>
         </form>
       </DialogContent>

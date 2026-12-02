@@ -220,7 +220,7 @@ export function AddAssetDialog({
           )}
           <div className="flex justify-end gap-2">
             <DialogClose className={cn(buttonVariants({ variant: "ghost" }))} disabled={saving}>Cancel</DialogClose>
-            <Button type="submit" disabled={!ready || saving}>{saving ? "Saving…" : editing ? "Save rights" : "Add to library"}</Button>
+            <Button type="submit" className="run-button" disabled={!ready || saving}>{saving ? "Saving…" : editing ? "Save rights" : "Add to library"}</Button>
           </div>
         </form>
       </DialogContent>

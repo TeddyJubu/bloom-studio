@@ -1,0 +1,38 @@
+/* History page styling, imported after chat.css in main.tsx. */
+
+/* History has no right panel: let the archive take that column too. */
+@media (width >= 700px) {
+  #root > .studio-shell[data-mode="history"] > #studio-main { grid-column: 2 / -1; }
+}
+
+/* One surface for the picture: no ring around the whole figure, no rule under the frame. */
+.studio-shell[data-mode="history"] main figure { box-shadow: none; }
+.studio-shell[data-mode="history"] .history-frame {
+  border-radius: var(--radius-panel);
+  background: var(--card);
+  box-shadow: var(--studio-ring);
+}
+/* Wide enough for a fixed-height page: the frame fills it instead of leaving a blank band below. */
+@media (width >= 700px) {
+  .studio-shell[data-mode="history"] .history-frame { max-height: none; }
+}
+.studio-shell[data-mode="history"] figcaption { padding-inline: .25rem; }
+
+/* The two actions share one shape: 32px, control corners. */
+.studio-shell[data-mode="history"] figcaption :is([data-slot="button"], [aria-haspopup="menu"]) {
+  border-radius: var(--radius-control);
+}
+/* Download is the quiet one; it fills only on hover, like the trigger beside it when open. */
+.studio-shell[data-mode="history"] figcaption [data-slot="button"] {
+  border-color: transparent;
+  background: transparent;
+  color: var(--color-charcoal);
+}
+.studio-shell[data-mode="history"] figcaption [data-slot="button"]:hover {
+  background: var(--studio-fill);
+  box-shadow: none;
+  color: var(--foreground);
+}
+.studio-shell[data-mode="history"] figcaption [aria-haspopup="menu"][data-state="open"] {
+  border-color: var(--studio-accent);
+}

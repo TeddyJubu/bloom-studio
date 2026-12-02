@@ -24,7 +24,7 @@ interface Props {
 export function AgentSidebar({ assets, onPickAsset, onAddAsset }: Props) {
   return (
     <details className="agent-library">
-      <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-md bg-paper-white px-3 py-2 text-sm font-medium text-foreground ring-1 ring-border">
+      <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-lg bg-paper-white px-3 py-2 text-sm font-medium text-foreground ring-1 ring-border transition-colors hover:bg-card">
         <span className="flex-1">Agent library</span>
         <span className="stamp text-muted-foreground"><Count value={assets.length} /> assets</span>
         <ChevronDown className="size-4 text-muted-foreground" aria-hidden />

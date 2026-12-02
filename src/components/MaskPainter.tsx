@@ -187,8 +187,8 @@ export function MaskPainter({ src, label, onMask }: MaskPainterProps) {
         />
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-card px-3 py-2 ring-1 ring-border">
-        <div className="flex min-w-0 flex-1 items-center gap-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <div className="flex min-w-fit flex-1 items-center gap-2.5">
           <label htmlFor={sliderId} className="stamp shrink-0 text-muted-foreground">
             Brush
           </label>
@@ -204,11 +204,11 @@ export function MaskPainter({ src, label, onMask }: MaskPainterProps) {
           />
           <span className="stamp shrink-0 tabular-nums text-muted-foreground">{brushSize} px</span>
         </div>
-        <div className="flex items-center gap-1.5">
-          <Button variant="outline" size="sm" aria-label="Undo stroke" disabled={undoCount === 0} onClick={undo}>
+        <div className="-ml-3 flex items-center gap-1">
+          <Button variant="ghost" size="sm" className="quiet" aria-label="Undo stroke" disabled={undoCount === 0} onClick={undo}>
             <Undo2 aria-hidden /> Undo
           </Button>
-          <Button variant="outline" size="sm" aria-label="Clear mask" disabled={!inked} onClick={clear}>
+          <Button variant="ghost" size="sm" className="quiet" aria-label="Clear mask" disabled={!inked} onClick={clear}>
             <Trash2 aria-hidden /> Clear
           </Button>
         </div>
