@@ -3,7 +3,7 @@
 
 :root {
   /* Selection, focus, caret and highlighted text. */
-  --studio-accent: var(--color-obsidian);
+  --studio-accent: var(--pal-accent);
   --studio-line: var(--color-hairline);
   --studio-fill: color-mix(in srgb, var(--color-hairline) 50%, transparent);
   --studio-ease: cubic-bezier(.16, 1, .3, 1);
@@ -44,7 +44,7 @@
 
 /* ---------- Browser surfaces ---------- */
 body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
-::selection { background: var(--color-obsidian); color: var(--color-pure-white); }
+::selection { background: var(--pal-accent-soft); color: var(--pal-ink); }
 input, textarea { caret-color: var(--studio-accent); }
 #root *, [role="dialog"] { scrollbar-width: thin; scrollbar-color: var(--color-ash) transparent; }
 

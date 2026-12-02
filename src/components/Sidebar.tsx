@@ -1,3 +1,4 @@
+import { History as HistoryIcon } from "lucide-react"
 import type { ReactNode, RefObject } from "react"
 import { BloomLogo } from "@/components/BloomLogo"
 import { SearchField } from "@/components/arc/search-field/search-field"
@@ -50,11 +51,13 @@ export function Sidebar({
   agent,
   settings,
 }: Props) {
-  const modeLink = (value: Mode, label: string) => (
+  // With an icon, the tab shows only the icon; the label stays its accessible name and its tooltip.
+  const modeLink = (value: Mode, label: string, icon?: ReactNode) => (
     <NavigationMenuItem>
       <NavigationMenuLink render={<button type="button" />} active={mode === value} closeOnClick
-        className="h-9 px-3 font-medium" onClick={() => onModeChange(value)}>
-        {label}
+        aria-label={icon ? label : undefined} title={icon ? label : undefined}
+        className={icon ? "size-9 justify-center px-0" : "h-9 px-3 font-medium"} onClick={() => onModeChange(value)}>
+        {icon ?? label}
       </NavigationMenuLink>
     </NavigationMenuItem>
   )
@@ -67,7 +70,7 @@ export function Sidebar({
         </div>
         <div className="min-w-0">
           <h1 className="text-sm font-medium">Bloom++</h1>
-          <p className="mt-0.5 stamp text-muted-foreground">
+          <p className="mt-0.5 text-xs text-muted-foreground">
             Image project · <Count value={savedCount} /> saved {savedCount === 1 ? "image" : "images"}
           </p>
         </div>
@@ -93,7 +96,7 @@ export function Sidebar({
               </ul>
             </NavigationMenuContent>
           </NavigationMenuItem>
-          {modeLink("history", "History")}
+          {modeLink("history", "History", <HistoryIcon aria-hidden />)}
         </NavigationMenuList>
       </NavigationMenu>
       <Separator />

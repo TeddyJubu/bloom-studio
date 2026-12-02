@@ -4,10 +4,12 @@
 // trail, and a click sends out a ripple. Without WebGL2 it draws nothing and the CSS photo stays.
 import { useEffect, useRef } from "react"
 
-const SKY = `${import.meta.env.BASE_URL}backgrounds/agent-sky.jpg`
+// The "Untitled blend" gradient, rendered once to a picture: it never moves, so the 450 KB generator isn't shipped.
+const SKY = `${import.meta.env.BASE_URL}backgrounds/agent-blend.jpg`
 
 // The settings picked in the Canvas UI demo, with 4px pixels instead of 2 so they survive the chat pane's light blur.
-const LOOK = { radius: 0.5, softness: 1, strength: 0.75, trail: 0.4, pixelSize: 4, levels: 4, colorize: 0.1, contrast: 0.6, brightness: 0, degauss: 0.8, followSpeed: 3 }
+// opacity: how strongly a dithered pixel replaces the picture under it (1 = fully).
+const LOOK = { opacity: 0.5, radius: 0.5, softness: 1, strength: 0.75, trail: 0.4, pixelSize: 4, levels: 4, colorize: 0.1, contrast: 0.6, brightness: 0, degauss: 0.8, followSpeed: 3 }
 const TRAIL_N = 24
 const RIPPLE_N = 3
 
@@ -78,7 +80,7 @@ void main () {
   }
 
   float mask = max(clamp(max(lens, ghost), 0.0, 1.0) * uStrength, rippleReveal);
-  outColor = vec4(mix(content.rgb, dithered, step(bayer(ivec2(cell)), mask)), 1.0);
+  outColor = vec4(mix(content.rgb, dithered, step(bayer(ivec2(cell)), mask) * ${LOOK.opacity.toFixed(2)}), 1.0);
 }`
 
 /** Draws behind the agent page; listens for the pointer on its parent, the studio shell. */
