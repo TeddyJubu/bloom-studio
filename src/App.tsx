@@ -514,9 +514,9 @@ export function App() {
           Skip to message
         </a>
       )}
-      {mode === "agent" && theme === "dark" && <SkyDither />}
-      {mode === "agent" && theme === "light" && (
-        <Grainient className="agent-backdrop" colors={["#120f17", "#2a0f0a", "#9a3412", "#f97316", "#fed7aa"]}
+      {theme === "dark" && <SkyDither />}
+      {theme === "light" && (
+        <Grainient className="studio-backdrop" colors={["#120f17", "#2a0f0a", "#9a3412", "#f97316", "#fed7aa"]}
           angle={55} flow={0} silk={0.21} grainAmount={0.04} lightMode />
       )}
       {isDesktop ? sidebar : (
@@ -585,43 +585,47 @@ export function App() {
           />
           </MobileMenuContext.Provider>
         </div>
-        {gallery ? (
-          <ToolGallery group={group} onGroupChange={setGroup} pins={pins} connected={falOn} onPin={pin} onOpen={open} returnTo={lastId} />
-        ) : mode === "tools" && tool ? (
-          <ToolWorkspace
-            key={tool.id}
-            tool={tool}
-            picked={picked}
-            target={target}
-            onTarget={(key) => setTargets((t) => ({ ...t, [tool.id]: key }))}
-            onClear={(key) => fill(tool.id, key, undefined)}
-            brief={brief}
-            onNote={(note) => setNotes((n) => ({ ...n, [tool.id]: note }))}
-            onChoice={(id, value) => setChoices((c) => ({ ...c, [tool.id]: { ...c[tool.id], [id]: value } }))}
-            onMask={(src) => setMask(tool && paintedId && src ? { toolId: tool.id, for: paintedId, src } : undefined)}
-            result={result}
-            runError={runErrors[tool.id]}
-            running={running.has(tool.id)}
-            isSaved={(asset) => savedIds.has(asset.id)}
-            connected={falOn}
-            pinned={pins.includes(tool.id)}
-            onPin={() => pin(tool.id)}
-            onBack={() => open(null)}
-            onRun={() => run(tool)}
-            onSave={save}
-            onUseOnModel={useOnModel}
-          />
-        ) : mode === "history" ? (
-          <HistoryArchive
-            entry={selectedEntry}
-            onUse={useArchived}
-            error={historyError}
-            onRetry={loadHistory}
-            onOpenTools={() => setMode("tools")}
-            query={historyQuery}
-            savedCount={savedCount}
-          />
-        ) : null}
+        {(gallery || (mode === "tools" && tool) || mode === "history") && (
+          <div className="studio-pane flex min-h-0 w-full flex-1 flex-col items-center">
+            {gallery ? (
+              <ToolGallery group={group} onGroupChange={setGroup} pins={pins} connected={falOn} onPin={pin} onOpen={open} returnTo={lastId} />
+            ) : mode === "tools" && tool ? (
+              <ToolWorkspace
+                key={tool.id}
+                tool={tool}
+                picked={picked}
+                target={target}
+                onTarget={(key) => setTargets((t) => ({ ...t, [tool.id]: key }))}
+                onClear={(key) => fill(tool.id, key, undefined)}
+                brief={brief}
+                onNote={(note) => setNotes((n) => ({ ...n, [tool.id]: note }))}
+                onChoice={(id, value) => setChoices((c) => ({ ...c, [tool.id]: { ...c[tool.id], [id]: value } }))}
+                onMask={(src) => setMask(tool && paintedId && src ? { toolId: tool.id, for: paintedId, src } : undefined)}
+                result={result}
+                runError={runErrors[tool.id]}
+                running={running.has(tool.id)}
+                isSaved={(asset) => savedIds.has(asset.id)}
+                connected={falOn}
+                pinned={pins.includes(tool.id)}
+                onPin={() => pin(tool.id)}
+                onBack={() => open(null)}
+                onRun={() => run(tool)}
+                onSave={save}
+                onUseOnModel={useOnModel}
+              />
+            ) : (
+              <HistoryArchive
+                entry={selectedEntry}
+                onUse={useArchived}
+                error={historyError}
+                onRetry={loadHistory}
+                onOpenTools={() => setMode("tools")}
+                query={historyQuery}
+                savedCount={savedCount}
+              />
+            )}
+          </div>
+        )}
       </main>
       {gallery || mode === "agent" || mode === "history" ? null : mode === "tools" ? (
         <RightsPanel assets={result?.asset ? [...ready.filter((a) => a.id !== result.asset?.id), result.asset] : ready} />

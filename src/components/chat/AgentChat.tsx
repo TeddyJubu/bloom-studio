@@ -836,7 +836,7 @@ export function AgentChat({
 
   return (
     <ChatRuntimeContext.Provider value={runtimeValue}>
-      <div className="agent-shell flex min-h-0 w-full flex-1 flex-col gap-3 px-2 pt-1 pb-2">
+      <div className="studio-pane agent-shell flex min-h-0 w-full flex-1 flex-col gap-3">
         <AgentHeader
           avatar={(size) => <BotAvatar {...AGENT_BOT} size={size} state={serverStatus === "offline" ? "sleeping" : busy || turnOpen ? "working" : "default"} />}
           status={serverStatus}

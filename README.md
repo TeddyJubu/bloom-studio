@@ -14,13 +14,8 @@
 - `src/lib/db.ts` keeps added and generated images in IndexedDB. Keys are in
   localStorage, so this is for one person on their own machine, not for hosting.
 - `src/lib/rights.ts` decides which images may be used.
-- `src/styles/theme.css` holds the design tokens and the `stamp` utility; `refine.css`
-  applies them. House rules: monochrome plus terminal green for ✓, rings instead of
-  shadows, weight 500 at most, Instrument Sans to read, Funnel Sans for headings and
-  Geist Mono (`stamp`) for labels.
-  Corners: 6px tags, 10px thumbnails, 14px controls, 20px panels and cards, 24px
-  dialogs. Controls are 32px or 40px tall. Status differs by glyph and value, never by
-  hue alone.
+- Design system (`src/styles/`): `theme.css` sets the `--pal-*` palette tokens (`light-dark()` pairs: `--pal-background`, `--pal-card`, `--pal-card-secondary`, `--pal-solid-secondary`, `--pal-ink`, `--pal-ink-secondary`, `--pal-muted`, `--pal-line`, `--pal-line-secondary`, `--pal-accent`, `--pal-accent-hover`, `--pal-accent-text`, `--pal-accent-soft`, `--pal-good`, `--pal-bad`, `--pal-warn`, `--pal-info`, `--pal-dock`, `--pal-on-dock`, `--pal-pill`, `--pal-on-pill`, `--pal-glass-edge`, `--pal-glass-shade`) and the `stamp` utility; `refine.css` applies base polish; `glass.css` scopes the frosted-glass system to `.studio-shell` so **every page** (Agent, Tools, History) shares it over the full-page `.studio-backdrop` (`SkyDither` over `/backgrounds/agent-blend.jpg` in dark, `Grainient` in light). Every page uses the glass tokens (`--glass-blur`, `--background`, `--card`, `--muted`, `--border`, `--surface`, `--studio-card`, `--studio-ring`, `--studio-line`, `--studio-fill` remapped with `color-mix()`, `@supports not (backdrop-filter: ...)` fallbacks, and ≥4.5:1 body text contrast), `.studio-pane` for the main pane, and blurred `.studio-sidebar` / `.bg-card` surfaces.
+  House rules: rings (`--studio-ring` / `--studio-card`) instead of heavy shadows, `2px solid var(--pal-accent)` (`--studio-accent`) focus rings, weight 500 at most, sentence case for copy and headings, Instrument Sans (`--font-sans`) for body, Funnel Sans (`--font-display`) for headings, and Geist Mono (`--font-geist-mono` / `stamp`) for uppercase labels. Status uses dots (`.agent-dot`: `--pal-good` online, `--pal-warn` checking, `--pal-accent` offline), split capsules (`.agent-capsule`), and glyph + value badges (`.tone`), never hue alone. Radius tokens: `--radius-sm` (6px tags), `--radius-md` (10px thumbnails), `--radius-lg` (14px controls, 32px or 40px tall), `--radius-xl` (20px panels and cards), `--radius-2xl` (24px dialogs, and light-theme cards and `.studio-pane`), `--radius-full` (pills).
 - `src/components/arc/` is the free, MIT-licensed part of Arc (uiarc.dev), copied
   unchanged from `https://uiarc.dev/r/{name}.json`. Don't edit it: adapt it in
   `src/components/ui/`, and map its tokens in `src/styles/arc.css`. Its
