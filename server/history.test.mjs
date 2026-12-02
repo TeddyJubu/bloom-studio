@@ -1,6 +1,6 @@
 import { createServer } from "node:http"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
-import { addUser, handler, open } from "./history.mjs"
+import { addUser, handler, open, PRICES } from "./history.mjs"
 
 const PNG = "data:image/png;base64,iVBORw0KGgo="
 const basic = (user, pw) => ({ authorization: `Basic ${Buffer.from(`${user}:${pw}`).toString("base64")}` })
@@ -80,6 +80,11 @@ describe("studio server", () => {
 
   it("refuses endpoints without a price, and never passes on fal.ai's 401", async () => {
     expect((await post("/fal/fal-ai/some-video-model", {}, teddy)).status).toBe(400)
+    expect(PRICES).toMatchObject({
+      "fal-ai/object-removal/mask": 6_000,
+      "bria/increase-resolution": 40_000,
+      "ideogram/v4/tiling": 40_000,
+    })
     falStatus = 401
     const res = await post("/fal/fal-ai/recraft/upscale/crisp", {}, owner)
     expect(res.status).toBe(502)

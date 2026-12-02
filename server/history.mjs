@@ -31,6 +31,9 @@ export const PRICES = {
   "fal-ai/recraft/vectorize": 10_000,
   "fal-ai/z-image/turbo/tiling/lora": 25_000, // square_hd, 1 megapixel
   "fal-ai/flux-2/klein/4b/edit": 10_000, // per megapixel; drafts are under 1
+  "fal-ai/object-removal/mask": 6_000,
+  "bria/increase-resolution": 40_000,
+  "ideogram/v4/tiling": 40_000,
 }
 const dollars = (micros) => micros == null ? null : micros / 1_000_000
 
