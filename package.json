@@ -6,6 +6,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "test": "vitest run",
+    "history": "node server/history.mjs",
     "agent": "EVE_TELEMETRY_DISABLED=1 eve dev --no-ui --host 127.0.0.1 --port 2000",
     "agent:info": "EVE_TELEMETRY_DISABLED=1 eve info"
   },

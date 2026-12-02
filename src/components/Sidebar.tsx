@@ -99,7 +99,7 @@ function HistoryList({ entries, selectedId, onSelect }: Pick<Props, "entries" | 
         </Listbox>
       ) : (
         <p role="status" className="p-2 text-xs text-muted-foreground">
-          No saved images or studio samples match this search.
+          No images match this search.
         </p>
       )}
     </div>
