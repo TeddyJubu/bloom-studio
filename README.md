@@ -36,3 +36,8 @@
   Toolbar, Separator, Card. FileDrop stays for paste, the chat box for auto-resize.
 
 Endpoint schemas and prices are in `docs/tools-contract.md`.
+
+Deploying: every push to `main` goes live at studio.teddyonfriday.com within a few minutes.
+friday checks GitHub once a minute (`deploy/`), runs the tests and the build in its own clone,
+and only then replaces the live app. Other branches never deploy. On friday,
+`journalctl -u bloom-studio-deploy` shows each attempt; a failing commit is tried once.
