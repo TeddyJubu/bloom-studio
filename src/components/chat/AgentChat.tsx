@@ -10,31 +10,44 @@ import {
 } from "@ui-sdk/react/scroll-area"
 import { Textarea } from "@ui-sdk/react/textarea"
 import { ClientError, SessionFailedError, TurnFailedError } from "eve/client"
-import { activeTurn } from "eve/events"
+import { activeTurn, showsActivity } from "eve/events"
 import { signInEnding, useEveAgent, type EveMessage, type EveMessagePart } from "eve/react"
 import {
   ArrowDown,
   ArrowUp,
   BookmarkPlus,
+  Check,
   ChevronDown,
   Download,
+  Hourglass,
   LoaderCircle,
   Plus,
   RotateCcw,
   Square,
   TriangleAlert,
+  Wrench,
   X,
 } from "lucide-react"
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { motion } from "motion/react"
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { AddAssetDialog } from "@/components/AddAssetDialog"
 import { AssetActions } from "@/components/AssetActions"
 import BlurText from "@/components/reactbits/BlurText"
 import BounceCards from "@/components/reactbits/BounceCards"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Dialog, DialogClose, DialogContent } from "@/components/ui/dialog"
+import { NoiseBackground } from "@/components/ui/noise-background"
 import { DropdownMenu } from "@/components/arc/dropdown-menu/dropdown-menu"
 import { Status } from "@/components/ui/status"
 import { Working } from "@/components/ui/working"
+import {
+  ConversationBubble,
+  ConversationContent,
+  ConversationReply,
+  ConversationTool,
+  ENTER,
+  useReducedMotion,
+} from "@/components/ui/conversation"
 import { BotAvatar } from "bot-avatars"
 import {
   buildAgentClientContext,
@@ -134,7 +147,7 @@ function formatEveError(error: Error | undefined): { message: string; detail?: s
 const TAKEN = "This plan was continued or stopped in another tab. Reload to see it."
 
 // The agent's face: one shape and colour everywhere it appears.
-const AGENT_BOT = { type: "cloud", color: "#8e80e4" } as const
+const AGENT_BOT = { type: "circle", color: "#6B698A", ink: "#ffffff", saturation: 1 } as const
 
 const isAgentResuming = (status: string) => status === "resuming"
 const isAgentBusy = (status: string) => status === "busy" || isAgentResuming(status)
@@ -155,6 +168,23 @@ function ReasoningPart({ part }: { part: Extract<EveMessagePart, { type: "reason
   )
 }
 
+type ToolPart = Extract<EveMessagePart, { type: "tool" }>
+
+// What a tool-call pill shows for each call state: spinner or not, which icon, which words.
+function toolView(part: ToolPart): { pending: boolean; icon: ReactNode; label: string } {
+  const icon = (Icon: typeof Check) => <Icon className="size-4" aria-hidden />
+  switch (part.state) {
+    case "completed": return { pending: false, icon: icon(Check), label: part.label }
+    case "failed": return { pending: false, icon: icon(TriangleAlert), label: `${part.label} · failed` }
+    case "rejected":
+    case "cancelled": return { pending: false, icon: icon(X), label: `${part.label} · ${part.state}` }
+    // Waiting on the person, not working: no spinner.
+    case "approval":
+    case "blocked": return { pending: false, icon: icon(Hourglass), label: `${part.label} · waiting` }
+    default: return { pending: true, icon: icon(Wrench), label: part.label }
+  }
+}
+
 function AssistantMessage({
   message,
   onAction,
@@ -163,6 +193,10 @@ function AssistantMessage({
   onAction: (event: ActionEvent) => void
 }) {
   const isTurnStreaming = message.metadata?.status === "streaming"
+  const still = useReducedMotion()
+  // Dots until the turn has something to show; then the header spinner takes over.
+  const thinking = isTurnStreaming && !message.parts.some((p) =>
+    p.type === "text" || p.type === "reasoning" ? p.text.trim() !== "" : p.type === "interaction" || (p.type === "tool" && showsActivity(p)))
 
   return (
     <MessageIdContext.Provider value={message.id}>
@@ -170,8 +204,14 @@ function AssistantMessage({
         <header className="flex items-center gap-2">
           <BotAvatar {...AGENT_BOT} size={24} state={isTurnStreaming ? "working" : "default"} interactive={false} />
           <span className="stamp text-muted-foreground">Studio agent</span>
-          {isTurnStreaming && <Working label="Working" />}
+          {isTurnStreaming && !thinking && <Working label="Working" />}
         </header>
+
+        {thinking && (
+          <ConversationBubble variant="muted">
+            <ConversationReply thinking />
+          </ConversationBubble>
+        )}
 
         {message.parts.map((part, idx) => {
           const key = ("id" in part && part.id) || `${message.id}-part-${idx}`
@@ -185,7 +225,8 @@ function AssistantMessage({
             const segments = parseChatSegments(part.text, streaming)
             if (segments.length === 0) return null
             return (
-              <div key={key} className="flex flex-col gap-3">
+              // ponytail: enter animation only, no layout — streaming text resizes every token and layout would squash it.
+              <motion.div key={key} className="flex flex-col gap-3" initial={still ? false : ENTER.initial} animate={ENTER.animate} transition={ENTER.transition}>
                 {segments.map((seg, sIdx) =>
                   seg.kind === "prose" ? (
                     <ProseBlock key={`${key}-p-${sIdx}`} text={seg.text} />
@@ -199,7 +240,17 @@ function AssistantMessage({
                     />
                   ),
                 )}
-              </div>
+              </motion.div>
+            )
+          }
+
+          if (part.type === "tool") {
+            if (!showsActivity(part)) return null
+            const view = toolView(part)
+            return (
+              <ConversationBubble key={part.callId} variant="muted">
+                <ConversationTool icon={view.icon} pending={view.pending}>{view.label}</ConversationTool>
+              </ConversationBubble>
             )
           }
 
@@ -884,8 +935,8 @@ export function AgentChat({
                     const displayed = splitUserMessage(text)
 
                     return (
-                      <div key={msg.id} className="flex justify-end">
-                        <div className="agent-user-bubble flex max-w-[80%] flex-col gap-2 rounded-xl bg-obsidian px-3.5 py-2.5 text-sm text-pure-white">
+                      <ConversationBubble key={msg.id} align="end">
+                        <ConversationContent animated className="agent-user-bubble flex flex-col gap-2">
                           {displayed.text && <p className="whitespace-pre-wrap">{displayed.text}</p>}
                           {displayed.attachments.length > 0 && (
                             <div role="list" aria-label="Attached images" className="flex flex-wrap gap-1.5">
@@ -900,8 +951,8 @@ export function AgentChat({
                               ))}
                             </div>
                           )}
-                        </div>
-                      </div>
+                        </ConversationContent>
+                      </ConversationBubble>
                     )
                   }
 
@@ -1007,14 +1058,17 @@ export function AgentChat({
                 <span className="hidden stamp text-muted-foreground sm:inline">
                   {sending ? "Sending…" : agent.status === "resuming" ? "Resuming…" : busy || turnOpen ? "Working…" : "Enter to send"}
                 </span>
-                <Button
-                  type="submit"
-                  size="icon"
-                  aria-label="Send message"
-                  disabled={sending || busy || turnOpen || activityRef.current.sending || activityRef.current.deleting || activityRef.current.mutating || (!composer.trim() && attachedAssets.length === 0)}
-                >
-                  {sending || busy || activityRef.current.sending ? <LoaderCircle className="animate-spin" /> : <ArrowUp />}
-                </Button>
+                {(() => {
+                  const blocked = sending || busy || turnOpen || activityRef.current.sending || activityRef.current.deleting || activityRef.current.mutating || (!composer.trim() && attachedAssets.length === 0)
+                  return (
+                    // Glows only when there is something to send.
+                    <NoiseBackground containerClassName="rounded-[18px] p-1" animating={!blocked}>
+                      <Button type="submit" size="icon" aria-label="Send message" disabled={blocked}>
+                        {sending || busy || activityRef.current.sending ? <LoaderCircle className="animate-spin" /> : <ArrowUp />}
+                      </Button>
+                    </NoiseBackground>
+                  )
+                })()}
               </div>
               {sendError && (
                 <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-card p-2 text-xs text-foreground ring-1 ring-graphite">

@@ -6,6 +6,7 @@ import { z } from "zod/v4"
 import { AddAssetDialog } from "@/components/AddAssetDialog"
 import { ToolIcon } from "@/components/ToolIcon"
 import { Button, buttonVariants } from "@/components/ui/button"
+import { NoiseBackground } from "@/components/ui/noise-background"
 import { Price } from "@/components/ui/count"
 import { Input } from "@/components/ui/input"
 import { ChoiceField } from "@/components/ui/choice"
@@ -792,20 +793,26 @@ function ToolPlanCard({
             </Button>
           )}
 
-          {!visibleRun && (
-            <UiButton
-              type="button"
-              disabled={!validation.valid || isStreaming || !runsLoaded || !sessionId}
-              pendingAnnouncement={`Running ${title}`}
-              onClick={runNow}
-              className={cn(buttonVariants({ variant: "default", size: "default" }))}
-            >
-              <Sparkles />
-              {validation.cost.demoSteps > 0 && validation.cost.paidSteps === 0
-                ? `Run demo · ${drafts.length === 1 ? "1 step" : `${drafts.length} steps`}`
-                : `Approve & run · ${validation.cost.label}`}
-            </UiButton>
-          )}
+          {!visibleRun && (() => {
+            const blocked = !validation.valid || isStreaming || !runsLoaded || !sessionId
+            return (
+              // The agent's one next step, so it glows; it holds still until the plan can run.
+              <NoiseBackground containerClassName="rounded-[18px] p-1" animating={!blocked}>
+                <UiButton
+                  type="button"
+                  disabled={blocked}
+                  pendingAnnouncement={`Running ${title}`}
+                  onClick={runNow}
+                  className={cn(buttonVariants({ variant: "default", size: "default" }))}
+                >
+                  <Sparkles />
+                  {validation.cost.demoSteps > 0 && validation.cost.paidSteps === 0
+                    ? `Run demo · ${drafts.length === 1 ? "1 step" : `${drafts.length} steps`}`
+                    : `Approve & run · ${validation.cost.label}`}
+                </UiButton>
+              </NoiseBackground>
+            )
+          })()}
         </div>
       </footer>
     </section>

@@ -5,8 +5,16 @@ import { Count } from "@/components/ui/count"
 import { Card } from "@/components/ui/card"
 import { Listbox, ListboxItem } from "@/components/ui/listbox"
 import { Separator } from "@/components/ui/separator"
-import { Tab, TabPanel, Tabs, TabsList } from "@/components/ui/tabs"
+import {
+  NavigationMenu,
+  NavigationMenuContent,
+  NavigationMenuItem,
+  NavigationMenuLink,
+  NavigationMenuList,
+  NavigationMenuTrigger,
+} from "@/components/ui/navigation-menu"
 import type { ArchiveEntry } from "@/lib/archive"
+import { GROUPS, type Group } from "@/lib/tools"
 
 export type Mode = "history" | "tools" | "agent"
 
@@ -20,6 +28,8 @@ interface Props {
   onSelect: (id: string) => void
   mode: Mode
   onModeChange: (mode: Mode) => void
+  /** Opens the tool gallery on one group. */
+  onToolGroup: (group: Group) => void
   tools: ReactNode
   agent?: ReactNode
   settings: ReactNode
@@ -35,10 +45,19 @@ export function Sidebar({
   onSelect,
   mode,
   onModeChange,
+  onToolGroup,
   tools,
   agent,
   settings,
 }: Props) {
+  const modeLink = (value: Mode, label: string) => (
+    <NavigationMenuItem>
+      <NavigationMenuLink render={<button type="button" />} active={mode === value} closeOnClick
+        className="h-9 px-3 font-medium" onClick={() => onModeChange(value)}>
+        {label}
+      </NavigationMenuLink>
+    </NavigationMenuItem>
+  )
   return (
     <Card className="studio-sidebar gap-0 py-0">
       <div className="flex flex-col gap-3 p-4">
@@ -54,16 +73,32 @@ export function Sidebar({
         </div>
       </div>
       <Separator />
-      <Tabs value={mode} onValueChange={(v) => onModeChange(v as Mode)} className="flex min-h-0 flex-1 flex-col">
-        <div className="p-3">
-          <TabsList fill aria-label="Sidebar">
-            <Tab value="agent">Agent</Tab>
-            <Tab value="tools">Tools</Tab>
-            <Tab value="history">History</Tab>
-          </TabsList>
-        </div>
-        <Separator />
-        <TabPanel value="history" className="gap-2 p-2">
+      <NavigationMenu aria-label="Sidebar" align="center" className="w-full max-w-none flex-none p-3">
+        <NavigationMenuList className="justify-between">
+          {modeLink("agent", "Agent")}
+          <NavigationMenuItem>
+            <NavigationMenuTrigger data-active={mode === "tools" ? "" : undefined} aria-current={mode === "tools" ? "page" : undefined}
+              className="data-active:bg-muted/50" onClick={() => onModeChange("tools")}>
+              Tools
+            </NavigationMenuTrigger>
+            <NavigationMenuContent>
+              <ul className="flex w-52 flex-col">
+                {GROUPS.map((g) => (
+                  <li key={g}>
+                    <NavigationMenuLink render={<button type="button" />} closeOnClick className="w-full px-3 text-start" onClick={() => onToolGroup(g)}>
+                      {g}
+                    </NavigationMenuLink>
+                  </li>
+                ))}
+              </ul>
+            </NavigationMenuContent>
+          </NavigationMenuItem>
+          {modeLink("history", "History")}
+        </NavigationMenuList>
+      </NavigationMenu>
+      <Separator />
+      <div className="flex min-h-0 flex-1 flex-col">
+        {mode === "history" && <div className="flex min-h-0 flex-1 flex-col gap-2 p-2">
           <div className="shrink-0 [&_label]:sr-only">
             <SearchField
               ref={historySearchRef}
@@ -74,10 +109,10 @@ export function Sidebar({
             />
           </div>
           <HistoryList entries={entries} selectedId={selectedId} onSelect={onSelect} />
-        </TabPanel>
-        <TabPanel value="tools" className="scroll-fade overflow-y-auto p-2">{tools}</TabPanel>
-        <TabPanel value="agent" className="scroll-fade overflow-y-auto p-2">{agent}</TabPanel>
-      </Tabs>
+        </div>}
+        {mode === "tools" && <div className="scroll-fade flex min-h-0 flex-1 flex-col overflow-y-auto p-2">{tools}</div>}
+        {mode === "agent" && <div className="scroll-fade flex min-h-0 flex-1 flex-col overflow-y-auto p-2">{agent}</div>}
+      </div>
     </Card>
   )
 }
