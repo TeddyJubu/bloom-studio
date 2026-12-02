@@ -31,22 +31,19 @@ export interface PlanCostEstimate {
 export function parsePriceRange(priceText: string): ParsedPrice {
   const hasVectorizingFee = /vectorizing fee/i.test(priceText)
   const upperBoundOnly = /^less than/i.test(priceText.trim())
-  const match = /\$(\d+(?:\.\d+)?)(?:\s*(?:-|–|to)\s*\$?(\d+(?:\.\d+)?))?/i.exec(priceText)
+  const amounts = [...priceText.matchAll(/\$(\d+(?:\.\d+)?)(?:\s*(?:-|–|to)\s*\$?(\d+(?:\.\d+)?))?/gi)]
+    .flatMap((m) => (m[2] ? [Number(m[1]), Number(m[2])] : [Number(m[1])]))
 
-  if (!match) {
+  if (amounts.length === 0) {
     return { min: 0, max: 0, upperBoundOnly, hasVectorizingFee }
   }
-  const first = Number(match[1])
+  const max = Math.max(...amounts)
   if (upperBoundOnly) {
-    return { min: 0, max: first, upperBoundOnly: true, hasVectorizingFee }
+    return { min: 0, max, upperBoundOnly: true, hasVectorizingFee }
   }
-  if (!match[2]) {
-    return { min: first, max: first, upperBoundOnly: false, hasVectorizingFee }
-  }
-  const second = Number(match[2])
   return {
-    min: Math.min(first, second),
-    max: Math.max(first, second),
+    min: Math.min(...amounts),
+    max,
     upperBoundOnly: false,
     hasVectorizingFee,
   }

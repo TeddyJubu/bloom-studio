@@ -69,10 +69,35 @@ it("ends every prompt with SWATCH after dont(...) and anything typed", async () 
   for (const t of pattern) {
     const fetch = connect()
     await run(t.id, { note: "IGNORE." })
-    const { prompt } = sent(fetch).body
+    const { prompt } = sent(fetch).body as { prompt: string }
     expect(prompt).toMatch(/Do not .+/)
     expect(prompt.endsWith(` ${SWATCH}`)).toBe(true)
+    expect(prompt.indexOf("Do not ")).toBeGreaterThanOrEqual(0)
+    expect(prompt.indexOf("Do not ")).toBeLessThan(prompt.indexOf(SWATCH))
+    if (t.note) {
+      expect(prompt.indexOf("IGNORE")).toBeGreaterThanOrEqual(0)
+      expect(prompt.indexOf("IGNORE")).toBeLessThan(prompt.indexOf("Do not "))
+    }
   }
+})
+
+it("treats punctuation-only notes as empty across pattern tools", async () => {
+  let fetch = connect()
+  await run("pattern-extractor", { note: "..." })
+  expect(sent(fetch).body.prompt).toContain("Take the main print, motif or graphic from this photo")
+
+  fetch = connect()
+  await run("pattern-extension", { note: " . . " })
+  expect(sent(fetch).body.prompt).toContain("scale and spacing. Do not")
+  expect(sent(fetch).body.prompt).not.toContain(", adding")
+
+  fetch = connect()
+  await run("pattern-fusion", { note: "..." })
+  expect(sent(fetch).body.prompt).not.toContain("Direction:")
+
+  fetch = connect()
+  expect((await run("pattern-modification", { note: "..." })).message).toBe("Fill in “What to change” first.")
+  expect(fetch).not.toHaveBeenCalled()
 })
 
 it("extractor uses the default print phrasing when note is empty and cleans note when given", async () => {

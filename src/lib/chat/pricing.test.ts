@@ -26,6 +26,20 @@ describe("chat pricing", () => {
       upperBoundOnly: false,
       hasVectorizingFee: true,
     })
+    expect(parsePriceRange("About $0.03 from words, $0.04 from an image")).toEqual({
+      min: 0.03,
+      max: 0.04,
+      upperBoundOnly: false,
+      hasVectorizingFee: false,
+    })
+    expect(parsePriceRange("About $0.02 cut out, or $0.06 redrawn")).toEqual({
+      min: 0.02,
+      max: 0.06,
+      upperBoundOnly: false,
+      hasVectorizingFee: false,
+    })
+    const maker = toolById("pattern-maker")!
+    expect(estimateStepCost(maker, { note: "dots", choice: {} }, true).label).toBe("~$0.03–$0.04")
   })
 
   it("multiplies price by image count and reports demo mode as $0.00", () => {

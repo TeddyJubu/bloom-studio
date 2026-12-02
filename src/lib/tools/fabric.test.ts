@@ -79,7 +79,7 @@ it("needs words, and has no demo, for a pattern", async () => {
 })
 it("upgrades pattern-maker with an optional motif input via ideogram/v4/tiling", async () => {
   const t = tool("pattern-maker")
-  expect(t.inputs).toEqual([{ key: "motif", label: "Motifs (optional)", kinds: ["fabric", "look", "dress"], optional: true }])
+  expect(t.inputs).toEqual([{ key: "motif", label: "Motifs", kinds: ["fabric", "look", "dress"], optional: true }])
   expect(t.price).toBe("About $0.03 from words, $0.04 from an image")
   expect(t.description).toContain("or your motifs")
 
@@ -106,6 +106,10 @@ it("upgrades pattern-maker with an optional motif input via ideogram/v4/tiling",
   const blocked = connect()
   expect((await run("pattern-maker", { motif: bad(motif) }, { note: "dots" })).message).toMatch(/^Bad: /)
   expect(blocked).not.toHaveBeenCalled()
+
+  const punct = connect()
+  await run("pattern-maker", { motif }, { note: "..." })
+  expect(sent(punct).body.prompt).toContain("from the motifs in this image. Arrange")
 })
 it("swaps only garments shown by themselves", () => expect(tool("fabric-swap").inputs[0].kinds).toEqual(["dress"]))
 
