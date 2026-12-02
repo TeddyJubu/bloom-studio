@@ -4,7 +4,7 @@ import type { Shot } from "../types"
 import type { Brief, Choice, Picked, Slot, Tool } from "./contract"
 
 type Named = { id: string; name: string }
-const EDIT_PRICE = "About $0.04 to $0.07 per image"
+const EDIT_PRICE = "About $0.04 to $0.10 per image"
 const GARMENT: Slot = { key: "dress", label: "Garment", kinds: ["dress"] }
 const AVATAR: Slot = { key: "model", label: "Avatar", kinds: ["model"] }
 

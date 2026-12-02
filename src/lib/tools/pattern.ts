@@ -1,17 +1,16 @@
 import { toJpeg } from "../compose"
 import { pad } from "../compose-image"
-import { runImage } from "../fal"
+import { editImage } from "../fal"
 import type { Asset } from "../types"
 import { dont, made, sentence, SWATCH, type Outcome, type Slot, type Tool } from "./contract"
 
-const NANO = "fal-ai/nano-banana/edit"
-const PRICE = "About $0.04 per image"
+const PRICE = "About $0.05-0.10 per image"
 const SWATCH_IN: Slot = { key: "pattern", label: "Pattern", kinds: ["fabric"] }
 const base = { groups: ["Fabric & Pattern"], makes: "fabric", price: PRICE } satisfies Partial<Tool>
 
-/** Runs Nano Banana with SWATCH appended so every fabric tool outputs flat textile artwork. */
-async function edit(name: string, from: Asset[], prompt: string, image_urls: string[], aspect_ratio = "1:1"): Promise<Outcome> {
-  const src = await runImage(NANO, { prompt: `${prompt} ${SWATCH}`, image_urls, aspect_ratio, output_format: "png", sync_mode: true })
+/** Runs the image editor with SWATCH appended so every fabric tool outputs flat textile artwork. */
+async function edit(name: string, from: Asset[], prompt: string, image_urls: string[], ratio = "1:1"): Promise<Outcome> {
+  const src = await editImage(`${prompt} ${SWATCH}`, image_urls, ratio)
   return { asset: made("fabric", name, src, from), demo: false }
 }
 

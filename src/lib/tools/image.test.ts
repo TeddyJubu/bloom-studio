@@ -16,13 +16,14 @@ import { loadImage, toJpeg } from "../compose"
 import { asPng, fit, frame, pad } from "../compose-image"
 import { toMask } from "../compose-mask"
 import { defaultChoices, GUARD, PRODUCT, runTool, shownChoices, SWATCH, type Brief } from "./contract"
+import { SIZES } from "../fal"
 import { DRAWN, image } from "./image"
 afterEach(() => { vi.unstubAllGlobals(); vi.clearAllMocks() })
 
 const png = "data:image/png;base64,x"
 const asset = (kind: Kind = "look", over: Partial<Asset> = {}): Asset =>
   ({ id: "a", kind, name: "A", src: "a", aiGenerated: false, rights: { basis: "own", confirmed: true, personConsent: true, credit: "Cr" }, ...over })
-function connect(fal = "k", body: object = { image: { url: png } }) {
+function connect(fal = "k", body: object = { image: { url: png }, images: [{ url: png }] }) {
   const fetch = vi.fn(async (_url: string, _init: { body: string }) => ({ ok: true, status: 200, json: async () => body }))
   vi.stubGlobal("localStorage", { getItem: () => JSON.stringify({ fal }) })
   vi.stubGlobal("fetch", fetch)
@@ -37,18 +38,18 @@ const run = (id: string, over: { asset?: Asset; note?: string; choice?: Record<s
 }
 const sent = (fetch: ReturnType<typeof connect>, call = 0) => ({ url: fetch.mock.calls[call][0].replace("https://fal.run/", ""), body: JSON.parse(fetch.mock.calls[call][1].body) })
 
-const nano = (image_url: string, aspect_ratio = "auto") => ({ prompt: expect.any(String), image_urls: [image_url], aspect_ratio, output_format: "png", sync_mode: true })
+const gpt = (image_url: string, ratio = "auto") => ({ prompt: expect.any(String), image_urls: [image_url], image_size: SIZES[ratio] ?? "auto", quality: "high", output_format: "png", sync_mode: true })
 const bria = (desired_increase: 2 | 4) => ({ image_url: "png:a", desired_increase, preserve_color: true, output_type: "jpeg", sync_mode: true })
 const erase = { image_url: "jpeg:a", mask_url: "mask:m:1536x1024", model: "best_quality", mask_expansion: 15, enable_safety_checker: true }
 it.each<[string, string, object, Kind]>([
-  ["image-editor", "fal-ai/nano-banana/edit", nano("jpeg:a"), "look"],
-  ["extractor", "fal-ai/nano-banana/edit", nano("jpeg:a", "3:4"), "dress"],
+  ["image-editor", "openai/gpt-image-2.6/flare/edit", gpt("jpeg:a"), "look"],
+  ["extractor", "openai/gpt-image-2.6/flare/edit", gpt("jpeg:a", "3:4"), "dress"],
   ["background-remover", "pixelcut/background-removal", { image_url: "jpeg:a", output_format: "rgba", sync_mode: true }, "look"],
-  ["background-changer", "fal-ai/nano-banana/edit", nano("jpeg:a"), "look"],
-  ["extender", "fal-ai/nano-banana/edit", nano("pad:a:1.78", "16:9"), "look"],
+  ["background-changer", "openai/gpt-image-2.6/flare/edit", gpt("jpeg:a"), "look"],
+  ["extender", "openai/gpt-image-2.6/flare/edit", gpt("pad:a:1.78", "16:9"), "look"],
   ["upscaler", "bria/increase-resolution", bria(2), "look"],
-  ["illustration", "fal-ai/nano-banana/edit", nano("jpeg:a"), "look"],
-  ["smart-recolor", "fal-ai/nano-banana/edit", nano("jpeg:a"), "look"],
+  ["illustration", "openai/gpt-image-2.6/flare/edit", gpt("jpeg:a"), "look"],
+  ["smart-recolor", "openai/gpt-image-2.6/flare/edit", gpt("jpeg:a"), "look"],
   ["magic-eraser", "fal-ai/object-removal/mask", erase, "look"],
   ["watermark-removal", "fal-ai/object-removal/mask", erase, "look"],
 ])("%s makes one paid request with only documented fields", async (id, url, body, kind) => {
@@ -111,7 +112,7 @@ it("redraws on white as a product by itself", async () => {
   expect(fetch).toHaveBeenCalledTimes(2)
   expect(fetch.mock.calls[1][0]).toBe("https://fal.run/pixelcut/background-removal")
   expect(JSON.parse(fetch.mock.calls[1][1].body)).toEqual({ image_url: png, output_format: "rgba", sync_mode: true })
-  expect(sent(fetch)).toEqual({ url: "fal-ai/nano-banana/edit", body: nano("jpeg:a", "3:4") })
+  expect(sent(fetch)).toEqual({ url: "openai/gpt-image-2.6/flare/edit", body: gpt("jpeg:a", "3:4") })
   expect(sent(fetch).body.prompt).toMatch(/Do not .+/)
   expect(sent(fetch).body.prompt.endsWith(` ${PRODUCT.replace("plain light backdrop", "plain white backdrop")}`)).toBe(true)
 })
@@ -128,7 +129,7 @@ it.each([[1408, 768], [768, 1344], [4000, 4000], [1024, 1024], [500, 400], [8000
 })
 it("prices each way of making white", () => {
   const t = tool("white-background"), cost = (method: string) => estimateStepCost(t, { note: "", choice: { method } }, true).label
-  expect(t.choices![0].options.map(cost)).toEqual(["~$0.02", "~$0.06"])
+  expect(t.choices![0].options.map(cost)).toEqual(["~$0.02", "~$0.07–$0.12"])
 })
 it("needs words for your own background, and combines them with a preset", async () => {
   let fetch = connect()
@@ -207,8 +208,8 @@ it("smart-recolor keeps each asset kind, picks the right safety ending, and clea
 })
 it("smart-recolor runs three colourways with together(), keeping input kind and pricing for 3 images", async () => {
   const t = tool("smart-recolor")
-  expect(estimateStepCost(t, { note: "", choice: { mode: "One colour", colour: "Black" } }, true).label).toBe("~$0.04")
-  expect(estimateStepCost(t, { note: "", choice: { mode: "Three colourways" } }, true).label).toBe("~$0.12")
+  expect(estimateStepCost(t, { note: "", choice: { mode: "One colour", colour: "Black" } }, true).label).toBe("~$0.05–$0.10")
+  expect(estimateStepCost(t, { note: "", choice: { mode: "Three colourways" } }, true).label).toBe("~$0.15–$0.30")
 
   const fetch = connect()
   const r = await run("smart-recolor", { asset: asset("fabric"), note: "...", choice: { mode: "Three colourways" } })

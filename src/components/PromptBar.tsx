@@ -74,7 +74,7 @@ export function PromptBar({ onGenerate }: { onGenerate: (prompt: string) => Prom
           <Zap />Enhance prompt
         </Button>
         <Button type="button" variant="ghost" size="lg" className="ml-auto gap-2 font-mono text-xs">
-          MAI-Image-2.7 <ChevronDown className="text-muted-foreground" />
+          GPT Image 2.6 Flare <ChevronDown className="text-muted-foreground" />
         </Button>
         <Button type="button" variant="ghost" size="icon-lg" aria-label="Dictate prompt"><Mic className="text-muted-foreground" /></Button>
         <Button type="submit" size="icon-lg" aria-label="Generate" loading={busy === "generate"} disabled={!prompt.trim() || busy !== null}><ArrowUp /></Button>

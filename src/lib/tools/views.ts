@@ -4,7 +4,6 @@ import { editImage, runImage } from "../fal"
 import type { Asset } from "../types"
 import { dont, GUARD, made, PRODUCT, together, type Slot, type Tool } from "./contract"
 
-const NANO = "fal-ai/nano-banana/edit"
 const ANGLES = "fal-ai/qwen-image-edit-2511-multiple-angles"
 
 const SUBJECT: Slot = { key: "image", label: "Garment or person", kinds: ["dress", "look", "model"] }
@@ -37,7 +36,7 @@ export const views: Tool[] = [
   {
     id: "turnaround", name: "Front, Side & Back Views", groups: ["Garment Design", "E-commerce Visuals"],
     description: "Three views of a garment or person. Sides the picture doesn't show, shoes included, are suggestions.",
-    inputs: [SUBJECT], makes: "look", runLabel: "Make views", price: "About $0.04-0.07 per image",
+    inputs: [SUBJECT], makes: "look", runLabel: "Make views", price: "About $0.05-0.10 per image",
     choices: [{ id: "views", label: "Views", options: Object.keys(VIEWS) }],
     note: { label: "Details the picture doesn't show", placeholder: "e.g. low back with a covered zip" },
     count: ({ choice }) => faces(choice.views).length,
@@ -45,10 +44,8 @@ export const views: Tool[] = [
       const src = await toJpeg(a.src)
       return together(faces(choice.views).map((face) => async () => {
         const { seen, product, faults } = FACES[face]
-        // Not MAI for people: it turned flat sandals into heels from the side and back, even when told not to (2026-12-02).
-        if (!isGarment(a)) return view(a, face.toLowerCase(), await runImage(NANO, {
-          prompt: `Show the same person, standing upright in the same clothes, shoes and jewellery, seen ${seen}, head to toe, whole and centred on an empty, plain pale grey studio backdrop with no floor line. Keep the shoes exactly as in the image: same straps, same sole, same height. Keep every garment's cut, length, colour, fabric, print and details. A belt, tie, waistband, collar, cuff or trim that goes round the body goes all the way round, so this view shows its part of it. Where a side can't be seen in the image, make it a plain, sewable continuation of what can.${note ? ` Details the image doesn't show: ${note}.` : ""} ${dont(...faults, "show more than one view", "change the shoes or jewellery", "change sleeves, length or proportions")} ${GUARD}`,
-          image_urls: [src], aspect_ratio: "3:4", output_format: "png", sync_mode: true }))
+        // People get their own prompt: MAI turned flat sandals into heels from the side and back (2026-12-02).
+        if (!isGarment(a)) return view(a, face.toLowerCase(), await editImage(`Show the same person, standing upright in the same clothes, shoes and jewellery, seen ${seen}, head to toe, whole and centred on an empty, plain pale grey studio backdrop with no floor line. Keep the shoes exactly as in the image: same straps, same sole, same height. Keep every garment's cut, length, colour, fabric, print and details. A belt, tie, waistband, collar, cuff or trim that goes round the body goes all the way round, so this view shows its part of it. Where a side can't be seen in the image, make it a plain, sewable continuation of what can.${note ? ` Details the image doesn't show: ${note}.` : ""} ${dont(...faults, "show more than one view", "change the shoes or jewellery", "change sleeves, length or proportions")} ${GUARD}`, [src], "3:4"))
         const prompt = `Show the same garment by itself, seen ${seen}, whole and centred on an empty, plain pale grey studio backdrop with no floor line. Keep every garment's cut, length, colour, fabric, print and details. A belt, tie, waistband, collar, cuff or trim that goes round the body goes all the way round, so this view shows its part of it. Where a side can't be seen in the image, make it a plain, sewable continuation of what can.${note ? ` Details the image doesn't show: ${note}.` : ""} ${dont(...faults, "show more than one view", "leave off a belt, tie or trim", "change sleeves, length or proportions")} ${PRODUCT.replace("photo of the garment", `photo of ${product}`)}`
         return view(a, face.toLowerCase(), await editImage(prompt, [src], "3:4"))
       }))

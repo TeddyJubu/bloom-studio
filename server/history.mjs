@@ -21,9 +21,8 @@ const FAL_TIMEOUT = 180_000
  * Charged before the request, refunded if fal.ai refuses it. Endpoints not listed are refused.
  */
 export const PRICES = {
-  "microsoft/mai-image-2.7/text-to-image": 70_000, // billed in "units"; the studio sees $0.04-0.07
-  "microsoft/mai-image-2.7/edit": 80_000, // plus input image tokens
-  "fal-ai/nano-banana/edit": 39_800,
+  "openai/gpt-image-2.6/flare/text-to-image": 100_000, // tokens: about $0.04-0.05 of output at high, plus reasoning
+  "openai/gpt-image-2.6/flare/edit": 150_000, // plus up to three reference images at $8 per million tokens
   "bria/fibo-edit/sketch_to_colored_image": 40_000,
   "bria/fibo-edit-1.5/virtual-try-on": 40_000,
   "pixelcut/background-removal": 16_000,

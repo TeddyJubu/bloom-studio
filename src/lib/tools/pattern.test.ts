@@ -7,6 +7,7 @@ vi.mock("../compose-image", async (actual) => ({
 }))
 import { estimateStepCost } from "../chat/pricing"
 import { frame, pad } from "../compose-image"
+import { SIZES } from "../fal"
 import { defaultChoices, runTool, SWATCH, type Brief, type Picked } from "./contract"
 import { TOOLBOX, toolById } from "./index"
 import { pattern } from "./pattern"
@@ -35,18 +36,18 @@ const run = (id: string, over: { picked?: Picked; note?: string; choice?: Record
   return runTool(t, over.picked ?? defaultPicked(id), brief)
 }
 
-const nano = (image_urls: string[], aspect_ratio = "1:1") => ({ prompt: expect.any(String), image_urls, aspect_ratio, output_format: "png", sync_mode: true })
+const gpt = (image_urls: string[], ratio = "1:1") => ({ prompt: expect.any(String), image_urls, image_size: SIZES[ratio] ?? "auto", quality: "high", output_format: "png", sync_mode: true })
 
 it.each<[string, object, string[]]>([
-  ["pattern-extractor", nano(["jpeg:a"], "1:1"), ["a"]],
-  ["pattern-extension", nano(["pad:a:1.78"], "16:9"), ["a"]],
-  ["pattern-fusion", nano(["jpeg:a", "jpeg:b"], "1:1"), ["a", "b"]],
-  ["pattern-modification", nano(["jpeg:a"], "auto"), ["a"]],
-  ["pattern-texture", nano(["jpeg:a"], "1:1"), ["a"]],
-])("%s makes one paid request to nano-banana/edit with only documented fields", async (id, body, derivedFrom) => {
+  ["pattern-extractor", gpt(["jpeg:a"], "1:1"), ["a"]],
+  ["pattern-extension", gpt(["pad:a:1.78"], "16:9"), ["a"]],
+  ["pattern-fusion", gpt(["jpeg:a", "jpeg:b"], "1:1"), ["a", "b"]],
+  ["pattern-modification", gpt(["jpeg:a"], "auto"), ["a"]],
+  ["pattern-texture", gpt(["jpeg:a"], "1:1"), ["a"]],
+])("%s makes one paid request to the image editor with only documented fields", async (id, body, derivedFrom) => {
   const fetch = connect(), r = await run(id)
   expect(fetch).toHaveBeenCalledTimes(1)
-  expect(sent(fetch)).toEqual({ url: "fal-ai/nano-banana/edit", body })
+  expect(sent(fetch)).toEqual({ url: "openai/gpt-image-2.6/flare/edit", body })
   expect(r).toMatchObject({ demo: false, asset: { kind: "fabric", src: png, aiGenerated: true, derivedFrom, rights: { basis: "generated" } } })
 })
 
@@ -56,9 +57,9 @@ it("registers the five pattern tools in Fabric & Pattern and exports them into T
   for (const t of pattern) {
     expect(t.groups).toEqual(["Fabric & Pattern"])
     expect(t.makes).toBe("fabric")
-    expect(t.price).toBe("About $0.04 per image")
+    expect(t.price).toBe("About $0.05-0.10 per image")
     expect(t.demo).toBeUndefined()
-    expect(estimateStepCost(t, { note: "", choice: defaultChoices(t) }, true).label).toBe("~$0.04")
+    expect(estimateStepCost(t, { note: "", choice: defaultChoices(t) }, true).label).toBe("~$0.05–$0.10")
     expect(toolById(t.id)).toBe(t)
   }
   const idx = TOOLBOX.findIndex((t) => t.id === "pattern-extractor")
@@ -115,12 +116,12 @@ it("extractor uses the default print phrasing when note is empty and cleans note
 it("extension supports Wider and Taller, optional added elements, and stops if already that shape", async () => {
   let fetch = connect()
   await run("pattern-extension", { choice: { shape: "Taller" }, note: "small birds among the flowers." })
-  expect(sent(fetch).body).toMatchObject({ image_urls: ["pad:a:0.56"], aspect_ratio: "9:16" })
+  expect(sent(fetch).body).toMatchObject({ image_urls: ["pad:a:0.56"], image_size: SIZES["9:16"] })
   expect(sent(fetch).body.prompt).toContain("scale and spacing, adding small birds among the flowers.")
 
   fetch = connect()
   await run("pattern-extension", { choice: { shape: "Wider" }, note: "" })
-  expect(sent(fetch).body).toMatchObject({ image_urls: ["pad:a:1.78"], aspect_ratio: "16:9" })
+  expect(sent(fetch).body).toMatchObject({ image_urls: ["pad:a:1.78"], image_size: SIZES["16:9"] })
   expect(sent(fetch).body.prompt).toContain("scale and spacing. Do not")
 
   fetch = connect()

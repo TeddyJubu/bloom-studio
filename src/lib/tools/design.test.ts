@@ -5,7 +5,7 @@ import { SIZES } from "../fal"
 import { design } from "./design"
 import { defaultChoices, PRODUCT, runTool, type Tool } from "./index"
 
-const MAI = "https://fal.run/microsoft/mai-image-2.7", NANO = "https://fal.run/fal-ai/nano-banana/edit"
+const GPT = "https://fal.run/openai/gpt-image-2.6/flare"
 const png = "data:image/png;base64,x"
 const ok = { ok: true, status: 200, json: async () => ({ images: [{ url: png }] }) }
 const bad = { ok: false, status: 422, json: async () => ({ detail: [{ msg: "refused" }] }) }
@@ -34,22 +34,22 @@ it("registers the eight tools, all making garments", () => {
 })
 
 it.each<[string, Record<string, string>, number, string, object]>([
-  ["text-to-image", {}, 1, `${MAI}/text-to-image`, {}],
-  ["text-to-image", { count: "4" }, 4, `${MAI}/text-to-image`, {}],
-  ["style-extension", {}, 2, `${MAI}/edit`, { image_urls: ["jpeg:dress"] }],
-  ["style-extension", { count: "4" }, 4, `${MAI}/edit`, { image_urls: ["jpeg:dress"] }],
-  ["redesign", { collar: "Halter" }, 1, `${MAI}/edit`, { image_urls: ["jpeg:dress"] }],
-  ["silhouette", { shape: "Cocoon" }, 1, `${MAI}/edit`, { image_urls: ["jpeg:dress"] }],
-  ["back-view", {}, 1, `${MAI}/edit`, { image_urls: ["jpeg:dress"] }],
-  ["matching-set", {}, 4, `${MAI}/edit`, { image_urls: ["jpeg:dress"] }],
-  ["matching-set", { piece: "Jacket" }, 1, `${MAI}/edit`, { image_urls: ["jpeg:dress"] }],
-])("%s %o sends %i MAI requests with only documented fields", async (id, choice, n, url, images) => {
+  ["text-to-image", {}, 1, `${GPT}/text-to-image`, {}],
+  ["text-to-image", { count: "4" }, 4, `${GPT}/text-to-image`, {}],
+  ["style-extension", {}, 2, `${GPT}/edit`, { image_urls: ["jpeg:dress"] }],
+  ["style-extension", { count: "4" }, 4, `${GPT}/edit`, { image_urls: ["jpeg:dress"] }],
+  ["redesign", { collar: "Halter" }, 1, `${GPT}/edit`, { image_urls: ["jpeg:dress"] }],
+  ["silhouette", { shape: "Cocoon" }, 1, `${GPT}/edit`, { image_urls: ["jpeg:dress"] }],
+  ["back-view", {}, 1, `${GPT}/edit`, { image_urls: ["jpeg:dress"] }],
+  ["matching-set", {}, 4, `${GPT}/edit`, { image_urls: ["jpeg:dress"] }],
+  ["matching-set", { piece: "Jacket" }, 1, `${GPT}/edit`, { image_urls: ["jpeg:dress"] }],
+])("%s %o sends %i requests with only documented fields", async (id, choice, n, url, images) => {
   const { out, calls, count } = await go(id, choice)
   expect(count).toBe(n)
   expect(calls).toHaveLength(n)
   for (const c of calls) {
     expect(c.url).toBe(url)
-    expect(c.body).toEqual({ prompt: expect.any(String), image_size: SIZES["3:4"], sync_mode: true, output_format: "png", ...images })
+    expect(c.body).toEqual({ prompt: expect.any(String), image_size: SIZES["3:4"], quality: "high", sync_mode: true, output_format: "png", ...images })
   }
   expect(out.message).toBeUndefined()
   expect(out.others).toHaveLength(n - 1)
@@ -61,11 +61,11 @@ it.each<[string, string[]]>([
   ["collage", ["base", "inspiration", "inspiration2"]],
   ["collage", ["base", "inspiration"]],
   ["style-fusion", ["content", "style"]],
-])("%s sends %o to Nano Banana in order", async (id, keys) => {
+])("%s sends %o to the image editor in order", async (id, keys) => {
   const picked = Object.fromEntries([...keys].reverse().map((k) => [k, asset(k)]))
   const { out, calls, count } = await go(id, {}, undefined, picked)
   expect(count).toBe(1)
-  expect(calls).toEqual([{ url: NANO, body: { prompt: expect.stringMatching(/^Image 1 is /), image_urls: keys.map((k) => `jpeg:${k}`), aspect_ratio: "3:4", output_format: "png", sync_mode: true } }])
+  expect(calls).toEqual([{ url: `${GPT}/edit`, body: { prompt: expect.stringMatching(/^Image 1 is /), image_urls: keys.map((k) => `jpeg:${k}`), image_size: SIZES["3:4"], quality: "high", output_format: "png", sync_mode: true } }])
   expect(out).toMatchObject({ demo: false, asset: { kind: "dress", src: png, derivedFrom: keys, rights: { basis: "generated", credit: keys.map((k) => `by ${k}`).join(", ") } } })
 })
 

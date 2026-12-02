@@ -12,12 +12,12 @@ function stub(...replies: (typeof ok | typeof bad)[]) {
   return fetch
 }
 
-it.each(Object.entries(SIZES))("size for %s is one MAI-Image-2.7 accepts", (ratio, { width, height }) => {
+it.each(Object.entries(SIZES))("size for %s is one GPT Image 2.6 accepts", (ratio, { width, height }) => {
   const [w, h] = ratio.split(":").map(Number)
   expect(width / height).toBeCloseTo(w / h, 2)
   expect([width % 16, height % 16]).toEqual([0, 0])
-  expect(Math.min(width, height)).toBeGreaterThanOrEqual(768)
-  expect(width * height).toBeLessThanOrEqual(4_194_304)
+  expect(width * height).toBeGreaterThanOrEqual(655_360)
+  expect(Math.max(width, height) / Math.min(width, height)).toBeLessThanOrEqual(3)
 })
 it("has a size for every ratio the app offers", () => {
   expect(RATIOS.filter((r) => !SIZES[r.value])).toEqual([])
@@ -26,8 +26,8 @@ it("makes one request per image, with only fields the model takes", async () => 
   const fetch = stub()
   expect(await textToImage("p", { ...DEFAULT_SETTINGS, count: 3 })).toEqual({ images: Array(3).fill("data:image/png;base64,x"), error: null })
   expect(fetch).toHaveBeenCalledTimes(3)
-  expect(fetch.mock.calls[0][0]).toBe("https://fal.run/microsoft/mai-image-2.7/text-to-image")
-  expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({ prompt: "p", image_size: SIZES["4:5"], sync_mode: true, output_format: "png" })
+  expect(fetch.mock.calls[0][0]).toBe("https://fal.run/openai/gpt-image-2.6/flare/text-to-image")
+  expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({ prompt: "p", image_size: SIZES["4:5"], quality: "high", sync_mode: true, output_format: "png" })
 })
 it("keeps the paid images when one request fails", async () => {
   stub(ok, bad)
@@ -68,8 +68,10 @@ it("passes hosted Bria URLs through without uploading", async () => {
 it("edits on the edit endpoint", async () => {
   const fetch = stub()
   await editImage("p", ["a", "b"])
-  expect(fetch.mock.calls[0][0]).toBe("https://fal.run/microsoft/mai-image-2.7/edit")
-  expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({ prompt: "p", image_urls: ["a", "b"], image_size: SIZES["3:4"], sync_mode: true, output_format: "png" })
+  expect(fetch.mock.calls[0][0]).toBe("https://fal.run/openai/gpt-image-2.6/flare/edit")
+  expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({ prompt: "p", image_urls: ["a", "b"], image_size: SIZES["3:4"], quality: "high", sync_mode: true, output_format: "png" })
+  await editImage("p", ["a"], "auto")
+  expect(JSON.parse(fetch.mock.calls[1][1].body).image_size).toBe("auto")
 })
 it("without a key of its own, a shared account goes through the studio server and its budget", async () => {
   const { setStudioFal } = await import("./api-keys")
@@ -80,7 +82,7 @@ it("without a key of its own, a shared account goes through the studio server an
   setStudioFal(true)
   try {
     await expect(editImage("p", ["data:image/png;base64,x"])).rejects.toThrow("Out of fal.ai credit: $9.98 of $10.00 used.")
-    expect(fetch.mock.calls[0][0]).toBe("http://127.0.0.1:2001/fal/microsoft/mai-image-2.7/edit")
+    expect(fetch.mock.calls[0][0]).toBe("http://127.0.0.1:2001/fal/openai/gpt-image-2.6/flare/edit")
     expect(fetch.mock.calls[0][1].headers).not.toHaveProperty("Authorization")
   } finally { setStudioFal(false) }
 })

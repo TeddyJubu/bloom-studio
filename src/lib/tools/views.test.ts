@@ -8,7 +8,7 @@ import { defaultChoices, GUARD, PRODUCT, runTool } from "./contract"
 import { views } from "./views"
 afterEach(() => vi.unstubAllGlobals())
 
-const MAI = "https://fal.run/microsoft/mai-image-2.7/edit", QWEN = "https://fal.run/fal-ai/qwen-image-edit-2511-multiple-angles"
+const GPT = "https://fal.run/openai/gpt-image-2.6/flare/edit", QWEN = "https://fal.run/fal-ai/qwen-image-edit-2511-multiple-angles"
 const png = "data:image/png;base64,x"
 const asset = (kind: Kind = "dress", over: Partial<Asset> = {}): Asset =>
   ({ id: "a", kind, name: "A", src: "a", aiGenerated: false, rights: { basis: "own", confirmed: true, personConsent: true, credit: "Cr" }, ...over })
@@ -29,11 +29,11 @@ it.each([["Front, side and back", ["front", "side", "back"]], ["Side and back", 
     const { out, calls, cost } = await go("turnaround", { choice: { views: choice } })
     expect(cost.imageCount).toBe(names.length)
     expect([out.asset!, ...out.others!].map((a) => a.name)).toEqual(names.map((n) => `A · ${n}`))
-    for (const c of calls) expect(c).toEqual({ url: MAI, body: { prompt: expect.any(String), image_urls: ["jpeg:a"], image_size: SIZES["3:4"], sync_mode: true, output_format: "png" } })
+    for (const c of calls) expect(c).toEqual({ url: GPT, body: { prompt: expect.any(String), image_urls: ["jpeg:a"], image_size: SIZES["3:4"], quality: "high", sync_mode: true, output_format: "png" } })
     expect(new Set(calls.map((c) => c.body.prompt)).size).toBe(names.length)
   })
 it("shows a set's whole price before it runs", async () => {
-  expect((await go("turnaround")).cost.label).toBe("~$0.12–$0.21")
+  expect((await go("turnaround")).cost.label).toBe("~$0.15–$0.30")
   expect((await go("multi-angle")).cost.label).toBe("~$0.08")
   expect((await go("multi-angle", { choice: { angles: "All around (7)" } })).cost.label).toBe("~$0.28")
 })
@@ -67,10 +67,10 @@ it.each(views.flatMap((t) => t.inputs[0].kinds.map((k) => [t.id, k] as const)))(
   }
   for (const a of [out.asset!, ...out.others!]) expect(a).toMatchObject({ kind: kind === "dress" ? "dress" : "look", aiGenerated: true, derivedFrom: ["a"], rights: { basis: "generated", credit: "Cr" } })
 })
-it.each(["look", "model"] as Kind[])("turnaround of a %s goes to Nano Banana, which keeps the shoes", async (kind) => {
+it.each(["look", "model"] as Kind[])("turnaround of a %s gets the prompt that keeps the shoes", async (kind) => {
   const { calls } = await go("turnaround", { from: asset(kind) })
   expect(calls).toHaveLength(3)
-  for (const c of calls) expect(c).toEqual({ url: "https://fal.run/fal-ai/nano-banana/edit", body: { prompt: expect.stringContaining("Keep the shoes exactly"), image_urls: ["jpeg:a"], aspect_ratio: "3:4", output_format: "png", sync_mode: true } })
+  for (const c of calls) expect(c).toEqual({ url: GPT, body: { prompt: expect.stringContaining("Keep the shoes exactly"), image_urls: ["jpeg:a"], image_size: SIZES["3:4"], quality: "high", output_format: "png", sync_mode: true } })
   expect(new Set(calls.map((c) => c.body.prompt)).size).toBe(3)
 })
 it("never sends a person without consent, or anything unconfirmed", async () => {

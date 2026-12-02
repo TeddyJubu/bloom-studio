@@ -3,15 +3,18 @@ import { serverUrl } from "./urls"
 import { prepareFalInput } from "./fal-upload.mjs"
 import type { Settings } from "./types"
 
-/** Billed by size: $0.035 per 1024x1024 image, plus $8 per million input image tokens for edits (fal.ai, Dec 2026). */
-const IMAGE = "microsoft/mai-image-2.7"
-/** About a megapixel each. The model needs multiples of 16 and at least 768 px a side. */
+/** GPT Image 2.6 Flare at high quality, for every generation and edit. Billed by tokens: about $0.04-0.05 of output per
+ * megapixel at high, plus the prompt, reasoning and $8 per million reference-image tokens (fal.ai, Dec 2026). */
+const IMAGE = "openai/gpt-image-2.6/flare"
+const QUALITY = "high"
+/** About a megapixel each. The model needs multiples of 16, at least 655,360 pixels and at most 3:1. */
 export const SIZES: Record<string, { width: number; height: number }> = {
   "1:1": { width: 1024, height: 1024 },
   "4:5": { width: 896, height: 1120 },
   "3:4": { width: 864, height: 1152 },
   "3:2": { width: 1248, height: 832 },
   "16:9": { width: 1536, height: 864 },
+  "9:16": { width: 864, height: 1536 },
 }
 const VECTOR = "fal-ai/recraft/vectorize"
 // Image calls cost money, so nothing here retries.
@@ -76,9 +79,9 @@ async function images(model: string, input: object): Promise<string[]> {
   return Promise.all(urls.map(keep))
 }
 
-/** The model makes one image per request and takes no seed. Keeps what worked if some requests fail. */
+/** One image per request, so a failure loses only that one. The model takes no seed. Keeps what worked if some requests fail. */
 export async function textToImage(prompt: string, { ratio, count }: Settings): Promise<{ images: string[]; error: string | null }> {
-  const runs = await Promise.allSettled(Array.from({ length: count }, () => images(`${IMAGE}/text-to-image`, { prompt, image_size: SIZES[ratio] })))
+  const runs = await Promise.allSettled(Array.from({ length: count }, () => images(`${IMAGE}/text-to-image`, { prompt, image_size: SIZES[ratio], quality: QUALITY })))
   const made = runs.flatMap((r) => (r.status === "fulfilled" ? r.value : []))
   const failed = runs.find((r) => r.status === "rejected")
   if (!failed) return { images: made, error: null }
@@ -94,8 +97,9 @@ export async function runImage(model: string, input: object): Promise<string> {
   return keep(url)
 }
 
+/** `ratio` "auto" keeps the first image's shape. */
 export const editImage = async (prompt: string, image_urls: string[], ratio = "3:4") =>
-  (await images(`${IMAGE}/edit`, { prompt, image_urls, image_size: SIZES[ratio] }))[0]
+  (await images(`${IMAGE}/edit`, { prompt, image_urls, image_size: SIZES[ratio] ?? "auto", quality: QUALITY }))[0]
 
 export async function vectorize(image_url: string): Promise<string> {
   const out = await call<{ image?: { url?: string } }>(VECTOR, { image_url })

@@ -34,9 +34,8 @@ it.each(pairs)("%s sends the garment, then the fabric, and only documented field
   const first = picked.sketch ?? picked.garment
   const r = await run(id, picked)
   const { url, body } = sent(fetch)
-  const mai = id !== "sketch-print"
-  expect(url).toBe(mai ? "https://fal.run/microsoft/mai-image-2.7/edit" : "https://fal.run/fal-ai/nano-banana/edit")
-  expect(body).toEqual({ prompt: expect.any(String), image_urls: [`jpeg:${first.src}`, `jpeg:${floral.src}`], ...(mai ? { image_size: SIZES[aspect_ratio] } : { aspect_ratio }), output_format: "png", sync_mode: true })
+  expect(url).toBe("https://fal.run/openai/gpt-image-2.6/flare/edit")
+  expect(body).toEqual({ prompt: expect.any(String), image_urls: [`jpeg:${first.src}`, `jpeg:${floral.src}`], image_size: SIZES[aspect_ratio], quality: "high", output_format: "png", sync_mode: true })
   expect(body.prompt.endsWith(` ${PRODUCT}`)).toBe(true)
   expect(r).toMatchObject({ demo: false, asset: { kind: "dress", name: `${first.name} in Poppy floral`, src: "data:image/png;base64,x", derivedFrom: [first.id, floral.id], rights: { basis: "generated" } } })
 })

@@ -71,15 +71,15 @@ describe("studio server", () => {
   })
 
   it("runs fal.ai on the studio's key and stops at the budget", async () => {
-    const run = () => post("/fal/fal-ai/nano-banana/edit", { prompt: "x" }, teddy)
+    const run = () => post("/fal/bria/fibo-edit-1.5/virtual-try-on", { prompt: "x" }, teddy)
     const first = await run()
     expect(first.status).toBe(200)
     expect(await first.json()).toEqual({ images: [{ url: "https://fal.media/x.png" }] }) // fal.ai's reply, unchanged
-    expect(sentToFal.at(-1)).toEqual({ url: "https://fal.run/fal-ai/nano-banana/edit", key: "Key secret" })
-    expect((await me(teddy)).spent).toBeCloseTo(0.0398)
+    expect(sentToFal.at(-1)).toEqual({ url: "https://fal.run/bria/fibo-edit-1.5/virtual-try-on", key: "Key secret" })
+    expect((await me(teddy)).spent).toBeCloseTo(0.04)
     falStatus = 422
     expect((await run()).status).toBe(422)
-    expect((await me(teddy)).spent).toBeCloseTo(0.0398) // refused, so refunded
+    expect((await me(teddy)).spent).toBeCloseTo(0.04) // refused, so refunded
     falStatus = 200
     await run()
     const over = await run() // a third would pass $0.10
