@@ -107,6 +107,7 @@ export function ToolWorkspace(props: Props) {
   const many = tool.inputs.length > 2
   const painted = tool.paint ? picked[tool.paint.slot] : undefined
   const paintedCheck = painted && checkRights(painted)
+  const extraSlots = tool.paint ? tool.inputs.filter((s) => s.key !== tool.paint!.slot) : []
   const slots = tool.inputs.length > 0 && (
     <div
       className={cn(
@@ -119,11 +120,19 @@ export function ToolWorkspace(props: Props) {
       {painted && tool.paint ? (
         <div className="flex w-full min-w-0 flex-col gap-2">
           <span className={CAPTION}>{tool.paint.label}</span>
-          <MaskPainter src={painted.src} label={tool.paint.label} onMask={onMask} />
+          <MaskPainter key={painted.id} src={painted.src} label={tool.paint.label} onMask={onMask} />
           <div className="flex flex-wrap items-center gap-2">
             <span className="truncate text-xs font-medium">{painted.name}</span>
             {paintedCheck && <Status tone={paintedCheck.tone}>{paintedCheck.label}</Status>}
           </div>
+          {extraSlots.length > 0 && (
+            <div className="flex flex-wrap gap-3 pt-1">
+              {extraSlots.map((slot) => (
+                <SlotCard key={slot.key} slot={slot} asset={picked[slot.key]} small={many || realTime} target={slot.key === target}
+                  onTarget={() => onTarget(slot.key)} onClear={() => onClear(slot.key)} />
+              ))}
+            </div>
+          )}
         </div>
       ) : (
         tool.inputs.map((slot) => (

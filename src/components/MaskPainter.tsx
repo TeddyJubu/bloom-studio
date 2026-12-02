@@ -34,27 +34,28 @@ export function MaskPainter({ src, label, onMask }: MaskPainterProps) {
   const [inked, setInked] = useState(false)
   const sliderId = useId()
 
-  const syncSize = useCallback(() => {
+  const syncSize = useCallback((): boolean => {
     const img = imgRef.current
     const canvas = canvasRef.current
-    if (!img || !canvas || !img.naturalWidth || !img.naturalHeight) return
+    if (!img || !canvas || img.naturalWidth <= 0 || img.naturalHeight <= 0) return false
     if (canvas.width !== img.naturalWidth || canvas.height !== img.naturalHeight) {
       canvas.width = img.naturalWidth
       canvas.height = img.naturalHeight
     }
+    return true
   }, [])
 
   useEffect(() => {
     const canvas = canvasRef.current
-    const ctx = canvas?.getContext("2d")
     drawingRef.current = false
     pointerIdRef.current = null
     lastPointRef.current = null
     historyRef.current = []
     setUndoCount(0)
     setInked(false)
-    if (canvas && ctx && canvas.width > 0 && canvas.height > 0) {
-      ctx.clearRect(0, 0, canvas.width, canvas.height)
+    if (canvas) {
+      canvas.width = 0
+      canvas.height = 0
     }
     if (prevSrcRef.current !== src) {
       prevSrcRef.current = src
@@ -84,9 +85,7 @@ export function MaskPainter({ src, label, onMask }: MaskPainterProps) {
   const startStroke = (e: PointerEvent<HTMLCanvasElement>) => {
     if (e.button !== 0 || drawingRef.current) return
     const canvas = canvasRef.current
-    if (!canvas) return
-    syncSize()
-    if (!canvas.width || !canvas.height) return
+    if (!canvas || !syncSize()) return
     const ctx = canvas.getContext("2d")
     if (!ctx) return
 
@@ -179,6 +178,8 @@ export function MaskPainter({ src, label, onMask }: MaskPainterProps) {
         />
         <canvas
           ref={canvasRef}
+          width={0}
+          height={0}
           aria-label={label ?? "Brush over what to remove"}
           className="absolute inset-0 size-full touch-none cursor-crosshair text-primary opacity-50"
           onPointerDown={startStroke}
