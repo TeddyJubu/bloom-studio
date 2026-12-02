@@ -5,7 +5,7 @@ vi.mock("../compose", () => ({ toJpeg: vi.fn(async (s: string) => `jpeg:${s}`), 
 vi.mock("../compose-fabric", () => ({ clothe: vi.fn(async () => ({})) }))
 import { SIZES } from "../fal"
 import { clothe } from "../compose-fabric"
-import { defaultChoices, PRODUCT, runTool, type Brief, type Picked } from "./contract"
+import { defaultChoices, PRODUCT, runTool, SWATCH, type Brief, type Picked } from "./contract"
 import { fabric as tools } from "./fabric"
 afterEach(() => { vi.unstubAllGlobals(); vi.clearAllMocks() })
 const get = (id: string) => LIBRARY.find((a) => a.id === id)!
@@ -76,6 +76,36 @@ it("needs words, and has no demo, for a pattern", async () => {
   expect(fetch).not.toHaveBeenCalled()
   connect("")
   expect((await run("pattern-maker", {}, { note: "dots" })).message).toBe("Add your fal.ai API key in Settings to use Seamless Pattern Maker.")
+})
+it("upgrades pattern-maker with an optional motif input via ideogram/v4/tiling", async () => {
+  const t = tool("pattern-maker")
+  expect(t.inputs).toEqual([{ key: "motif", label: "Motifs (optional)", kinds: ["fabric", "look", "dress"], optional: true }])
+  expect(t.price).toBe("About $0.03 from words, $0.04 from an image")
+  expect(t.description).toContain("or your motifs")
+
+  const motif: Asset = { id: "a", kind: "fabric", name: "Motif", src: "a", aiGenerated: false, rights: { basis: "own", confirmed: true, credit: "Cr" } }
+  const fetch = connect()
+  const r = await run("pattern-maker", { motif }, { note: "blue cornflowers" })
+  const { url, body } = sent(fetch)
+  expect(url).toBe("https://fal.run/ideogram/v4/tiling")
+  expect(body).toEqual({
+    prompt: expect.stringContaining("Do not"),
+    image_url: "jpeg:a",
+    strength: 0.85,
+    tiling_mode: "both",
+    image_size: "square_hd",
+    expansion_model: "None",
+    output_format: "png",
+    sync_mode: true,
+    enable_safety_checker: true,
+  })
+  expect(body.prompt).toContain("blue cornflowers")
+  expect(body.prompt.endsWith(` ${SWATCH}`)).toBe(true)
+  expect(r).toMatchObject({ demo: false, asset: { kind: "fabric", name: "blue cornflowers", derivedFrom: ["a"], rights: { basis: "generated", credit: "Cr" } } })
+
+  const blocked = connect()
+  expect((await run("pattern-maker", { motif: bad(motif) }, { note: "dots" })).message).toMatch(/^Bad: /)
+  expect(blocked).not.toHaveBeenCalled()
 })
 it("swaps only garments shown by themselves", () => expect(tool("fabric-swap").inputs[0].kinds).toEqual(["dress"]))
 
