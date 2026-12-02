@@ -62,7 +62,9 @@ describe("studio server", () => {
 
   it("runs fal.ai on the studio's key and stops at the budget", async () => {
     const run = () => post("/fal/fal-ai/nano-banana/edit", { prompt: "x" }, teddy)
-    expect((await run()).status).toBe(200)
+    const first = await run()
+    expect(first.status).toBe(200)
+    expect(await first.json()).toEqual({ images: [{ url: "https://fal.media/x.png" }] }) // fal.ai's reply, unchanged
     expect(sentToFal.at(-1)).toEqual({ url: "https://fal.run/fal-ai/nano-banana/edit", key: "Key secret" })
     expect((await me(teddy)).spent).toBeCloseTo(0.0398)
     falStatus = 422

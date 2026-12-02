@@ -113,7 +113,8 @@ export function handler(db, { owner = "studio", password, falKey, fetchFal = fet
     }
     const send = (status, body, type = "application/json") => {
       res.writeHead(status, { "content-type": type })
-      res.end(type === "application/json" ? JSON.stringify(body) : body)
+      // Text and bytes go out as they are (fal.ai's reply is already JSON); only objects are encoded.
+      res.end(typeof body === "string" || Buffer.isBuffer(body) ? body : JSON.stringify(body))
     }
     if (req.method === "OPTIONS") return send(204, "", "text/plain")
     const name = who(req.headers.authorization)
