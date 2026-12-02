@@ -8,4 +8,14 @@ const arcLayer: Plugin = {
   enforce: "pre",
   transform: (code, id) => /\/components\/arc\/.*\.module\.css$/.test(id.split("?")[0]) ? { code: `@layer components {${code}}`, map: null } : undefined,
 }
-export default defineConfig({ base: "./", plugins: [arcLayer, react(), tailwindcss()], resolve: { alias: { "@hugeicons/react": "/src/lib/hugeicons.tsx", "@hugeicons/core-free-icons": "/src/lib/hugeicons.tsx", "@": "/src" } } })
+export default defineConfig({
+  base: "./",
+  plugins: [arcLayer, react(), tailwindcss()],
+  resolve: { alias: { "@hugeicons/react": "/src/lib/hugeicons.tsx", "@hugeicons/core-free-icons": "/src/lib/hugeicons.tsx", "@": "/src" } },
+  // Libraries in their own files: a deploy that changes only our code leaves them cached in the browser.
+  build: { rolldownOptions: { output: { codeSplitting: { groups: [
+    { name: "react", test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/ },
+    { name: "agent", test: /node_modules[\\/](eve|@openuidev|@ui-sdk|zod)[\\/]/ },
+    { name: "vendor", test: /node_modules[\\/]/ },
+  ] } } } },
+})
