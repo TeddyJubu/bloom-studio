@@ -35,6 +35,7 @@ import { Dialog, DialogClose, DialogContent } from "@/components/ui/dialog"
 import { DropdownMenu } from "@/components/arc/dropdown-menu/dropdown-menu"
 import { Status } from "@/components/ui/status"
 import { Working } from "@/components/ui/working"
+import { BotAvatar } from "bot-avatars"
 import {
   buildAgentClientContext,
   formatPlanResultMessage,
@@ -132,6 +133,9 @@ function formatEveError(error: Error | undefined): { message: string; detail?: s
 
 const TAKEN = "This plan was continued or stopped in another tab. Reload to see it."
 
+// The agent's face: one shape and colour everywhere it appears.
+const AGENT_BOT = { type: "cloud", color: "#8e80e4" } as const
+
 const isAgentResuming = (status: string) => status === "resuming"
 const isAgentBusy = (status: string) => status === "busy" || isAgentResuming(status)
 
@@ -164,6 +168,7 @@ function AssistantMessage({
     <MessageIdContext.Provider value={message.id}>
       <article className="flex flex-col gap-3">
         <header className="flex items-center gap-2">
+          <BotAvatar {...AGENT_BOT} size={24} state={isTurnStreaming ? "working" : "default"} interactive={false} />
           <span className="stamp text-muted-foreground">Studio agent</span>
           {isTurnStreaming && <Working label="Working" />}
         </header>
@@ -774,11 +779,14 @@ export function AgentChat({
           Skip to message
         </a>
         <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b pb-3">
-          <div className="min-w-0">
+          <div className="flex min-w-0 items-center gap-3">
+            <BotAvatar {...AGENT_BOT} size={52} state={serverStatus === "offline" ? "sleeping" : busy || turnOpen ? "working" : "default"} />
+            <div className="min-w-0">
             <h2 className="text-heading font-w450">Agent</h2>
             <p className="mt-1 text-sm text-muted-foreground">
               Plan fashion workflows, review the estimate, and approve image steps before they run.
             </p>
+            </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Status tone={serverStatus === "online" ? "ok" : "warn"}>
