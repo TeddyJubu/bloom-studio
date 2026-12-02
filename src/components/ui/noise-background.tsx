@@ -107,7 +107,8 @@ export const NoiseBackground = ({
     let newY = y.get() + velocityRef.current.y * deltaTime
 
     // At an edge, pick a new direction in any of 360 degrees and stay inside.
-    const padding = 20
+    // At most 20px, and a tenth of a small box: a fixed 20px pinned the glow under a 40px button.
+    const padding = Math.min(20, rect.width / 10, rect.height / 10)
     if (newX < padding || newX > rect.width - padding || newY < padding || newY > rect.height - padding) {
       velocityRef.current = randomVelocity(speed)
       lastDirectionChangeRef.current = time

@@ -73,7 +73,7 @@ export function Sidebar({
         </div>
       </div>
       <Separator />
-      <NavigationMenu aria-label="Sidebar" align="center" className="w-full max-w-none p-3">
+      <NavigationMenu aria-label="Sidebar" align="center" className="w-full max-w-none flex-none p-3">
         <NavigationMenuList className="justify-between">
           {modeLink("agent", "Agent")}
           <NavigationMenuItem>
