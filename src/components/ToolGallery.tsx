@@ -61,7 +61,7 @@ export function ToolGallery({ group, onGroupChange, pins, connected, onPin, onOp
           <p className="mt-1 text-sm">Pick one to start. Pin the ones you use most.</p>
         </header>
       </PryzmBackground>
-      <div className="shrink-0 px-1">
+      <div className="gallery-tabs shrink-0 px-1">
         <TabsList aria-label="Tool categories">
         {GROUPS.map((g) => <Tab key={g} value={g}>{g}</Tab>)}
         </TabsList>

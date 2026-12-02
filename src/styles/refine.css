@@ -154,8 +154,13 @@ main figure img { animation: studio-reveal .35s var(--studio-ease); }
 .tone-blocked { background: var(--color-obsidian); color: var(--color-pure-white); }
 .tone-blocked * { color: inherit; }
 main header > span.bg-muted { border-radius: var(--radius-pills); background: var(--card); color: var(--color-charcoal); box-shadow: var(--studio-ring); white-space: nowrap; }
-/* Errors. Inverted, so they stand out without red. */
-.notice { --danger: var(--color-pure-white); --text-secondary: var(--color-hairline); border-color: transparent; background: var(--color-obsidian); color: var(--color-pure-white); }
+/* Errors: a glass banner with a status dot, like the Agent's offline notice. The words say what failed. */
+.notice { --text-secondary: var(--muted-foreground); align-items: start; gap: .625rem; padding: .5rem .875rem; border-color: transparent; border-radius: var(--radius-cards); background: var(--muted); color: var(--foreground); box-shadow: inset 0 0 0 1px var(--studio-line); }
+/* A pill while it is one line; with details, or on a phone where it wraps, a card. */
+@media (width >= 480px) { .notice:not(:has([class*="_description_"])) { border-radius: var(--radius-pills); } }
+.notice > [class*="_icon_"] { width: .5rem; height: .5rem; margin: .375rem .125rem 0; border-radius: 50%; background: var(--pal-accent); box-shadow: 0 0 0 3px var(--pal-accent-soft); }
+.notice > [class*="_icon_"] > * { display: none; }
+:root[data-theme="light"] .studio-shell .notice { background: color-mix(in srgb, var(--pal-card) 82%, transparent); box-shadow: var(--studio-card); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
 /* Labels on top of pictures. */
 .photo-tag { border-radius: var(--radius-nav); padding: .0625rem .375rem; background: var(--card); color: var(--color-obsidian); box-shadow: 0 0 0 1px rgb(0 0 0 / .08); }
 #root ul.list-disc li::marker { color: var(--color-smoke); }

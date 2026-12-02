@@ -9,5 +9,6 @@ import "./styles/glass.css"
 import "./styles/gallery.css"
 import "./styles/chat.css"
 import "./styles/history.css"
+import "./styles/popups.css"
 
 createRoot(document.getElementById("root")!).render(<StrictMode><App /></StrictMode>)
