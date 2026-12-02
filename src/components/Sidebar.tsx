@@ -1,5 +1,5 @@
 import type { ReactNode, RefObject } from "react"
-import { Atom } from "lucide-react"
+import { BloomLogo } from "@/components/BloomLogo"
 import { SearchField } from "@/components/arc/search-field/search-field"
 import { Count } from "@/components/ui/count"
 import { Card } from "@/components/ui/card"
@@ -62,11 +62,11 @@ export function Sidebar({
     <Card className="studio-sidebar gap-0 py-0">
       <div className="flex flex-col gap-3 p-4">
         <div className="flex items-center gap-3">
-          <Atom className="size-6 text-carbon" strokeWidth={2} aria-hidden />
+          <BloomLogo className="size-6 text-carbon" />
           {settings}
         </div>
         <div className="min-w-0">
-          <h1 className="text-sm font-medium">Lavender Morning</h1>
+          <h1 className="text-sm font-medium">Bloom++</h1>
           <p className="mt-0.5 stamp text-muted-foreground">
             Image project · <Count value={savedCount} /> saved {savedCount === 1 ? "image" : "images"}
           </p>

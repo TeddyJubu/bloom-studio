@@ -1,6 +1,6 @@
 # Agent Chatbox Spec
 
-An in-app conversational agent for **Lavender Morning — Image Studio** built with **eve**, **OpenUI**, and **UI SDK**, mounted in a dedicated **Agent** tab beside **History** and **Tools**.
+An in-app conversational agent for **Bloom++** built with **eve**, **OpenUI**, and **UI SDK**, mounted in a dedicated **Agent** tab beside **History** and **Tools**.
 
 ## Goals
 

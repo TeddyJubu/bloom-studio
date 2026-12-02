@@ -1,4 +1,4 @@
-# Image Studio
+# Bloom++
 
     npm install
     npm run dev      # development
