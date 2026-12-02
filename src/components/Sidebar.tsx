@@ -58,8 +58,8 @@ export function Sidebar({
         <div className="p-3">
           <TabsList fill aria-label="Sidebar">
             <Tab value="agent">Agent</Tab>
-            <Tab value="history">History</Tab>
             <Tab value="tools">Tools</Tab>
+            <Tab value="history">History</Tab>
           </TabsList>
         </div>
         <Separator />
