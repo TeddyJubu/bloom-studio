@@ -1,8 +1,12 @@
-import { localDev } from "eve/channels/auth"
+import { httpBasic, localDev } from "eve/channels/auth"
 import { eveChannel } from "eve/channels/eve"
 
+// Hosted (friday): a password, because the agent spends the Anthropic key.
+// Locally the variable is unset and only localDev() applies.
+const password = process.env.EVE_BASIC_PASSWORD
+
 export default eveChannel({
-  auth: [localDev()],
+  auth: [...(password ? [httpBasic({ username: process.env.EVE_BASIC_USER || "studio", password })] : []), localDev()],
   cors: {
     origin: [
       "http://localhost:4173",
