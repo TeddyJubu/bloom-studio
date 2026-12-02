@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest"
 import { DEFAULT_SETTINGS, RATIOS } from "./data"
-import { editImage, SIZES, textToImage } from "./fal"
+import { editImage, runImage, SIZES, textToImage } from "./fal"
 afterEach(() => vi.unstubAllGlobals())
 
 const ok = { ok: true, status: 200, json: async () => ({ images: [{ url: "data:image/png;base64,x" }] }) }
@@ -36,6 +36,34 @@ it("keeps the paid images when one request fails", async () => {
 it("fails when every request fails", async () => {
   stub(bad, bad)
   await expect(textToImage("p", { ...DEFAULT_SETTINGS, count: 2 })).rejects.toThrow("fal.ai: refused")
+})
+it("uploads Bria data URLs before a personal-key upscale without exposing the key to storage", async () => {
+  const fetch = vi.fn(async (url: string, _init: RequestInit) => {
+    if (url.includes("/storage/upload/initiate")) return new Response(JSON.stringify({ upload_url: "https://upload.example/image", file_url: "https://fal.media/input.png" }))
+    if (url.startsWith("https://upload.example/")) return new Response(null, { status: 200 })
+    return new Response(JSON.stringify({ image: { url: "data:image/png;base64,x" } }))
+  })
+  vi.stubGlobal("localStorage", { getItem: () => '{"fal":"id:secret"}' })
+  vi.stubGlobal("fetch", fetch)
+  await runImage("bria/increase-resolution", { image_url: "data:image/png;base64,YWJj", desired_increase: 2 })
+  expect(fetch).toHaveBeenCalledTimes(3)
+  expect(fetch.mock.calls[0][1].headers).toMatchObject({ Authorization: "Key id:secret" })
+  expect(fetch.mock.calls[1][1]).toMatchObject({ method: "PUT", headers: { "Content-Type": "image/png" } })
+  expect(fetch.mock.calls[1][1].headers).not.toHaveProperty("Authorization")
+  expect(Array.from(fetch.mock.calls[1][1].body as Uint8Array)).toEqual([97, 98, 99])
+  expect(JSON.parse(fetch.mock.calls[2][1].body as string)).toEqual({ image_url: "https://fal.media/input.png", desired_increase: 2 })
+})
+it("does not run or retry a paid upscale after an upload fails", async () => {
+  const fetch = vi.fn(async (_url: string, _init: RequestInit) => new Response("refused", { status: 503 }))
+  vi.stubGlobal("localStorage", { getItem: () => '{"fal":"id:secret"}' })
+  vi.stubGlobal("fetch", fetch)
+  await expect(runImage("bria/increase-resolution", { image_url: "data:image/png;base64,YWJj" })).rejects.toThrow("upload")
+  expect(fetch).toHaveBeenCalledTimes(1)
+})
+it("passes hosted Bria URLs through without uploading", async () => {
+  const fetch = stub()
+  await runImage("bria/increase-resolution", { image_url: "https://fal.media/input.png" })
+  expect(fetch).toHaveBeenCalledTimes(1)
 })
 it("edits on the edit endpoint", async () => {
   const fetch = stub()

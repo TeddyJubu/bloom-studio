@@ -7,11 +7,21 @@ const basic = (user, pw) => ({ authorization: `Basic ${Buffer.from(`${user}:${pw
 const owner = basic("studio", "pw"), teddy = basic("teddy", "teddy-pass")
 const sentToFal = []
 let falStatus = 200
+let uploadStatus = 200
+const uploads = []
 let server, base
 beforeAll(async () => {
   const db = open(":memory:")
   addUser(db, "teddy", "teddy-pass", 0.1)
+  addUser(db, "upscaler", "upscale-pass", 0.1)
   const fetchFal = async (url, init) => {
+    if (url.includes("/storage/upload/initiate") || url.startsWith("https://upload.example/")) {
+      uploads.push({ url, init })
+      return new Response(JSON.stringify({ upload_url: "https://upload.example/image", file_url: "https://fal.media/input.png" }), { status: uploadStatus })
+    }
+    if (url.endsWith("/bria/increase-resolution")) {
+      expect(JSON.parse(init.body).image_url).toBe("https://fal.media/input.png")
+    }
     sentToFal.push({ url, key: init.headers.authorization })
     return new Response(JSON.stringify({ images: [{ url: "https://fal.media/x.png" }] }), { status: falStatus })
   }
@@ -76,6 +86,26 @@ describe("studio server", () => {
     expect(over.status).toBe(402)
     expect((await over.json()).error).toContain("$0.08 of $0.10")
     expect(sentToFal).toHaveLength(3)
+  })
+
+  it("uploads shared-account Bria inputs server-side and refunds failed uploads", async () => {
+    const headers = basic("upscaler", "upscale-pass")
+    const run = () => post("/fal/bria/increase-resolution", { image_url: PNG, desired_increase: 2 }, headers)
+    const before = sentToFal.length
+    expect((await run()).status).toBe(200)
+    expect(uploads).toHaveLength(2)
+    expect(uploads[0].init.headers.Authorization).toBe("Key secret")
+    expect(uploads[1].init.headers).not.toHaveProperty("Authorization")
+    expect((await me(headers)).spent).toBeCloseTo(0.04)
+    uploadStatus = 503
+    expect((await run()).status).toBe(502)
+    expect(sentToFal).toHaveLength(before + 1)
+    expect((await me(headers)).spent).toBeCloseTo(0.04)
+    uploadStatus = 200
+    expect((await run()).status).toBe(200)
+    const attempts = uploads.length
+    expect((await run()).status).toBe(402)
+    expect(uploads).toHaveLength(attempts)
   })
 
   it("refuses endpoints without a price, and never passes on fal.ai's 401", async () => {
