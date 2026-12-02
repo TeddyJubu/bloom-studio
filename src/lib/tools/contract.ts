@@ -1,6 +1,6 @@
 import { hasFal } from "../api-keys"
 import { combineCredits, firstBlocked } from "../rights"
-import type { Asset, Kind } from "../types"
+import type { Asset, Basis, Kind } from "../types"
 
 export type Group = "Garment Design" | "Looks & Try-On" | "E-commerce Visuals" | "Fabric & Pattern" | "Image Editing"
 export const GROUPS: Group[] = ["Garment Design", "Looks & Try-On", "E-commerce Visuals", "Fabric & Pattern", "Image Editing"]
@@ -8,7 +8,10 @@ export const GROUPS: Group[] = ["Garment Design", "Looks & Try-On", "E-commerce 
 export interface Slot { key: string; label: string; kinds: Kind[]; optional?: boolean }
 /** `menu` shows it as a dropdown. `when` shows it only while another choice has that value. */
 export interface Choice { id: string; label: string; options: string[]; initial?: string; menu?: boolean; when?: { id: string; is: string } }
-export interface Brief { note: string; choice: Record<string, string> }
+/** Which picked image the user paints on. */
+export interface Paint { slot: string; label: string }
+/** `mask.src` is a transparent PNG of the strokes; `mask.for` is the id of the image they were painted on. */
+export interface Brief { note: string; choice: Record<string, string>; mask?: { for: string; src: string } }
 /** Images by slot key. Optional slots may be missing. */
 export type Picked = Record<string, Asset>
 /** `others` are the rest of a set, after `asset`. */
@@ -18,6 +21,10 @@ export interface Tool {
   inputs: Slot[]; makes: Kind; runLabel: string
   note?: { label: string; placeholder: string; required?: boolean }
   choices?: Choice[]
+  /** The user brushes over this slot's image before running. Left out of the agent's catalog: it can't paint. */
+  paint?: Paint
+  /** runTool refuses any picked image whose rights basis isn't listed. */
+  only?: Basis[]
   /** Shown before running, e.g. "About $0.04 per image". */
   price: string
   /** The price of this brief, for tools where a choice changes it. */
@@ -49,6 +56,13 @@ export const SWAP = "The garment replaces the person's whole current outfit. " +
 /** For the try-on endpoint, which otherwise fills bare arms with the old sleeves. */
 export const WORN = `${SWAP} Where the garment is cut to leave arms, shoulders or lower legs uncovered, show them naturally in the person's own skin tone. Never show underwear.`
 
+/** The only prompt ending for flat textile art: a swatch, print or texture. */
+export const SWATCH = "Flat, evenly lit textile artwork filling the whole image edge to edge. Don't add text, logos or brand names that aren't in the images. Don't add watermarks, borders, people, body parts, garments, mock-ups, folds or perspective."
+/** The safety ending for what a tool makes. */
+export const ending = (kind: Kind) => (kind === "fabric" ? SWATCH : kind === "dress" ? PRODUCT : GUARD)
+
+const BASIS: Record<Basis, string> = { own: "your own image", generated: "made in the studio", licensed: "licensed", web: "from the web", "public-domain": "public domain" }
+
 export const defaultChoices = (tool: Pick<Tool, "choices">) =>
   Object.fromEntries((tool.choices ?? []).map((c) => [c.id, c.initial ?? c.options[0]]))
 
@@ -65,8 +79,11 @@ export async function runTool(tool: Tool, picked: Picked, brief: Brief, expected
   const inputs = tool.inputs.map((s) => picked[s.key]).filter((a): a is Asset => !!a)
   const hit = firstBlocked(inputs)
   if (hit) return stop(`${hit.asset.name}: ${hit.check.reason}`)
+  const wrong = tool.only && inputs.find((a) => !tool.only!.includes(a.rights.basis))
+  if (wrong) return stop(`${tool.name} only works on ${tool.only!.map((x) => BASIS[x]).join(" and ")}. ${wrong.name} is ${BASIS[wrong.rights.basis]}.`)
   const empty = tool.inputs.find((s) => !s.optional && !picked[s.key])
   if (empty) return stop(`Pick an image for ${empty.label.toLowerCase()}.`)
+  if (tool.paint && (!brief.mask || brief.mask.for !== picked[tool.paint.slot]?.id)) return stop("Brush over what to remove first.")
   const b = { ...brief, note: brief.note.trim() }
   if (tool.note?.required && !b.note) return stop(`Fill in “${tool.note.label}” first.`)
   if (tool.count?.(b) === 0) return stop("Choose at least one change first.")
