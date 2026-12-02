@@ -1,6 +1,7 @@
 import { useEffect, useRef, type CSSProperties } from "react"
 import { EmptyState } from "@/components/arc/empty-state/empty-state"
 import { PinButton } from "@/components/PinButton"
+import { PryzmBackground } from "@/components/PryzmBackground"
 import SpotlightCard from "@/components/reactbits/SpotlightCard"
 import { ToolCover } from "@/components/ToolCover"
 import { ToolIcon } from "@/components/ToolIcon"
@@ -54,10 +55,12 @@ export function ToolGallery({ group, onGroupChange, pins, connected, onPin, onOp
   return (
     <div ref={root} className="contents">
     <Tabs value={group} onValueChange={(v) => onGroupChange(v as Group)} className="flex min-h-0 w-full min-w-0 flex-1 flex-col gap-3 pt-1">
-      <header className="shrink-0 px-1">
-        <h2 className="text-heading font-w450">Tools</h2>
-        <p className="mt-1 text-sm text-muted-foreground">Pick one to start. Pin the ones you use most.</p>
-      </header>
+      <PryzmBackground className="gallery-hero">
+        <header>
+          <h2 className="text-heading font-w450">Tools</h2>
+          <p className="mt-1 text-sm">Pick one to start. Pin the ones you use most.</p>
+        </header>
+      </PryzmBackground>
       <div className="shrink-0 px-1">
         <TabsList aria-label="Tool categories">
         {GROUPS.map((g) => <Tab key={g} value={g}>{g}</Tab>)}

@@ -134,3 +134,16 @@ section[aria-label="Result"] > .result-strip { justify-content: safe center; }
 @media (prefers-reduced-motion: reduce) {
   .tool-card { transition: none; }
 }
+
+/* Tools header on the animated Pryzm gradient; the text sits on the indigo lower half. */
+.gallery-hero {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 168px;
+  padding: 20px 24px;
+  border-radius: var(--radius-panel);
+  color: #fff;
+}
+.gallery-hero p { color: rgb(255 255 255 / 0.8); }

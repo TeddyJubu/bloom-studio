@@ -1,0 +1,51 @@
+/* PryzmBackground: pale pink sky, lavender, an indigo band and a dark swell, under film grain.
+   The ramp stays still; three glows drift on their own slow loops and the grain jitters. */
+.pryzm {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: linear-gradient(180deg, #eedaea 0%, #e0ccee 18%, #bfaeee 32%, #8e80e4 44%, #5a4ed6 56%, #4136c4 68%, #2c2698 80%, #1a1760 100%);
+}
+
+/* Each glow layer overhangs the box by 25% a side so drifting never shows an edge.
+   Positions are in the layer's own (150%) box. */
+.pryzm > i {
+  position: absolute;
+  inset: -25%;
+  z-index: -1;
+  pointer-events: none;
+  will-change: transform;
+  animation: 14s ease-in-out infinite alternate;
+}
+.pryzm > .pryzm-swell { background: radial-gradient(60% 23% at 33% 85%, #0a0920 0%, #110f30 55%, transparent 100%); animation-name: pryzm-swell; }
+.pryzm > .pryzm-band  { background: radial-gradient(50% 21% at 25% 53%, #4036c6 0%, transparent 100%); animation-name: pryzm-band; animation-duration: 11s; }
+.pryzm > .pryzm-glow  { background: radial-gradient(33% 19% at 60% 23%, #f6e6f0 0%, transparent 100%); animation-name: pryzm-glow; animation-duration: 17s; }
+
+@keyframes pryzm-swell { to { transform: translate(9%, -5%) scale(1.1); } }
+@keyframes pryzm-band  { to { transform: translate(14%, 4%) scale(1.15); } }
+@keyframes pryzm-glow  { to { transform: translate(-12%, 3%) scale(1.2); } }
+
+/* Grey noise in overlay lightens the light parts and darkens the dark ones, like film. */
+.pryzm::after {
+  content: "";
+  position: absolute;
+  inset: -50%;
+  pointer-events: none;
+  opacity: 0.85;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='3' intercept='-1'/%3E%3CfeFuncG type='linear' slope='3' intercept='-1'/%3E%3CfeFuncB type='linear' slope='3' intercept='-1'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation: pryzm-grain 0.8s steps(1) infinite;
+}
+@keyframes pryzm-grain {
+  0% { transform: translate(0, 0); }
+  20% { transform: translate(-7%, 4%); }
+  40% { transform: translate(5%, -6%); }
+  60% { transform: translate(-3%, 7%); }
+  80% { transform: translate(6%, 2%); }
+}
+
+.pryzm-content { position: relative; z-index: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pryzm > i, .pryzm::after { animation: none; }
+}

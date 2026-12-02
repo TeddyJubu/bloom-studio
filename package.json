@@ -26,13 +26,17 @@
     "@ui-sdk/core": "0.1.0-beta.23",
     "@ui-sdk/react": "0.1.0-beta.23",
     "ai": "^7.0.186",
+    "bot-avatars": "^0.2.2",
     "class-variance-authority": "^0.7.1",
     "eve": "^1.6.0",
+    "img-fx": "^0.5.1",
     "lucide-react": "^1.84.0",
     "motion": "^14.14.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "tailwind-merge": "^3.7.1",
+    "thinking-orbs": "^0.3.2",
+    "three": "^0.187.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {

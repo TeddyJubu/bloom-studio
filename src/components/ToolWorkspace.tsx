@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react"
 import { ArrowLeft, ArrowRight, BookmarkPlus, Download, Info, Shirt, Sparkles, X } from "lucide-react"
 import { MaskPainter } from "@/components/MaskPainter"
+import { GeneratingImage } from "@/components/GeneratingImage"
 import { PinButton } from "@/components/PinButton"
 import { RealTimeDesign } from "@/components/RealTimeDesign"
 import { inOrder } from "@/components/slots"
@@ -9,7 +10,6 @@ import { ChoiceField } from "@/components/ui/choice"
 import { Price } from "@/components/ui/count"
 import { Input } from "@/components/ui/input"
 import { Notice, Status } from "@/components/ui/status"
-import { Working } from "@/components/ui/working"
 import { checkRights, firstBlocked } from "@/lib/rights"
 import { imageExtension } from "@/lib/download"
 import { estimateStepCost } from "@/lib/chat/pricing"
@@ -190,9 +190,8 @@ export function ToolWorkspace(props: Props) {
                 >
                   {asset
                     ? <img key={asset.id} src={asset.src} alt={asset.name} className={cn("size-full", CONTAINED.includes(asset.kind) ? "object-contain" : "object-cover", asset.kind === "sketch" && "p-6")} />
-                    : <p className="max-w-56 px-4 text-center text-sm text-muted-foreground">{running ? <Working label="Working on it" /> : result?.message ?? "Your result shows up here."}</p>}
-                  {asset && running && <span className="absolute bottom-3 left-3 photo-tag flex p-1.5!"><Working label="Working on it" /></span>}
-                  {asset && (
+                    : !running && <p className="max-w-56 px-4 text-center text-sm text-muted-foreground">{result?.message ?? "Your result shows up here."}</p>}
+                  <GeneratingImage running={running} id={asset?.id} src={asset?.src} />                  {asset && (
                     <span className="absolute top-3 left-3 photo-tag stamp">
                       AI-generated{result?.demo ? " · demo" : ""}
                     </span>
