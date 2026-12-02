@@ -144,11 +144,7 @@ main figure img { animation: studio-reveal .35s var(--studio-ease); }
 [role="menu"] { max-height: var(--radix-dropdown-menu-content-available-height); overflow-y: auto; }
 
 /* Rings, not shadows, and controls at the studio's small size. In the Agent it clears the message box. */
-.run-toast [role="status"] { box-shadow: 0 0 0 1px rgb(255 255 255 / .12); }
-.run-toast button { height: 2rem; border-radius: var(--radius-md); }
-.run-toast button[aria-label] { width: 2rem; }
-.run-toast :is(button, [role="status"]):focus-visible { outline: 2px solid var(--color-pure-white); outline-offset: -4px; }
-body:has(.studio-shell[data-mode="agent"]) > .run-toast { bottom: 10rem; }
+.toast-pill { box-shadow: 0 0 0 1px var(--border), 0 8px 24px rgb(0 0 0 / .08); }
 
 /* ---------- Status ---------- */
 /* Told apart by glyph and value, not hue: ✓ green, ! outlined, ✕ inverted. */

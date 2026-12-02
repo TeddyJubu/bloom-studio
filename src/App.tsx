@@ -11,7 +11,7 @@ import { inOrder, resolvePicks, slotFor, type Picks } from "@/components/slots"
 import { ToolGallery } from "@/components/ToolGallery"
 import { ToolLibrary } from "@/components/ToolLibrary"
 import { ToolWorkspace, type Result } from "@/components/ToolWorkspace"
-import { RunToast, type Finished } from "@/components/ui/run-toast"
+import { dismissToast, toast, Toasts } from "@/components/ui/toast"
 import { Notice } from "@/components/ui/status"
 import { readApiKeys, setStudioFal } from "@/lib/api-keys"
 import { archiveEntries, type ArchiveEntry } from "@/lib/archive"
@@ -72,14 +72,24 @@ export function App() {
   const [draftAddition, setDraftAddition] = useState<Asset | null>(null)
   const [chatResetNonce, setChatResetNonce] = useState(0)
   const [serverStatus, setServerStatus] = useState<"checking" | "online" | "offline">("checking")
-  const [finished, setFinished] = useState<Finished | null>(null)
   const here = mode === "agent" ? "agent" : mode === "tools" ? openId : null
   const hereRef = useRef(here)
   hereRef.current = here
-  const announce = useCallback((news: Omit<Finished, "id">) => {
-    // ponytail: one toast, the newest wins. Stack them if people run many tools at once.
-    if (hereRef.current !== news.place) setFinished((last) => ({ ...news, id: (last?.id ?? 0) + 1 }))
+  // Read at click time, so "View" uses the current openId rather than the one when the toast appeared.
+  const viewRef = useRef((place: string) => { void place })
+  // One toast per place ("agent" or a tool id): a newer run there replaces it, different places stack.
+  const announce = useCallback((news: { title: string; detail?: string; ok: boolean; place: string }) => {
+    if (hereRef.current === news.place) return
+    toast({
+      id: `run-${news.place}`,
+      message: news.title,
+      description: news.detail,
+      state: news.ok ? "success" : "error",
+      action: { label: "View", run: () => viewRef.current(news.place) },
+    })
   }, [])
+  // Going there yourself closes it.
+  useEffect(() => { if (here) dismissToast(`run-${here}`) }, [here])
   const seenRunsRef = useRef(planRuns)
   useEffect(() => {
     const news = planNews(seenRunsRef.current, planRuns)
@@ -215,7 +225,6 @@ export function App() {
       setDraftAddition(null)
       setEditingAsset(null)
       setRunErrors({})
-      setFinished(null)
     } catch {
       setStorageError(true)
       throw Error("Couldn't delete all saved images and local chat. No in-memory data was cleared; try again.")
@@ -317,6 +326,11 @@ export function App() {
   const open = (id: string | null) => {
     setLastId(openId)
     setOpenId(id)
+  }
+  viewRef.current = (place) => {
+    if (place === "agent") return setMode("agent")
+    if (openId !== place) open(place)
+    setMode("tools")
   }
   const useArchived = async (entry: ArchiveEntry, archivedTool: Tool) => {
     const asset = entry.asset
@@ -527,19 +541,7 @@ export function App() {
       {gallery || mode === "agent" || mode === "history" ? null : mode === "tools" ? (
         <RightsPanel assets={result?.asset ? [...ready.filter((a) => a.id !== result.asset?.id), result.asset] : ready} />
       ) : null}
-      {finished && (
-        <RunToast
-          key={finished.id}
-          finished={finished}
-          here={here}
-          onView={() => {
-            if (finished.place === "agent") return setMode("agent")
-            if (openId !== finished.place) open(finished.place)
-            setMode("tools")
-          }}
-          onClose={() => setFinished((current) => current?.id === finished.id ? null : current)}
-        />
-      )}
+      <Toasts />
       {editingAsset && (
         <AddAssetDialog
           key={editingAsset.id}

@@ -440,3 +440,30 @@
     flex: 0 0 auto;
   }
 }
+
+/* Thinking dots for ConversationThinking (src/components/ui/conversation.tsx). */
+.t-msg-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 1.25rem;
+}
+
+.t-msg-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: currentColor;
+  opacity: .35;
+  animation: t-msg-dot 1.2s ease-in-out infinite;
+  animation-delay: calc(var(--msg-dot-index) * 160ms);
+}
+
+@keyframes t-msg-dot {
+  0%, 60%, 100% { opacity: .35; transform: translateY(0); }
+  30% { opacity: 1; transform: translateY(-3px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .t-msg-dot { animation: none; opacity: .6; }
+}
