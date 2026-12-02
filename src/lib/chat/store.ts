@@ -3,24 +3,11 @@ import type { Asset } from "@/lib/types"
 import { restorePlanRun, type PlanRunState } from "./runner"
 
 const SESSION_KEY = "image-studio:eve-session:v1"
-const AGENT_URL_KEY = "image-studio:eve-url:v1"
-export const DEFAULT_AGENT_URL = "http://127.0.0.1:2000"
+export { DEFAULT_AGENT_URL, readAgentUrl } from "../urls"
 
 export interface SavedEveSession {
   session?: ClientSessionState
   events: SessionStreamEvent[]
-}
-
-export function readAgentUrl(): string {
-  const envUrl = import.meta.env.VITE_AGENT_URL
-  if (typeof envUrl === "string" && envUrl.trim()) return envUrl.trim().replace(/\/+$/, "")
-  try {
-    const stored = localStorage.getItem(AGENT_URL_KEY)
-    if (stored && stored.trim()) return stored.trim().replace(/\/+$/, "")
-  } catch {
-    // Ignore storage access errors.
-  }
-  return DEFAULT_AGENT_URL
 }
 
 export function readSavedSession(): SavedEveSession {

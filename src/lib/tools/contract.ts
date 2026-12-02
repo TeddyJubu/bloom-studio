@@ -1,4 +1,4 @@
-import { readApiKeys } from "../api-keys"
+import { hasFal } from "../api-keys"
 import { combineCredits, firstBlocked } from "../rights"
 import type { Asset, Kind } from "../types"
 
@@ -70,7 +70,7 @@ export async function runTool(tool: Tool, picked: Picked, brief: Brief, expected
   const b = { ...brief, note: brief.note.trim() }
   if (tool.note?.required && !b.note) return stop(`Fill in “${tool.note.label}” first.`)
   if (tool.count?.(b) === 0) return stop("Choose at least one change first.")
-  const live = readApiKeys().fal !== ""
+  const live = hasFal()
   if (expectedConnected !== undefined && live !== expectedConnected)
     return stop("The fal.ai connection changed. Review the new estimate before running again.", !live)
   const run = live ? tool.make : tool.demo

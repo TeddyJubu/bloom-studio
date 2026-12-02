@@ -1,15 +1,15 @@
-import { DEFAULT_AGENT_URL, readAgentUrl } from "./chat/store"
+import { serverUrl } from "./urls"
 import { dataUrl } from "./fal"
 import type { Asset } from "./types"
 
 /** One generated image, as the history server keeps it. */
 export interface Saved { asset: Asset; createdAt: string }
 
-/** Hosted, history shares the agent's address (and password). Locally it runs on its own port. */
-export function historyUrl() {
-  const agent = readAgentUrl()
-  return agent === DEFAULT_AGENT_URL ? "http://127.0.0.1:2001/history" : `${agent}/history`
-}
+const historyUrl = () => `${serverUrl()}/history`
+
+/** Who is signed in. `budget` and `spent` are fal.ai dollars; a null budget has no limit. */
+export interface Me { name: string; budget: number | null; spent: number; fal: boolean }
+export const loadMe = async (): Promise<Me> => ok(await fetch(`${serverUrl()}/me`, { cache: "no-store" }))
 
 const withSrc = (row: { asset: Omit<Asset, "src">; createdAt: string }): Saved =>
   ({ createdAt: row.createdAt, asset: { ...row.asset, src: `${historyUrl()}/${encodeURIComponent(row.asset.id)}` } })

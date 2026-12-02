@@ -44,7 +44,7 @@ import {
 import { executePlan, pickOption, restorePlanRun, stopWaiting, type PlanRunState, type StepDraft, type StyleOption } from "@/lib/chat/runner"
 import { parseChatSegments, splitUserMessage } from "@/lib/chat/segments"
 import { claimWaitingRun, clearSavedEveSession, putPlanRun, readAgentUrl, readSavedSession, saveEveSession } from "@/lib/chat/store"
-import { readApiKeys } from "@/lib/api-keys"
+import { hasFal } from "@/lib/api-keys"
 import { imageExtension } from "@/lib/download"
 import { checkRights } from "@/lib/rights"
 import { TOOLBOX } from "@/lib/tools"
@@ -517,7 +517,7 @@ export function AgentChat({
           drafts,
           assets: allAssets,
           // Keys can change in another tab while a run is paused.
-          connected: resume ? readApiKeys().fal !== "" : connected,
+          connected: resume ? hasFal() : connected,
           resume,
           shouldStop: () => control.stop,
           onUpdate: async (nextState) => {

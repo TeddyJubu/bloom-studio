@@ -16,3 +16,10 @@ export function saveApiKeys(keys: ApiKeys): boolean {
   try { localStorage.setItem(STORE, JSON.stringify(keys)); return true }
   catch { return false }
 }
+
+let studioFal = false
+/** Set when the studio server runs fal.ai on its own key for this sign-in (see server/history.mjs). */
+export const setStudioFal = (on: boolean) => { studioFal = on }
+/** Your own key wins; without one, a shared account uses the studio's, within its budget. */
+export const usesStudioFal = () => readApiKeys().fal === "" && studioFal
+export const hasFal = () => readApiKeys().fal !== "" || studioFal

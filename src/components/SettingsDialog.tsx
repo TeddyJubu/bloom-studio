@@ -6,6 +6,7 @@ import { Dialog, DialogClose, DialogContent, DialogTrigger, focusCancel } from "
 import { PasswordField } from "@/components/ui/input"
 import { Notice } from "@/components/ui/status"
 import { readApiKeys, saveApiKeys, type ApiKeys } from "@/lib/api-keys"
+import type { Me } from "@/lib/history"
 import { cn } from "@/lib/utils"
 
 const FIELDS: { id: keyof ApiKeys; label: string; placeholder: string; pattern?: string; title?: string }[] = [
@@ -19,9 +20,11 @@ interface Props {
   onDeleteImages: () => Promise<void>
   canDelete: boolean
   deleteDisabledReason: string
+  me: Me | null
+  onOpen: () => void
 }
 
-export function SettingsDialog({ onSave, onDeleteImages, canDelete, deleteDisabledReason }: Props) {
+export function SettingsDialog({ onSave, onDeleteImages, canDelete, deleteDisabledReason, me, onOpen }: Props) {
   const [open, setOpen] = useState(false)
   const [keys, setKeys] = useState(readApiKeys)
   const [error, setError] = useState<string | null>(null)
@@ -60,11 +63,18 @@ export function SettingsDialog({ onSave, onDeleteImages, canDelete, deleteDisabl
       if (deleting) return
       setOpen(o)
       setConfirmDelete(false)
-      if (o) { setKeys(readApiKeys()); setError(null); setDeleteError(null); setDeleteDone(false) }
+      if (o) { onOpen(); setKeys(readApiKeys()); setError(null); setDeleteError(null); setDeleteDone(false) }
     }}>
       <DialogTrigger aria-label="Settings" className={cn(buttonVariants({ variant: "ghost", size: "icon-sm" }), "ml-auto")}><Settings /></DialogTrigger>
       <DialogContent title="Settings" description="API keys for models and stock photos.">
         <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); save() }}>
+          {me && (
+            <p role="status" className="text-sm">
+              Signed in as <span className="font-medium">{me.name}</span>
+              {me.budget !== null && <span className="text-muted-foreground"> · ${Math.max(me.budget - me.spent, 0).toFixed(2)} of ${me.budget.toFixed(2)} fal.ai credit left</span>}
+              {me.fal && !keys.fal && <span className="block text-xs text-muted-foreground">Tools run on the studio's fal.ai key. A key of your own below is used instead.</span>}
+            </p>
+          )}
           {FIELDS.map(({ id, label, ...field }) => (
             <PasswordField
               key={id}

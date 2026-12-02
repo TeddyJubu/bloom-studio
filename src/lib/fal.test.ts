@@ -43,3 +43,16 @@ it("edits on the edit endpoint", async () => {
   expect(fetch.mock.calls[0][0]).toBe("https://fal.run/microsoft/mai-image-2.7/edit")
   expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({ prompt: "p", image_urls: ["a", "b"], image_size: SIZES["3:4"], sync_mode: true, output_format: "png" })
 })
+it("without a key of its own, a shared account goes through the studio server and its budget", async () => {
+  const { setStudioFal } = await import("./api-keys")
+  const fetch = vi.fn(async (_url: string, _init: { body: string; headers: Record<string, string> }) =>
+    ({ ok: false, status: 402, json: async () => ({ error: "Out of fal.ai credit: $9.98 of $10.00 used." }) }))
+  vi.stubGlobal("localStorage", { getItem: () => null })
+  vi.stubGlobal("fetch", fetch)
+  setStudioFal(true)
+  try {
+    await expect(editImage("p", ["data:image/png;base64,x"])).rejects.toThrow("Out of fal.ai credit: $9.98 of $10.00 used.")
+    expect(fetch.mock.calls[0][0]).toBe("http://127.0.0.1:2001/fal/microsoft/mai-image-2.7/edit")
+    expect(fetch.mock.calls[0][1].headers).not.toHaveProperty("Authorization")
+  } finally { setStudioFal(false) }
+})
