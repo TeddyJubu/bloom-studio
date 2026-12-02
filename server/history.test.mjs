@@ -25,7 +25,8 @@ beforeAll(async () => {
     sentToFal.push({ url, key: init.headers.authorization })
     return new Response(JSON.stringify({ images: [{ url: "https://fal.media/x.png" }] }), { status: falStatus })
   }
-  server = createServer(handler(db, { password: "pw", falKey: "secret", fetchFal }))
+  const check = async ({ result, request, inputs }) => (result.endsWith("bad.jpg") ? `wrong for ${request} with ${inputs.length} inputs` : null)
+  server = createServer(handler(db, { password: "pw", falKey: "secret", fetchFal, check }))
   await new Promise((r) => server.listen(0, "127.0.0.1", r))
   base = `http://127.0.0.1:${server.address().port}`
 })
@@ -68,6 +69,14 @@ describe("studio server", () => {
   it("refuses links and bad bodies", async () => {
     expect((await post("/history", { id: "c", src: "https://example.com/x.png" })).status).toBe(400)
     expect((await fetch(`${base}/history`, { method: "POST", headers: owner, body: "{" })).status).toBe(400)
+  })
+
+  it("checks a picture for a signed-in user, and refuses bad bodies", async () => {
+    expect(await (await post("/check", { result: "https://fal.media/ok.jpg", request: "a dress" }, teddy)).json()).toEqual({ problem: null })
+    expect(await (await post("/check", { result: "https://fal.media/bad.jpg", request: "a dress", inputs: ["x"] }, teddy)).json())
+      .toEqual({ problem: "wrong for a dress with 1 inputs" })
+    expect((await post("/check", { request: "a dress" }, teddy)).status).toBe(400)
+    expect((await fetch(`${base}/check`, { method: "POST", body: "{}" })).status).toBe(401)
   })
 
   it("runs fal.ai on the studio's key and stops at the budget", async () => {

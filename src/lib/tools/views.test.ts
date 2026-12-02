@@ -29,7 +29,7 @@ it.each([["Front, side and back", ["front", "side", "back"]], ["Side and back", 
     const { out, calls, cost } = await go("turnaround", { choice: { views: choice } })
     expect(cost.imageCount).toBe(names.length)
     expect([out.asset!, ...out.others!].map((a) => a.name)).toEqual(names.map((n) => `A · ${n}`))
-    for (const c of calls) expect(c).toEqual({ url: GPT, body: { prompt: expect.any(String), image_urls: ["jpeg:a"], image_size: SIZES["3:4"], quality: "high", sync_mode: true, output_format: "png" } })
+    for (const c of calls) expect(c).toEqual({ url: GPT, body: { prompt: expect.any(String), image_urls: ["jpeg:a"], image_size: SIZES["3:4"], quality: "high", output_format: "jpeg" } })
     expect(new Set(calls.map((c) => c.body.prompt)).size).toBe(names.length)
   })
 it("shows a set's whole price before it runs", async () => {
@@ -70,7 +70,7 @@ it.each(views.flatMap((t) => t.inputs[0].kinds.map((k) => [t.id, k] as const)))(
 it.each(["look", "model"] as Kind[])("turnaround of a %s gets the prompt that keeps the shoes", async (kind) => {
   const { calls } = await go("turnaround", { from: asset(kind) })
   expect(calls).toHaveLength(3)
-  for (const c of calls) expect(c).toEqual({ url: GPT, body: { prompt: expect.stringContaining("Keep the shoes exactly"), image_urls: ["jpeg:a"], image_size: SIZES["3:4"], quality: "high", output_format: "png", sync_mode: true } })
+  for (const c of calls) expect(c).toEqual({ url: GPT, body: { prompt: expect.stringContaining("Keep the shoes exactly"), image_urls: ["jpeg:a"], image_size: SIZES["3:4"], quality: "high", output_format: "jpeg" } })
   expect(new Set(calls.map((c) => c.body.prompt)).size).toBe(3)
 })
 it("never sends a person without consent, or anything unconfirmed", async () => {

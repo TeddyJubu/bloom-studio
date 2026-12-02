@@ -5,7 +5,7 @@ Every tool is a `Tool` (`src/lib/tools/contract.ts`) in one file per group, join
 
 `fal.ts` exports
 `runImage(model, input)` for any image endpoint, and `editImage` / `textToImage` for GPT Image 2.6 Flare at high quality, which every generation and edit uses.
-Send images as JPEG data URLs from `compose.toJpeg(src)` (PNG where the endpoint says so). Put endpoint ids at the top of your file.
+GPT Image results come back as JPEG links that the browser downloads, and Haiku 5.5 checks each one against the prompt (`check.ts`); one rejected picture is made again. Send images as JPEG data URLs from `compose.toJpeg(src)` (PNG where the endpoint says so). Put endpoint ids at the top of your file.
 
 ## Endpoints (schemas and prices checked against fal.ai, 2026-12-01)
 

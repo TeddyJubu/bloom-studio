@@ -49,7 +49,7 @@ it.each<[string, Record<string, string>, number, string, object]>([
   expect(calls).toHaveLength(n)
   for (const c of calls) {
     expect(c.url).toBe(url)
-    expect(c.body).toEqual({ prompt: expect.any(String), image_size: SIZES["3:4"], quality: "high", sync_mode: true, output_format: "png", ...images })
+    expect(c.body).toEqual({ prompt: expect.any(String), image_size: SIZES["3:4"], quality: "high", output_format: "jpeg", ...images })
   }
   expect(out.message).toBeUndefined()
   expect(out.others).toHaveLength(n - 1)
@@ -65,7 +65,7 @@ it.each<[string, string[]]>([
   const picked = Object.fromEntries([...keys].reverse().map((k) => [k, asset(k)]))
   const { out, calls, count } = await go(id, {}, undefined, picked)
   expect(count).toBe(1)
-  expect(calls).toEqual([{ url: `${GPT}/edit`, body: { prompt: expect.stringMatching(/^Image 1 is /), image_urls: keys.map((k) => `jpeg:${k}`), image_size: SIZES["3:4"], quality: "high", output_format: "png", sync_mode: true } }])
+  expect(calls).toEqual([{ url: `${GPT}/edit`, body: { prompt: expect.stringMatching(/^Image 1 is /), image_urls: keys.map((k) => `jpeg:${k}`), image_size: SIZES["3:4"], quality: "high", output_format: "jpeg" } }])
   expect(out).toMatchObject({ demo: false, asset: { kind: "dress", src: png, derivedFrom: keys, rights: { basis: "generated", credit: keys.map((k) => `by ${k}`).join(", ") } } })
 })
 

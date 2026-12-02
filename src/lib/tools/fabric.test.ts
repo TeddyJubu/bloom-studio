@@ -35,7 +35,7 @@ it.each(pairs)("%s sends the garment, then the fabric, and only documented field
   const r = await run(id, picked)
   const { url, body } = sent(fetch)
   expect(url).toBe("https://fal.run/openai/gpt-image-2.6/flare/edit")
-  expect(body).toEqual({ prompt: expect.any(String), image_urls: [`jpeg:${first.src}`, `jpeg:${floral.src}`], image_size: SIZES[aspect_ratio], quality: "high", output_format: "png", sync_mode: true })
+  expect(body).toEqual({ prompt: expect.any(String), image_urls: [`jpeg:${first.src}`, `jpeg:${floral.src}`], image_size: SIZES[aspect_ratio], quality: "high", output_format: "jpeg" })
   expect(body.prompt.endsWith(` ${PRODUCT}`)).toBe(true)
   expect(r).toMatchObject({ demo: false, asset: { kind: "dress", name: `${first.name} in Poppy floral`, src: "data:image/png;base64,x", derivedFrom: [first.id, floral.id], rights: { basis: "generated" } } })
 })

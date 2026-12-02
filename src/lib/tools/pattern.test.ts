@@ -36,7 +36,7 @@ const run = (id: string, over: { picked?: Picked; note?: string; choice?: Record
   return runTool(t, over.picked ?? defaultPicked(id), brief)
 }
 
-const gpt = (image_urls: string[], ratio = "1:1") => ({ prompt: expect.any(String), image_urls, image_size: SIZES[ratio] ?? "auto", quality: "high", output_format: "png", sync_mode: true })
+const gpt = (image_urls: string[], ratio = "1:1") => ({ prompt: expect.any(String), image_urls, image_size: SIZES[ratio] ?? "auto", quality: "high", output_format: "jpeg" })
 
 it.each<[string, object, string[]]>([
   ["pattern-extractor", gpt(["jpeg:a"], "1:1"), ["a"]],

@@ -1,5 +1,6 @@
 import { readApiKeys, usesStudioFal } from "./api-keys"
 import { serverUrl } from "./urls"
+import { checkImage, rejected } from "./check"
 import { prepareFalInput } from "./fal-upload.mjs"
 import type { Settings } from "./types"
 
@@ -17,7 +18,8 @@ export const SIZES: Record<string, { width: number; height: number }> = {
   "9:16": { width: 864, height: 1536 },
 }
 const VECTOR = "fal-ai/recraft/vectorize"
-// Image calls cost money, so nothing here retries.
+// Image calls cost money. The only retry: a picture Haiku says is wrong is made once more, so at most twice.
+const TRIES = 2
 const TIMEOUT = 180_000
 
 function reason(body: unknown): string {
@@ -72,17 +74,30 @@ export function dataUrl(blob: Blob): Promise<string> {
   })
 }
 
-async function images(model: string, input: object): Promise<string[]> {
-  const out = await call<{ images?: { url?: string }[] }>(model, { sync_mode: true, output_format: "png", ...input })
-  const urls = (out?.images ?? []).map((i) => i.url).filter((u): u is string => !!u)
-  if (!urls.length) throw Error("fal.ai returned no image. Try different wording.")
-  return Promise.all(urls.map(keep))
+/** fal.ai answers with a link to a JPEG rather than the picture itself, so the reply stays small (it passes through
+ * the studio server on a shared login) and the browser fetches the picture straight from fal's CDN. */
+async function image(model: string, input: object): Promise<string> {
+  const out = await call<{ images?: { url?: string }[] }>(model, { output_format: "jpeg", ...input })
+  const url = out?.images?.find((i) => i?.url)?.url
+  if (!url) throw Error("fal.ai returned no image. Try different wording.")
+  return url
+}
+
+/** Makes the picture, and while its bytes download, Haiku checks it against the prompt. A wrong one is shown and made again. */
+async function checked(model: string, input: { prompt: string; image_urls?: string[]; [field: string]: unknown }): Promise<string> {
+  for (let tries = 1; ; tries++) {
+    const url = await image(model, input)
+    const [src, problem] = await Promise.all([keep(url), checkImage(url, input.prompt, input.image_urls)])
+    if (!problem) return src
+    void rejected(src, problem, tries < TRIES)
+    if (tries === TRIES) return src
+  }
 }
 
 /** One image per request, so a failure loses only that one. The model takes no seed. Keeps what worked if some requests fail. */
 export async function textToImage(prompt: string, { ratio, count }: Settings): Promise<{ images: string[]; error: string | null }> {
-  const runs = await Promise.allSettled(Array.from({ length: count }, () => images(`${IMAGE}/text-to-image`, { prompt, image_size: SIZES[ratio], quality: QUALITY })))
-  const made = runs.flatMap((r) => (r.status === "fulfilled" ? r.value : []))
+  const runs = await Promise.allSettled(Array.from({ length: count }, () => checked(`${IMAGE}/text-to-image`, { prompt, image_size: SIZES[ratio], quality: QUALITY })))
+  const made = runs.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []))
   const failed = runs.find((r) => r.status === "rejected")
   if (!failed) return { images: made, error: null }
   if (!made.length) throw failed.reason
@@ -99,7 +114,7 @@ export async function runImage(model: string, input: object): Promise<string> {
 
 /** `ratio` "auto" keeps the first image's shape. */
 export const editImage = async (prompt: string, image_urls: string[], ratio = "3:4") =>
-  (await images(`${IMAGE}/edit`, { prompt, image_urls, image_size: SIZES[ratio] ?? "auto", quality: QUALITY }))[0]
+  checked(`${IMAGE}/edit`, { prompt, image_urls, image_size: SIZES[ratio] ?? "auto", quality: QUALITY })
 
 export async function vectorize(image_url: string): Promise<string> {
   const out = await call<{ image?: { url?: string } }>(VECTOR, { image_url })

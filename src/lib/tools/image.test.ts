@@ -38,7 +38,7 @@ const run = (id: string, over: { asset?: Asset; note?: string; choice?: Record<s
 }
 const sent = (fetch: ReturnType<typeof connect>, call = 0) => ({ url: fetch.mock.calls[call][0].replace("https://fal.run/", ""), body: JSON.parse(fetch.mock.calls[call][1].body) })
 
-const gpt = (image_url: string, ratio = "auto") => ({ prompt: expect.any(String), image_urls: [image_url], image_size: SIZES[ratio] ?? "auto", quality: "high", output_format: "png", sync_mode: true })
+const gpt = (image_url: string, ratio = "auto") => ({ prompt: expect.any(String), image_urls: [image_url], image_size: SIZES[ratio] ?? "auto", quality: "high", output_format: "jpeg" })
 const bria = (desired_increase: 2 | 4) => ({ image_url: "png:a", desired_increase, preserve_color: true, output_type: "jpeg", sync_mode: true })
 const erase = { image_url: "jpeg:a", mask_url: "mask:m:1536x1024", model: "best_quality", mask_expansion: 15, enable_safety_checker: true }
 it.each<[string, string, object, Kind]>([
