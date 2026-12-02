@@ -12,7 +12,7 @@ export function AgentHeader({ avatar, status, connected, action }: Props) {
     <header className="agent-head">
       {avatar(52)}
       <div className="min-w-0 flex-1">
-        <h2 className="text-heading font-w450">Sunday</h2>
+        <h2 className="text-heading font-extrabold">Sunday</h2>
         <p className="mt-1 text-sm text-muted-foreground">
           Plan fashion workflows, review the estimate, and approve image steps before they run.
         </p>

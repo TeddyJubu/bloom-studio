@@ -251,7 +251,7 @@ section[aria-busy="true"] .result-frame::after {
 /* Phone: one column; the sidebar keeps the mode switch on top. */
 @media (width < 700px) {
   #root > div { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; }
-  #root > div > :first-child { max-height: 480px; }
+  #root > div > .studio-sidebar { max-height: 480px; }
   main > [role="toolbar"] { max-width: 100%; gap: 0; overflow-x: auto; }
   main > [role="toolbar"] > * { flex-shrink: 0; margin-inline: 0; }
   main > [role="toolbar"] > .text-xs { gap: .125rem; padding-inline: .375rem; }

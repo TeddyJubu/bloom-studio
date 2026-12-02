@@ -148,7 +148,7 @@ function formatEveError(error: Error | undefined): { message: string; detail?: s
 const TAKEN = "This plan was continued or stopped in another tab. Reload to see it."
 
 // The agent's face: one shape and colour everywhere it appears.
-const AGENT_BOT = { type: "circle", color: "#6B698A", ink: "#ffffff", saturation: 1 } as const
+const AGENT_BOT = { type: "circle", color: "#f97316", ink: "#141416", saturation: 1 } as const
 
 const isAgentResuming = (status: string) => status === "resuming"
 const isAgentBusy = (status: string) => status === "busy" || isAgentResuming(status)
