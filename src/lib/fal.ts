@@ -1,4 +1,5 @@
-import { readApiKeys } from "./api-keys"
+import { readApiKeys, usesStudioFal } from "./api-keys"
+import { serverUrl } from "./urls"
 import type { Settings } from "./types"
 
 /** Billed by size: $0.035 per 1024x1024 image, plus $8 per million input image tokens for edits (fal.ai, Dec 2026). */
@@ -24,13 +25,15 @@ function reason(body: unknown): string {
 
 async function call<T>(model: string, input: object): Promise<T> {
   const key = readApiKeys().fal
-  if (!key) throw Error("Add your fal.ai API key in Settings.")
+  const studio = !key && usesStudioFal()
+  if (!key && !studio) throw Error("Add your fal.ai API key in Settings.")
   let res: Response
   let body: unknown
   try {
-    res = await fetch(`https://fal.run/${model}`, {
+    // A shared account has no key: the studio server adds its own and charges the account's budget.
+    res = await fetch(studio ? `${serverUrl()}/fal/${model}` : `https://fal.run/${model}`, {
       method: "POST",
-      headers: { Authorization: `Key ${key}`, "Content-Type": "application/json" },
+      headers: { ...(studio ? {} : { Authorization: `Key ${key}` }), "Content-Type": "application/json" },
       body: JSON.stringify(input),
       signal: AbortSignal.timeout(TIMEOUT),
     })
@@ -38,6 +41,8 @@ async function call<T>(model: string, input: object): Promise<T> {
   } catch (e) {
     throw Error((e as Error).name === "TimeoutError" ? "fal.ai took too long. It may still charge for this image." : "Couldn't reach fal.ai. Check your connection.")
   }
+  const own = (body as { error?: unknown } | null)?.error
+  if (studio && !res.ok && typeof own === "string") throw Error(own)
   if (res.status === 401) throw Error("fal.ai rejected the API key. Check it in Settings.")
   if (res.status === 429) throw Error("fal.ai is limiting requests. Wait a moment and try again.")
   if (!res.ok) throw Error(`fal.ai: ${reason(body) || `error ${res.status}`}`)

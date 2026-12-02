@@ -1,4 +1,4 @@
-import { readApiKeys } from "./api-keys"
+import { hasFal } from "./api-keys"
 import { composeCampaign, composeCatalog, PixelsBlocked, toJpeg } from "./compose"
 import { DEMO, FRAMINGS, POSES, SCENES } from "./data"
 import { editImage, runImage, vectorize } from "./fal"
@@ -23,7 +23,7 @@ async function drawn(fn: () => Promise<ToolResult>): Promise<ToolResult> {
 }
 
 const TRY_ON = "bria/fibo-edit-1.5/virtual-try-on", COLOR_SKETCH = "bria/fibo-edit/sketch_to_colored_image"
-const connected = () => readApiKeys().fal !== ""
+const connected = hasFal
 /** Run an endpoint with its own fields instead of a prompt. Only call after `refuse`, like `live`. */
 async function direct(inputs: Asset[], model: string, body: (urls: string[]) => object, make: (src: string) => Asset): Promise<ToolResult> {
   try {

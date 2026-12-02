@@ -3,6 +3,7 @@ import { DropdownMenu } from "@/components/arc/dropdown-menu/dropdown-menu"
 import { EmptyState } from "@/components/arc/empty-state/empty-state"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Count } from "@/components/ui/count"
+import { Notice } from "@/components/ui/status"
 import { slotFor } from "@/components/slots"
 import type { ArchiveEntry } from "@/lib/archive"
 import { imageExtension } from "@/lib/download"
@@ -16,9 +17,11 @@ interface Props {
   onOpenTools: () => void
   query: string
   savedCount: number
+  error: string | null
+  onRetry: () => void
 }
 
-export function HistoryArchive({ entry, onUse, onOpenTools, query, savedCount }: Props) {
+export function HistoryArchive({ entry, onUse, onOpenTools, query, savedCount, error, onRetry }: Props) {
   const asset = entry?.asset
   const rights = asset ? checkRights(asset) : undefined
   const compatibleTools =
@@ -29,12 +32,18 @@ export function HistoryArchive({ entry, onUse, onOpenTools, query, savedCount }:
       <header className="flex shrink-0 flex-wrap items-end justify-between gap-3 px-1">
         <div>
           <h2 className="text-heading font-w450">History</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Saved results from Tools and Agent.</p>
+          <p className="mt-1 text-sm text-muted-foreground">Every image made in Tools and Agent.</p>
         </div>
         <span className="stamp text-muted-foreground">
           <Count value={savedCount} /> saved {savedCount === 1 ? "result" : "results"}
         </span>
       </header>
+      {error && (
+        <div className="flex items-start gap-2 px-1">
+          <Notice className="flex-1" title={error} />
+          <Button variant="outline" size="sm" onClick={onRetry}>Retry</Button>
+        </div>
+      )}
 
       {entry ? (
         <figure className="mx-auto flex min-h-[12rem] w-full min-w-0 flex-1 flex-col px-1">
@@ -50,7 +59,6 @@ export function HistoryArchive({ entry, onUse, onOpenTools, query, savedCount }:
             <div className="min-w-0 flex-1">
               <h3 className="break-words text-sm font-medium text-foreground">{entry.title}</h3>
               <p className="mt-0.5 stamp text-muted-foreground">{entry.detail}</p>
-              {entry.sample && <p className="mt-1 stamp text-charcoal">Download only</p>}
               {entry.asset?.rights.credit && (
                 <p className="mt-1 stamp text-muted-foreground">Credit: {entry.asset.rights.credit}</p>
               )}
@@ -81,7 +89,7 @@ export function HistoryArchive({ entry, onUse, onOpenTools, query, savedCount }:
             title={query.trim() ? `No results for “${query.trim()}”.` : "Nothing saved yet."}
             description={query.trim()
               ? "Try another search, or open Tools to make something new."
-              : "Saved results from Tools and Agent will appear here. Start with a tool or ask Agent to create an image."}
+              : "Images from Tools and Agent appear here. Start with a tool or ask Agent to create an image."}
             action={<Button variant="outline" onClick={onOpenTools}>Open Tools</Button>}
           />
         </div>

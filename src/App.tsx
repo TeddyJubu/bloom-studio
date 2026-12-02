@@ -13,25 +13,28 @@ import { ToolLibrary } from "@/components/ToolLibrary"
 import { ToolWorkspace, type Result } from "@/components/ToolWorkspace"
 import { RunToast, type Finished } from "@/components/ui/run-toast"
 import { Notice } from "@/components/ui/status"
-import { readApiKeys } from "@/lib/api-keys"
+import { readApiKeys, setStudioFal } from "@/lib/api-keys"
 import { archiveEntries, type ArchiveEntry } from "@/lib/archive"
 import { mergeAssets } from "@/lib/chat/context"
 import { planNews } from "@/lib/chat/news"
 import type { PlanRunState } from "@/lib/chat/runner"
 import { clearChatStore, clearSavedEveSession, deleteChatAsset, loadChatStore, putChatAsset, readAgentUrl, updateChatAssetIfExists } from "@/lib/chat/store"
-import { HISTORY, LIBRARY } from "@/lib/data"
+import { LIBRARY } from "@/lib/data"
 import { all, clear, deleteItem, put } from "@/lib/db"
+import { addHistory, inlined, listHistory, loadMe, type Me, type Saved } from "@/lib/history"
 import { loadPexels, PEXELS_STORE, readPexels } from "@/lib/pexels"
 import { readPins, savePins, togglePin } from "@/lib/pins"
 import { defaultChoices, GROUPS, runTool, toolById, type Tool } from "@/lib/tools"
 import { checkRights } from "@/lib/rights"
-import type { Asset, HistoryItem, Kind } from "@/lib/types"
+import type { Asset, Kind } from "@/lib/types"
 
 /** Saved rows go first in the list they join, without repeating any already there. */
 const missing = <T extends { id: string }>(rows: T[], list: T[]) => rows.filter((r) => !list.some((x) => x.id === r.id))
 
 export function App() {
-  const [items, setItems] = useState<HistoryItem[]>([])
+  const [saved, setSaved] = useState<Saved[]>([])
+  const [historyError, setHistoryError] = useState<string | null>(null)
+  const [me, setMe] = useState<Me | null>(null)
   const [selectedId, setSelectedId] = useState<string>()
   const [historyQuery, setHistoryQuery] = useState("")
   const [focusHistorySearch, setFocusHistorySearch] = useState(false)
@@ -86,7 +89,7 @@ export function App() {
   const latestAssetsRef = useRef({ library, chatAssets })
   latestAssetsRef.current = { library, chatAssets }
   const allAgentAssets = useMemo(() => mergeAssets(library, chatAssets), [library, chatAssets])
-  const entries = useMemo(() => archiveEntries(library, items, HISTORY), [library, items])
+  const entries = useMemo(() => archiveEntries(saved), [saved])
   const visibleEntries = useMemo(() => {
     const query = historyQuery.trim().toLocaleLowerCase()
     return query
@@ -94,7 +97,7 @@ export function App() {
       : entries
   }, [entries, historyQuery])
   const selectedEntry = visibleEntries.find((entry) => entry.id === selectedId) ?? visibleEntries[0]
-  const savedCount = entries.filter((entry) => !entry.sample).length
+  const savedCount = entries.length
 
   const checkServer = useCallback(() => {
     setServerStatus("checking")
@@ -139,10 +142,10 @@ export function App() {
       pending -= 1
       if (pending === 0 && active && hydrationRef.current === generation) setStoresLoaded(true)
     }
-    Promise.all([all("library"), all("history")]).then(([assets, history]) => {
+    all("library").then((assets) => {
       if (!active || hydrationRef.current !== generation) return
       setLibrary((l) => [...l, ...missing(assets, l)])
-      setItems((l) => [...missing(history, l).reverse(), ...l])
+      void moveOldHistory(assets)
     }).catch(() => {
       if (active && hydrationRef.current === generation) setStorageError(true)
     }).finally(settled)
@@ -161,6 +164,26 @@ export function App() {
     }).finally(settled)
     return () => { active = false }
   }, [])
+  const loadHistory = useCallback(() => {
+    listHistory().then((rows) => {
+      setSaved((s) => [...s.filter((r) => !rows.some((x) => x.asset.id === r.asset.id)), ...rows])
+      setHistoryError(null)
+    }).catch((e: Error) => setHistoryError(`History is unreachable: ${e.message}`))
+  }, [])
+  useEffect(loadHistory, [loadHistory])
+  const refreshMe = useCallback(() => {
+    loadMe().then((next) => { setStudioFal(next.fal); setMe(next) }).catch(() => {})
+  }, [])
+  useEffect(refreshMe, [refreshMe])
+  const falOn = keys.fal !== "" || !!me?.fal
+  /**
+   * Before History had a server, each browser kept results itself: library assets with `archivedAt`.
+   * Copy those up so nothing made earlier is lost. Runs on every load, so it must be cheap once done.
+   * Tools: `addHistory(asset)` (the server ignores an id it already has), `setSaved`, `localStorage`.
+   */
+  async function moveOldHistory(assets: Asset[]) {
+    // TODO(human)
+  }
   const addAsset = (asset: Asset) => {
     setLibrary((l) => [...l, asset])
     put("library", asset).catch(() => setStorageError(true))
@@ -178,7 +201,6 @@ export function App() {
       localStorage.removeItem(PEXELS_STORE)
       clearSavedEveSession()
       setLibrary(LIBRARY)
-      setItems([])
       setSelectedId(undefined)
       setBrowsed(undefined)
       setChatAssets([])
@@ -212,6 +234,12 @@ export function App() {
   }
   const keep = async (asset: Asset) => {
     save({ ...asset, archivedAt: new Date().toISOString() })
+    try {
+      const row = await addHistory(asset)
+      setSaved((s) => [row, ...s.filter((r) => r.asset.id !== asset.id)])
+    } catch (e) {
+      setHistoryError(`Couldn't add ${asset.name} to History (${(e as Error).message}). It's still in this browser.`)
+    }
   }
   const hasActiveWork = () =>
     runningRef.current.size > 0 ||
@@ -290,11 +318,13 @@ export function App() {
     setLastId(openId)
     setOpenId(id)
   }
-  const useArchived = (entry: ArchiveEntry, archivedTool: Tool) => {
+  const useArchived = async (entry: ArchiveEntry, archivedTool: Tool) => {
     const asset = entry.asset
-    const slot = asset && slotFor(archivedTool, asset.kind)
-    if (!asset || !slot || !checkRights(asset).allowed) return
-    if (!library.some((item) => item.id === asset.id)) save(asset)
+    const slot = slotFor(archivedTool, asset.kind)
+    if (!slot || !checkRights(asset).allowed) return
+    if (!library.some((item) => item.id === asset.id)) {
+      try { save(await inlined(asset)) } catch { return setHistoryError(`Couldn't load ${asset.name} from History. Try again.`) }
+    }
     fill(archivedTool.id, slot.key, asset.id)
     open(archivedTool.id)
     setMode("tools")
@@ -323,7 +353,7 @@ export function App() {
     setRunning((s) => new Set(s).add(t.id))
     setRunErrors((current) => { const next = { ...current }; delete next[t.id]; return next })
     try {
-      const next = await runTool(t, picked, brief, keys.fal !== "")
+      const next = await runTool(t, picked, brief, falOn)
       if (!next.asset) {
         setRunErrors((current) => ({ ...current, [t.id]: next.message ?? "No image came back. Try again when ready." }))
         announce({ title: `${t.name} didn't finish`, ok: false, place: t.id })
@@ -338,6 +368,7 @@ export function App() {
       announce({ title: `${t.name} didn't finish`, ok: false, place: t.id })
     } finally {
       runningRef.current.delete(t.id)
+      refreshMe()
       setRunning((s) => { const rest = new Set(s); rest.delete(t.id); return rest })
     }
   }
@@ -370,6 +401,8 @@ export function App() {
           <SettingsDialog
             onSave={setKeys}
             onDeleteImages={deleteImages}
+            me={me}
+            onOpen={refreshMe}
             canDelete={storesLoaded && canChangeAssets()}
             deleteDisabledReason={!storesLoaded ? "Saved records are still loading." : "Finish running image work and Agent sends first."}
           />
@@ -416,7 +449,7 @@ export function App() {
             setPlanRuns={setPlanRuns}
             runsLoaded={runsLoaded}
             activityRef={activityRef}
-            connected={keys.fal !== ""}
+            connected={falOn}
             isSaved={(asset) => savedIds.has(asset.id) || library.some((a) => a.id === asset.id)}
             onSaveAsset={save}
             onKeepResult={keep}
@@ -455,7 +488,7 @@ export function App() {
           />
         </div>
         {gallery ? (
-          <ToolGallery group={group} onGroupChange={setGroup} pins={pins} connected={keys.fal !== ""} onPin={pin} onOpen={open} returnTo={lastId} />
+          <ToolGallery group={group} onGroupChange={setGroup} pins={pins} connected={falOn} onPin={pin} onOpen={open} returnTo={lastId} />
         ) : mode === "tools" && tool ? (
           <ToolWorkspace
             key={tool.id}
@@ -471,7 +504,7 @@ export function App() {
             runError={runErrors[tool.id]}
             running={running.has(tool.id)}
             isSaved={(asset) => savedIds.has(asset.id)}
-            connected={keys.fal !== ""}
+            connected={falOn}
             pinned={pins.includes(tool.id)}
             onPin={() => pin(tool.id)}
             onBack={() => open(null)}
@@ -483,6 +516,8 @@ export function App() {
           <HistoryArchive
             entry={selectedEntry}
             onUse={useArchived}
+            error={historyError}
+            onRetry={loadHistory}
             onOpenTools={() => setMode("tools")}
             query={historyQuery}
             savedCount={savedCount}

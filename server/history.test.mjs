@@ -1,0 +1,87 @@
+import { createServer } from "node:http"
+import { afterAll, beforeAll, describe, expect, it } from "vitest"
+import { addUser, handler, open } from "./history.mjs"
+
+const PNG = "data:image/png;base64,iVBORw0KGgo="
+const basic = (user, pw) => ({ authorization: `Basic ${Buffer.from(`${user}:${pw}`).toString("base64")}` })
+const owner = basic("studio", "pw"), teddy = basic("teddy", "teddy-pass")
+const sentToFal = []
+let falStatus = 200
+let server, base
+beforeAll(async () => {
+  const db = open(":memory:")
+  addUser(db, "teddy", "teddy-pass", 0.1)
+  const fetchFal = async (url, init) => {
+    sentToFal.push({ url, key: init.headers.authorization })
+    return new Response(JSON.stringify({ images: [{ url: "https://fal.media/x.png" }] }), { status: falStatus })
+  }
+  server = createServer(handler(db, { password: "pw", falKey: "secret", fetchFal }))
+  await new Promise((r) => server.listen(0, "127.0.0.1", r))
+  base = `http://127.0.0.1:${server.address().port}`
+})
+afterAll(() => server.close())
+
+const post = (path, body, headers = owner) =>
+  fetch(base + path, { method: "POST", headers: { ...headers, "content-type": "application/json" }, body: JSON.stringify(body) })
+const me = async (headers) => (await fetch(`${base}/me`, { headers })).json()
+
+describe("studio server", () => {
+  it("asks for a login, and accepts the owner and saved users", async () => {
+    const res = await fetch(`${base}/history`)
+    expect(res.status).toBe(401)
+    expect(res.headers.get("www-authenticate")).toContain('realm="eve"')
+    expect((await fetch(`${base}/me`, { headers: basic("teddy", "wrong") })).status).toBe(401)
+    expect(await me(owner)).toEqual({ name: "studio", budget: null, spent: 0, fal: true })
+    expect(await me(teddy)).toMatchObject({ name: "teddy", budget: 0.1, spent: 0 })
+  })
+
+  it("keeps an image and its bytes, newest first, once per id", async () => {
+    expect((await post("/history", { id: "a", name: "First", src: PNG })).status).toBe(201)
+    await new Promise((r) => setTimeout(r, 5))
+    await post("/history", { id: "b", name: "Second", src: PNG })
+    await post("/history", { id: "a", name: "Again", src: PNG })
+    const rows = await (await fetch(`${base}/history`, { headers: owner })).json()
+    expect(rows.map((r) => r.asset.name)).toEqual(["Second", "First"])
+    expect(rows[0].asset.src).toBeUndefined()
+    const img = await fetch(`${base}/history/a`, { headers: owner })
+    expect(img.headers.get("content-type")).toBe("image/png")
+    expect(Buffer.from(await img.arrayBuffer()).toString("base64")).toBe("iVBORw0KGgo=")
+  })
+
+  it("keeps each user's History to themselves", async () => {
+    await post("/history", { id: "t", name: "Teddy's", src: PNG }, teddy)
+    const rows = await (await fetch(`${base}/history`, { headers: teddy })).json()
+    expect(rows.map((r) => r.asset.id)).toEqual(["t"])
+    expect((await fetch(`${base}/history/a`, { headers: teddy })).status).toBe(404)
+  })
+
+  it("refuses links and bad bodies", async () => {
+    expect((await post("/history", { id: "c", src: "https://example.com/x.png" })).status).toBe(400)
+    expect((await fetch(`${base}/history`, { method: "POST", headers: owner, body: "{" })).status).toBe(400)
+  })
+
+  it("runs fal.ai on the studio's key and stops at the budget", async () => {
+    const run = () => post("/fal/fal-ai/nano-banana/edit", { prompt: "x" }, teddy)
+    expect((await run()).status).toBe(200)
+    expect(sentToFal.at(-1)).toEqual({ url: "https://fal.run/fal-ai/nano-banana/edit", key: "Key secret" })
+    expect((await me(teddy)).spent).toBeCloseTo(0.0398)
+    falStatus = 422
+    expect((await run()).status).toBe(422)
+    expect((await me(teddy)).spent).toBeCloseTo(0.0398) // refused, so refunded
+    falStatus = 200
+    await run()
+    const over = await run() // a third would pass $0.10
+    expect(over.status).toBe(402)
+    expect((await over.json()).error).toContain("$0.08 of $0.10")
+    expect(sentToFal).toHaveLength(3)
+  })
+
+  it("refuses endpoints without a price, and never passes on fal.ai's 401", async () => {
+    expect((await post("/fal/fal-ai/some-video-model", {}, teddy)).status).toBe(400)
+    falStatus = 401
+    const res = await post("/fal/fal-ai/recraft/upscale/crisp", {}, owner)
+    expect(res.status).toBe(502)
+    expect(res.headers.get("www-authenticate")).toBeNull()
+    falStatus = 200
+  })
+})

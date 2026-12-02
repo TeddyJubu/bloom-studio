@@ -1,13 +1,4 @@
-import type { Asset, HistoryItem, Kind, Scene, Settings, Shot, Subject, ToolId } from "./types"
-
-export const HISTORY: HistoryItem[] = [
-  { id: "lavender-field", prompt: "Woman in a mustard raincoat standing in a misty lavender field at dawn", src: "images/generated.png", ratio: "4:5", createdAt: "Just now" },
-  { id: "portrait", prompt: "Close-up portrait, red hair, mustard raincoat, lavender bokeh", src: "images/generated-4.png", ratio: "1:1", createdAt: "4 min ago" },
-  { id: "villa", prompt: "Tuscan hilltop villa with cypress trees at dawn, pastel sky", src: "images/generated-5.png", ratio: "1:1", createdAt: "12 min ago" },
-  { id: "vase", prompt: "Ceramic vase with dried lavender on a linen table, window light", src: "images/generated-1.png", ratio: "1:1", createdAt: "25 min ago" },
-  { id: "neon", prompt: "Yellow raincoat under neon signs in the rain, wet pavement", src: "images/generated-3.png", ratio: "1:1", createdAt: "1 h ago" },
-  { id: "perfume", prompt: "Glass perfume bottle on a pale lilac background, soft shadows", src: "images/generated-2.png", ratio: "1:1", createdAt: "Yesterday" },
-]
+import type { Asset, Kind, Scene, Settings, Shot, Subject, ToolId } from "./types"
 
 export const RATIOS: { value: string; aspect: number; glyph: [number, number] }[] = [
   { value: "1:1", aspect: 1, glyph: [14, 14] },
