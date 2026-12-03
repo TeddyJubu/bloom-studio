@@ -8,12 +8,12 @@ import { cn } from '@/lib/utils'
 
 const EASE = [0.22, 1, 0.36, 1] as const
 const ENTER = {
-  initial: { opacity: 0, y: 8, filter: 'blur(4px)' },
+  initial: { opacity: 0, y: 6, filter: 'blur(4px)' },
   animate: { opacity: 1, y: 0, filter: 'blur(0px)' },
   transition: {
     duration: 0.32,
     ease: EASE,
-    layout: { type: 'spring' as const, duration: 0.5, bounce: 0 },
+    layout: { type: 'spring' as const, duration: 0.32, bounce: 0 },
   },
 }
 
@@ -103,7 +103,7 @@ function ConversationBubble({
       {sentAt ? (
         <div
           data-slot="conversation-time"
-          className="-mt-1 grid grid-rows-[0fr] transition-[grid-template-rows] duration-200 ease-out group-data-revealed/bubble:grid-rows-[1fr] motion-reduce:transition-none"
+          className="-mt-1 grid grid-rows-[0fr] transition-[grid-template-rows] duration-(--motion-base) ease-(--ease-standard) group-data-revealed/bubble:grid-rows-[1fr] motion-reduce:transition-none"
         >
           <div className="min-h-0 overflow-hidden">
             <time className="block px-3.5 pt-1 text-xs font-medium text-muted-foreground group-data-[align=end]/bubble:text-end">
@@ -238,8 +238,8 @@ function ConversationReply({
             layout
             initial={still ? false : { opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6, filter: 'blur(2px)' }}
-            transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+            exit={still ? { opacity: 0 } : { opacity: 0, y: -6, filter: 'blur(2px)' }}
+            transition={{ duration: still ? 0.12 : 0.2, ease: EASE }}
           >
             <ConversationThinking />
           </motion.div>
@@ -340,8 +340,8 @@ function ConversationTool({
             layout
             initial={still ? false : 'hidden'}
             animate="visible"
-            exit={{ opacity: 0, filter: 'blur(4px)' }}
-            transition={{ duration: 0.24 }}
+            exit={still ? { opacity: 0 } : { opacity: 0, filter: 'blur(4px)' }}
+            transition={{ duration: still ? 0.12 : 0.2 }}
             onAnimationComplete={(definition) => {
               if (definition === 'visible') onRevealed?.()
             }}

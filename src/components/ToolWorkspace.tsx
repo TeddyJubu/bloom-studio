@@ -12,6 +12,7 @@ import { Price } from "@/components/ui/count"
 import { Input } from "@/components/ui/input"
 import { useIsPhone } from "@/components/ui/sheet"
 import { Notice, Status } from "@/components/ui/status"
+import { usePickPulse } from "@/components/ui/use-pulse"
 import { checkRights, firstBlocked } from "@/lib/rights"
 import { imageExtension } from "@/lib/download"
 import { estimateStepCost } from "@/lib/chat/pricing"
@@ -28,12 +29,13 @@ export type Result = Outcome & { from: Asset[] }
 
 interface SlotProps { slot: Slot; asset?: Asset; small: boolean; target: boolean; onTarget?: () => void; onClear: () => void; phone?: boolean }
 function SlotCard({ slot, asset, small, target, onTarget, onClear, phone }: SlotProps) {
+  const pulse = usePickPulse(asset?.id)
   const check = asset && checkRights(asset)
   const body = (
     <>
       <span className={CAPTION}>{slot.label}{slot.optional && <span> (optional)</span>}</span>
       {asset
-        ? <img src={asset.src} alt="" className={cn("aspect-[3/4] w-full rounded-xl object-cover", asset.kind === "sketch" && "bg-white object-contain")} />
+        ? <span className="slot-media relative block w-full rounded-xl" data-pulse={pulse}><img src={asset.src} alt="" className={cn("aspect-[3/4] w-full rounded-xl object-cover", asset.kind === "sketch" && "bg-white object-contain")} /></span>
         : <span className="slot-empty grid aspect-[3/4] place-items-center rounded-xl border border-dashed p-2 text-center text-xs text-charcoal">{phone ? "Tap to choose an image" : target || !onTarget ? "Pick an image in the library" : "Choose, then pick an image"}</span>}
       {asset && <span className="truncate text-xs font-medium">{asset.name}</span>}
     </>

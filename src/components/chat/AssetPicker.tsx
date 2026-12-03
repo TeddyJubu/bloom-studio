@@ -121,7 +121,7 @@ export function AssetPicker({
                   onClose()
                 }}
                 className={cn(
-                  "inline-flex items-center gap-1.5 rounded-md bg-card px-2.5 py-1.5 text-xs ring-1 transition-shadow",
+                  "picker-item-btn inline-flex items-center gap-1.5 rounded-md bg-card px-2.5 py-1.5 text-xs ring-1 transition-shadow",
                   active ? "ring-foreground font-medium" : "ring-border hover:ring-ash",
                 )}
               >
@@ -148,7 +148,7 @@ export function AssetPicker({
                   onClose()
                 }}
                 className={cn(
-                  "flex flex-col gap-1 rounded-md bg-card p-1 text-left transition-shadow",
+                  "picker-item-btn flex flex-col gap-1 rounded-md bg-card p-1 text-left transition-shadow",
                   active ? "ring-1 ring-foreground" : "ring-1 ring-border hover:ring-ash",
                 )}
               >

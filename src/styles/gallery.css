@@ -11,12 +11,20 @@
 .gallery-tabs [class*="_scrollLeft_"] { border-radius: var(--radius-pills) 0 0 var(--radius-pills); }
 .gallery-tabs [class*="_scrollRight_"] { border-radius: 0 var(--radius-pills) var(--radius-pills) 0; }
 .gallery-tabs [class*="_selection_"] { border-color: transparent; background: var(--pal-pill); }
+.gallery-tabs [class*="_trigger_"] {
+  transition: color var(--motion-fast) var(--ease-standard), scale var(--motion-fast) var(--ease-standard);
+}
+.gallery-tabs [class*="_trigger_"]:active { scale: 0.97; }
 .gallery-tabs [class*="_trigger_"][data-state="active"] { color: var(--pal-on-pill); }
 .tool-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
   gap: 1rem;
   padding: .25rem .25rem 1.5rem;
+}
+.tool-grid > li {
+  animation: studio-view-enter var(--motion-base) var(--ease-emphasis) both;
+  animation-delay: calc(min(var(--stagger-i, 0), 10) * 24ms);
 }
 .tool-card {
   position: relative;
@@ -31,16 +39,38 @@
   box-shadow: var(--studio-card);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
-  transition: box-shadow .2s var(--studio-ease);
+  transition: box-shadow var(--motion-base) var(--ease-standard), transform var(--motion-base) var(--ease-emphasis), scale var(--motion-fast) var(--ease-standard);
 }
 :root[data-theme="light"] .tool-card { background: var(--card); }
 :root[data-theme="light"] :is(.tool-card, .tool-open::after) { border-radius: var(--radius-surface); }
-.tool-card:hover { box-shadow: 0 0 0 1px var(--pal-line-secondary), 0 14px 34px -20px var(--pal-glass-shade); }
-:root[data-theme="light"] .tool-card:hover { box-shadow: var(--studio-card), inset 0 0 0 1px rgb(20 20 24 / .16); }
+.cover-photo,
+.cover-flat {
+  transition: scale var(--motion-base) var(--ease-standard);
+}
+@media (hover: hover) and (pointer: fine) {
+  .tool-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 0 0 1px var(--pal-line-secondary), 0 14px 34px -20px var(--pal-glass-shade);
+  }
+  :root[data-theme="light"] .tool-card:hover {
+    box-shadow: var(--studio-card), inset 0 0 0 1px rgb(20 20 24 / .18);
+  }
+  .tool-card:hover .cover-photo,
+  .tool-card:hover .cover-flat {
+    scale: 1.03;
+  }
+}
+.tool-card:has(.tool-open:active) {
+  scale: 0.97;
+}
 .tool-open { text-align: start; cursor: pointer; }
 .tool-open::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius-cards); }
 .tool-open:focus-visible { outline: none; }
-.tool-open:focus-visible::after { outline: 2px solid var(--studio-accent); outline-offset: -2px; }
+.tool-open:focus-visible::after {
+  outline: 2px solid var(--studio-accent);
+  outline-offset: -2px;
+  animation: studio-focus-in var(--motion-fast) var(--ease-standard);
+}
 .tool-badge {
   display: grid;
   place-items: center;
@@ -51,7 +81,10 @@
   box-shadow: inset 0 0 0 1px var(--studio-line);
 }
 .tool-badge svg { width: 1rem; height: 1rem; }
-.tool-pin { position: absolute; z-index: 1; top: .625rem; right: .625rem; }
+.tool-pin {
+  position: absolute; z-index: 1; top: .625rem; right: .625rem;
+  transition: opacity var(--motion-fast) var(--ease-standard);
+}
 /* Over a picture the pin keeps a surface, so it reads on any photo. */
 .tool-pin .pin-button,
 .tool-pin .pin-button:hover:not(:disabled) { border-radius: var(--radius-pills); background: color-mix(in srgb, var(--pal-card) 88%, transparent); color: var(--foreground); box-shadow: var(--studio-ring); }
@@ -134,7 +167,8 @@
 .tool-page > footer:not(.hidden) + .tool-actions { margin-top: -.25rem; }
 .tool-stage { flex: 1 0 auto; min-height: 360px; }
 .slot-card img, .slot-empty { object-position: 50% 0; }
-.slot-card > button { cursor: pointer; }
+.slot-card > button { cursor: pointer; transition: scale var(--motion-fast) var(--ease-standard); }
+.slot-card > button:active { scale: 0.97; }
 /* The column is barely wider than the longest label. */
 .slot-card .tone { max-width: 100%; padding-inline: .375rem .5rem; letter-spacing: 0; }
 .slot-card.w-24 .tone { font-size: 10px; }
@@ -149,7 +183,8 @@
 .slot-clear { position: absolute; bottom: 3rem; right: .375rem; }
 .result-strip { display: flex; gap: .5rem; padding: 4px; overflow-x: auto; }
 section[aria-label="Result"] > .result-strip { justify-content: safe center; }
-.result-strip > button { flex-shrink: 0; width: 3rem; border-radius: var(--radius-nav); cursor: pointer; }
+.result-strip > button { flex-shrink: 0; width: 3rem; border-radius: var(--radius-nav); cursor: pointer; transition: scale var(--motion-fast) var(--ease-standard); }
+.result-strip > button:active { scale: 0.97; }
 .result-strip img { width: 100%; aspect-ratio: 3 / 4; border-radius: var(--radius-nav); box-shadow: var(--studio-ring); }
 .result-strip > [aria-pressed="true"] img { box-shadow: var(--studio-selected-image); }
 
@@ -199,7 +234,19 @@ section[aria-label="Result"] > .result-strip { justify-content: safe center; }
   .tool-actions { background: var(--pal-card); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .tool-card { transition: none; }
+  .tool-grid > li {
+    animation: studio-view-fade var(--motion-fast) linear both;
+    animation-delay: 0ms;
+  }
+  .tool-card { transition: box-shadow var(--motion-fast) linear; }
+  .tool-card:hover { transform: none; }
+  .cover-photo, .cover-flat { transition: none; }
+  .tool-card:hover .cover-photo, .tool-card:hover .cover-flat { scale: none; }
+  .tool-card:has(.tool-open:active),
+  .gallery-tabs [class*="_trigger_"]:active,
+  .slot-card > button:active,
+  .result-strip > button:active { scale: none; }
+  .gallery-tabs [class*="_trigger_"] { transition: color var(--motion-fast) linear; }
 }
 
 /* Tools header on the animated Pryzm gradient; the text sits on the indigo lower half. */

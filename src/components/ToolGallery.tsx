@@ -11,10 +11,10 @@ import { GROUPS, TOOLBOX, type Group, type Tool } from "@/lib/tools"
 /** The card's ring stays the studio's; the light only follows the pointer along it. */
 const RING = { "--spotlight-card-shadow": "var(--studio-card)", "--spotlight-card-border": "transparent" } as CSSProperties
 
-interface CardProps { tool: Tool; pinned: boolean; connected: boolean; onOpen: () => void; onPin: () => void }
-function ToolCard({ tool, pinned, connected, onOpen, onPin }: CardProps) {
+interface CardProps { tool: Tool; index: number; pinned: boolean; connected: boolean; onOpen: () => void; onPin: () => void }
+function ToolCard({ tool, index, pinned, connected, onOpen, onPin }: CardProps) {
   return (
-    <li className="flex" data-tool={tool.id}>
+    <li className="flex" data-tool={tool.id} style={{ "--stagger-i": index } as CSSProperties}>
       <SpotlightCard theme="light" className="tool-card" style={RING} spotlightSize={200} proximity={60}>
       <ToolCover id={tool.id} />
       <div className="flex flex-1 flex-col gap-2 p-4">
@@ -71,7 +71,7 @@ export function ToolGallery({ group, onGroupChange, pins, connected, onPin, onOp
         return (
           <TabPanel key={g} value={g} className="gallery-panel scroll-fade overflow-y-auto">
             {tools.length > 0
-              ? <ul className="tool-grid">{tools.map((t) => <ToolCard key={t.id} tool={t} pinned={pins.includes(t.id)} connected={connected} onOpen={() => onOpen(t.id)} onPin={() => onPin(t.id)} />)}</ul>
+              ? <ul className="tool-grid">{tools.map((t, i) => <ToolCard key={t.id} tool={t} index={i} pinned={pins.includes(t.id)} connected={connected} onOpen={() => onOpen(t.id)} onPin={() => onPin(t.id)} />)}</ul>
               : <EmptyState title="No tools here yet." description="Pick another category to find a tool." />}
           </TabPanel>
         )

@@ -6,7 +6,6 @@
   --studio-accent: var(--pal-accent);
   --studio-line: var(--color-hairline);
   --studio-fill: color-mix(in srgb, var(--color-hairline) 50%, transparent);
-  --studio-ease: cubic-bezier(.16, 1, .3, 1);
 
   /* Depth is a ring, never a drop shadow. */
   --studio-card: var(--shadow-subtle);
@@ -79,10 +78,14 @@ main :is(.w-28, .slot-card) img { object-position: 50% 0; }
 
 /* ---------- Focus ---------- */
 /* Outline, not a ring: the shadows in this file would replace Tailwind's ring. Menu items show focus with their highlight. */
+@keyframes studio-focus-in {
+  from { outline-color: transparent; }
+}
 :is(button, a, summary, [tabindex]:not([tabindex="-1"]), [role="option"], [role="radio"], [role="checkbox"], [role="slider"]):focus-visible {
   --tw-ring-shadow: 0 0 #0000;
   outline: 2px solid var(--studio-accent);
   outline-offset: 2px;
+  animation: studio-focus-in var(--motion-fast) var(--ease-standard);
 }
 /* Text fields too, the same 2px outline everywhere: on the field, or on the shell around a search or key field.
    The message box has no border of its own, so chat.css draws it on the whole box. */
@@ -90,10 +93,43 @@ main :is(.w-28, .slot-card) img { object-position: 50% 0; }
 :is(#root, [role="dialog"]) [class*="_shell_"]:has(> input:focus-visible) {
   outline: 2px solid var(--studio-accent);
   outline-offset: 2px;
+  animation: studio-focus-in var(--motion-fast) var(--ease-standard);
 }
-:is(#root, [role="dialog"]) [class*="_shell_"] > input:focus-visible { outline: none; }
+:is(#root, [role="dialog"]) [class*="_shell_"] > input:focus-visible { outline: none; animation: none; }
 
-[role="tab"][data-pointer]:focus-visible { outline: none; }
+[role="tab"][data-pointer]:focus-visible { outline: none; animation: none; }
+
+/* ---------- Mode transitions & press feedback ---------- */
+.studio-view-enter,
+.studio-shell[data-mode="agent"] .agent-shell > :is(.agent-head, .agent-scroll, .agent-composer-wrap) {
+  animation: studio-view-enter var(--motion-base) var(--ease-emphasis);
+}
+@keyframes studio-view-enter {
+  from { opacity: 0; translate: 0 6px; }
+}
+@keyframes studio-view-fade {
+  from { opacity: 0; }
+}
+
+/* Tactile press scale (~0.97) for links styled as buttons and non-Motion buttons (Motion <Button> already uses whileTap). */
+:is(
+  a[data-slot="button"],
+  button[class*="_button_"]:not([data-slot="button"], [aria-haspopup]:not([aria-haspopup="false"]), [data-state], [role="combobox"])
+) {
+  transition:
+    color var(--motion-fast) var(--ease-standard),
+    background var(--motion-fast) var(--ease-standard),
+    border-color var(--motion-fast) var(--ease-standard),
+    opacity var(--motion-fast) var(--ease-standard),
+    box-shadow var(--motion-fast) var(--ease-standard),
+    scale var(--motion-fast) var(--ease-standard);
+}
+:is(
+  a[data-slot="button"]:not([aria-disabled="true"]),
+  button[class*="_button_"]:not([data-slot="button"], :disabled, [aria-haspopup]:not([aria-haspopup="false"]), [data-state], [role="combobox"])
+):active {
+  scale: 0.97;
+}
 
 /* ---------- Buttons ---------- */
 [data-slot="button"][aria-pressed="true"] { border-color: var(--studio-accent); }
@@ -108,7 +144,8 @@ main > [role="toolbar"] > .font-mono { background: var(--studio-fill); }
 main > [role="toolbar"] > .font-mono:hover { background: var(--surface-muted); }
 
 /* ---------- Lists ---------- */
-[role="option"] { transition: background-color .16s, box-shadow .16s; }
+[role="option"] { transition: background-color var(--motion-fast) var(--ease-standard), box-shadow var(--motion-fast) var(--ease-standard), scale var(--motion-fast) var(--ease-standard); }
+[role="option"]:active { scale: 0.97; }
 [role="listbox"]:not(.grid) > [role="option"] { padding: .5rem; }
 [role="option"]:hover { background: var(--studio-fill); }
 [role="option"][data-selected] { background: var(--card); box-shadow: inset var(--studio-selected); }
@@ -118,13 +155,13 @@ main > [role="toolbar"] > .font-mono:hover { background: var(--surface-muted); }
 .studio-shell .tool-nav > [role="option"] { border-radius: var(--radius-control); padding: .375rem .5rem; }
 .studio-shell .tool-nav > [role="option"][data-selected] { background: var(--card); box-shadow: var(--studio-ring); }
 :root[data-theme="light"] .studio-shell .tool-nav > [role="option"][data-selected] { box-shadow: var(--studio-ring-hover); }
-.studio-shell .tool-nav .tool-nav-badge { background: var(--studio-fill); box-shadow: inset 0 0 0 1px var(--studio-line); transition: background-color .2s, color .2s; }
+.studio-shell .tool-nav .tool-nav-badge { background: var(--studio-fill); box-shadow: inset 0 0 0 1px var(--studio-line); transition: background-color var(--motion-base) var(--ease-standard), color var(--motion-base) var(--ease-standard); }
 .studio-shell .tool-nav > [role="option"][data-selected] .tool-nav-badge { background: var(--pal-pill); color: var(--pal-on-pill); box-shadow: none; }
 
 /* Thumbnails: the ring hugs the picture and leaves its name alone. */
 [role="listbox"].grid > [role="option"],
 [role="listbox"].grid > [role="option"]:hover { background: none; box-shadow: none; }
-[role="listbox"].grid img { transition: box-shadow .2s var(--studio-ease); }
+[role="listbox"].grid img { transition: box-shadow var(--motion-base) var(--ease-standard); }
 [role="listbox"].grid > :hover img { box-shadow: var(--studio-ring-hover); }
 [role="listbox"].grid > [data-selected] img,
 [role="listbox"].grid > [data-selected]:hover img { box-shadow: var(--studio-selected-image); }
@@ -137,20 +174,65 @@ main > [role="toolbar"] > .font-mono:hover { background: var(--surface-muted); }
   content: "";
   position: absolute;
   top: .5rem; left: .5rem;
+  z-index: 1;
   width: 1.125rem; height: 1.125rem;
   border-radius: 50%;
+  animation: studio-badge-pop var(--motion-base) var(--ease-emphasis);
 }
 [role="listbox"].grid > [data-selected]::before { background: var(--pal-pill); box-shadow: 0 0 0 1.5px var(--pal-card); }
 [role="listbox"].grid > [data-selected]::after {
   background: var(--pal-on-pill);
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / .6875rem no-repeat;
 }
+@keyframes studio-badge-pop {
+  0% { opacity: 0; transform: scale(0.5); }
+  70% { opacity: 1; transform: scale(1.1); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+/* Brief accent ring pulse when an asset is picked in the library or filled into a slot. */
+.asset-thumb::after,
+.slot-media::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: 0 0 0 2px var(--pal-accent);
+  opacity: 0;
+}
+[role="listbox"].grid > [data-selected] .asset-thumb::after {
+  animation: studio-ring-pulse-a var(--motion-slow) var(--ease-emphasis);
+}
+.slot-media[data-pulse="a"]::after { animation: studio-ring-pulse-a var(--motion-slow) var(--ease-emphasis); }
+.slot-media[data-pulse="b"]::after { animation: studio-ring-pulse-b var(--motion-slow) var(--ease-emphasis); }
+@keyframes studio-ring-pulse-a {
+  0% { opacity: 0; transform: scale(0.98); }
+  35% { opacity: 1; transform: scale(1.03); }
+  100% { opacity: 0; transform: scale(1); }
+}
+@keyframes studio-ring-pulse-b {
+  0% { opacity: 0; transform: scale(0.98); }
+  35% { opacity: 1; transform: scale(1.03); }
+  100% { opacity: 0; transform: scale(1); }
+}
+@keyframes studio-ring-fade-a {
+  0% { opacity: 0; }
+  35% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes studio-ring-fade-b {
+  0% { opacity: 0; }
+  35% { opacity: 1; }
+  100% { opacity: 0; }
+}
 
 /* ---------- Choices ---------- */
 /* The focus outline belongs to the row: its radio is invisible. */
-label:has(> input[type="radio"]:focus-visible) { outline: 2px solid var(--studio-accent); outline-offset: 2px; }
-#root [role="radio"]:has(> img) { box-shadow: var(--studio-ring); transition: box-shadow .2s var(--studio-ease); }
+label:has(> input[type="radio"]:focus-visible) { outline: 2px solid var(--studio-accent); outline-offset: 2px; animation: studio-focus-in var(--motion-fast) var(--ease-standard); }
+#root [role="radio"]:has(> img) { box-shadow: var(--studio-ring); transition: box-shadow var(--motion-base) var(--ease-standard), scale var(--motion-fast) var(--ease-standard); }
 #root [role="radio"]:has(> img):hover { box-shadow: var(--studio-ring-hover); }
+#root [role="radio"]:has(> img):active { scale: 0.97; }
 #root [role="radio"]:has(> img)[data-checked] { box-shadow: var(--studio-selected-image); }
 
 /* Only flag assets that need attention; "ok" is the normal state. */
@@ -160,10 +242,10 @@ label:has(> input[type="radio"]:focus-visible) { outline: 2px solid var(--studio
 
 main form .bg-muted:has(> button) { background: var(--studio-fill); }
 main figure { box-shadow: var(--studio-card); }
-main figure img { animation: studio-reveal .35s var(--studio-ease); }
+main figure img { animation: studio-reveal var(--motion-slow) var(--ease-emphasis); }
 
 /* ---------- Overlays ---------- */
-[role="dialog"] .border-dashed { border-color: var(--color-ash); background: var(--color-paper-white); transition: border-color .16s; }
+[role="dialog"] .border-dashed { border-color: var(--color-ash); background: var(--color-paper-white); transition: border-color var(--motion-fast) var(--ease-standard); }
 [role="dialog"] .border-dashed:hover { border-color: var(--color-graphite); }
 [role="dialog"] .border-dashed > .size-16 { background: var(--color-hairline); }
 [role="dialog"] .bg-muted\/60.rounded-xl { background: var(--color-paper-white); box-shadow: inset var(--studio-ring); }
@@ -242,7 +324,7 @@ main div:has(> section[aria-label="Result"]) > svg {
   box-shadow: var(--studio-ring);
 }
 section[aria-label="Result"] .relative:has(> img) { box-shadow: var(--studio-card); }
-section[aria-label="Result"] .relative > img { animation: studio-reveal .7s var(--studio-ease); }
+section[aria-label="Result"] .relative > img { animation: studio-reveal var(--motion-slow) var(--ease-emphasis); }
 section[aria-label="Result"] > .shrink-0 { align-items: center; text-align: center; }
 section[aria-label="Result"] > .shrink-0 > .flex { justify-content: center; }
 @keyframes studio-reveal { from { opacity: .35; filter: blur(8px); scale: 1.02; } }
@@ -261,6 +343,29 @@ section[aria-busy="true"] .result-frame::after {
   section[aria-busy="true"] .result-frame::after,
   main figure img,
   section[aria-label="Result"] .relative > img { animation: none; }
+  .studio-view-enter,
+  .studio-shell[data-mode="agent"] .agent-shell > :is(.agent-head, .agent-scroll, .agent-composer-wrap) {
+    animation: studio-view-fade var(--motion-fast) linear;
+  }
+  :is(
+    a[data-slot="button"],
+    button[class*="_button_"]:not([data-slot="button"]),
+    [role="option"],
+    #root [role="radio"]:has(> img)
+  ):active {
+    scale: none;
+  }
+  [role="listbox"].grid > [data-selected]::before,
+  [role="listbox"].grid > [data-selected]::after {
+    animation: studio-view-fade var(--motion-fast) linear;
+  }
+  [role="listbox"].grid > [data-selected] .asset-thumb::after,
+  .slot-media[data-pulse="a"]::after {
+    animation: studio-ring-fade-a var(--motion-base) linear;
+  }
+  .slot-media[data-pulse="b"]::after {
+    animation: studio-ring-fade-b var(--motion-base) linear;
+  }
 }
 
 /* ---------- Responsive ---------- */

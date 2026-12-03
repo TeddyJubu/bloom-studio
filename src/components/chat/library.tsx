@@ -11,6 +11,7 @@ import { Price } from "@/components/ui/count"
 import { Input } from "@/components/ui/input"
 import { ChoiceField } from "@/components/ui/choice"
 import { Notice, Status, StepBadge } from "@/components/ui/status"
+import { usePickPulse } from "@/components/ui/use-pulse"
 import { fullNote, needsPick, normalizeStepDraft, parseStepRef, planKey, validatePlan, type RawPlanStep, type StepDraft, type StepRunState } from "@/lib/chat/runner"
 import { imageExtension } from "@/lib/download"
 import {
@@ -110,6 +111,7 @@ function SlotButton({
 }) {
   const refStepId = parseStepRef(value)
   const asset = !refStepId && value ? assetsById.get(value) : undefined
+  const pulse = usePickPulse(asset?.id)
   const rights = asset ? checkRights(asset) : null
   const refIndex = refStepId ? stepIndexById.get(refStepId) : undefined
 
@@ -120,7 +122,7 @@ function SlotButton({
       aria-expanded={active}
       onClick={onToggle}
       className={cn(
-        "flex min-w-28 max-w-36 flex-col gap-1 rounded-lg bg-card p-1.5 text-left ring-1 transition-shadow disabled:pointer-events-none disabled:opacity-80",
+        "plan-slot-btn flex min-w-28 max-w-36 flex-col gap-1 rounded-lg bg-card p-1.5 text-left ring-1 transition-shadow disabled:pointer-events-none disabled:opacity-80",
         active ? "ring-foreground" : "ring-border hover:ring-ash",
       )}
     >
@@ -130,14 +132,16 @@ function SlotButton({
       </span>
       {asset ? (
         <>
-          <img
-            src={asset.src}
-            alt={asset.name}
-            className={cn(
-              "aspect-[3/4] w-full rounded-sm object-cover object-top",
-              asset.kind === "sketch" && "bg-white object-contain",
-            )}
-          />
+          <span className="slot-media relative block w-full rounded-sm" data-pulse={pulse}>
+            <img
+              src={asset.src}
+              alt={asset.name}
+              className={cn(
+                "aspect-[3/4] w-full rounded-sm object-cover object-top",
+                asset.kind === "sketch" && "bg-white object-contain",
+              )}
+            />
+          </span>
           <span className="truncate text-xs font-medium text-foreground">{asset.name}</span>
           {rights && <Status tone={rights.tone}>{rights.label}</Status>}
         </>
@@ -206,7 +210,7 @@ function StepResults({
           <button
             type="button"
             onClick={() => onInspectAsset(active)}
-            className="group relative max-w-[220px] overflow-hidden rounded-lg bg-card ring-1 ring-border transition-shadow hover:ring-ash"
+            className="plan-result-btn group relative max-w-[220px] overflow-hidden rounded-lg bg-card ring-1 ring-border transition-shadow hover:ring-ash"
           >
             <img
               src={active.src}
@@ -230,7 +234,7 @@ function StepResults({
                   aria-pressed={a.id === active.id}
                   onClick={() => setSelectedIndex(idx)}
                   className={cn(
-                    "w-14 overflow-hidden rounded-md bg-card p-0.5 ring-1",
+                    "plan-result-btn w-14 overflow-hidden rounded-md bg-card p-0.5 ring-1",
                     a.id === active.id ? "ring-foreground" : "ring-border hover:ring-ash",
                   )}
                 >
@@ -334,15 +338,24 @@ function PlanStepCard({
 
   if (!tool) {
     return (
-      <details open={open} onToggle={(event) => setOpen(event.currentTarget.open)} className="plan-step rounded-lg bg-paper-white ring-1 ring-border">
-        <summary className="plan-step-summary flex cursor-pointer list-none items-center gap-2 p-3">
+      <div data-open={open || undefined} className="plan-step rounded-lg bg-paper-white ring-1 ring-border">
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => setOpen((o) => !o)}
+          className="plan-step-summary flex w-full cursor-pointer items-center gap-2 p-3 text-left"
+        >
           <span className="stamp">Step {index + 1}</span>
           <span className="min-w-0 flex-1 truncate text-sm font-medium">Unknown tool “{draft.tool}”</span>
           <Status tone="warn">Needs input</Status>
           <ChevronDown className="step-chevron size-4 shrink-0 text-muted-foreground" aria-hidden />
-        </summary>
-        <p className="px-3 pb-3 text-xs text-foreground">Choose a supported tool before approval.</p>
-      </details>
+        </button>
+        <div className="plan-step-collapse" aria-hidden={!open || undefined} inert={!open ? true : undefined}>
+          <div className="plan-step-collapse-inner">
+            <p className="px-3 pb-3 text-xs text-foreground">Choose a supported tool before approval.</p>
+          </div>
+        </div>
+      </div>
     )
   }
 
@@ -370,12 +383,16 @@ function PlanStepCard({
       : <Status tone="ok">Ready</Status>
 
   return (
-    <details
-      open={open}
-      onToggle={(event) => setOpen(event.currentTarget.open)}
+    <div
+      data-open={open || undefined}
       className="plan-step rounded-lg bg-paper-white ring-1 ring-border"
     >
-      <summary className="plan-step-summary flex cursor-pointer list-none flex-wrap items-center gap-x-2 gap-y-1.5 p-3">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+        className="plan-step-summary flex w-full cursor-pointer flex-wrap items-center gap-x-2 gap-y-1.5 p-3 text-left"
+      >
         <span className="stamp text-muted-foreground">Step {index + 1}</span>
         <span className="min-w-0 flex-1 text-sm font-medium text-foreground">
           <span className="mr-1 inline-flex align-middle [&_svg]:size-3.5"><ToolIcon id={tool.id} /></span>
@@ -384,8 +401,10 @@ function PlanStepCard({
         <span className="stamp text-muted-foreground">{costLabel}</span>
         <span aria-live={announce ? "polite" : undefined} aria-atomic="true">{stepState}</span>
         <ChevronDown className="step-chevron size-4 shrink-0 text-muted-foreground" aria-hidden />
-      </summary>
-      <div className="flex flex-col gap-2.5 px-3 pb-3">
+      </button>
+      <div className="plan-step-collapse" aria-hidden={!open || undefined} inert={!open ? true : undefined}>
+        <div className="plan-step-collapse-inner">
+          <div className="flex flex-col gap-2.5 px-3 pb-3">
         <div className="flex flex-wrap items-center gap-1.5">
           <Button type="button" variant="outline" size="sm" onClick={() => onOpenTool(tool.id, { ...draft, note: fullNote(draft) }, resolvedInputs)}>
             <ExternalLink aria-hidden />
@@ -539,8 +558,10 @@ function PlanStepCard({
           message={runStep?.message}
         />
       )}
+          </div>
+        </div>
       </div>
-    </details>
+    </div>
   )
 }
 

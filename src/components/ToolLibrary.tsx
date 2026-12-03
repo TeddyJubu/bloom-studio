@@ -49,7 +49,9 @@ export function AssetGrid({
             const check = checkRights(asset)
             return (
               <ListboxItem key={asset.id} value={asset.id} title={`${asset.name} · ${check.label}`} className="relative flex-col gap-1 p-1">
-                <img src={asset.src} alt="" className={cn("aspect-[3/4] w-full rounded-md object-cover", kind === "sketch" && "bg-white object-contain")} />
+                <span className="asset-thumb relative block w-full rounded-md">
+                  <img src={asset.src} alt="" className={cn("aspect-[3/4] w-full rounded-md object-cover", kind === "sketch" && "bg-white object-contain")} />
+                </span>
                 <span className="w-full truncate text-center text-[12px]/4">{asset.name}</span>
                 <span className={cn("absolute top-2 right-2 size-2 rounded-full", DOT[check.tone])} aria-hidden />
               </ListboxItem>

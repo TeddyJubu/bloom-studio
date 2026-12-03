@@ -27,7 +27,32 @@
 /* The dialog's header rule, a little firmer than a pane hairline so it still shows on glass. */
 [role="dialog"][class*="_content_"] > [class*="_header_"] { border-bottom-color: var(--pal-line-secondary); }
 
+/* NavigationMenu popover (Base UI): consistent fade + scale(0.98) on enter and exit. */
+.popover-panel {
+  transition:
+    width var(--motion-base) var(--ease-standard),
+    height var(--motion-base) var(--ease-standard),
+    opacity var(--motion-base) var(--ease-standard),
+    transform var(--motion-base) var(--ease-emphasis);
+}
+.popover-panel:is([data-starting-style], [data-ending-style]) {
+  opacity: 0;
+  transform: scale(0.98);
+}
+.popover-panel[data-ending-style] {
+  transition-duration: var(--motion-fast);
+  transition-timing-function: var(--ease-standard);
+}
+
 /* Reduced transparency, or no backdrop-filter: a solid card, so text keeps its contrast. */
+@media (prefers-reduced-motion: reduce) {
+  .popover-panel {
+    transition: opacity var(--motion-fast) linear;
+  }
+  .popover-panel:is([data-starting-style], [data-ending-style]) {
+    transform: none;
+  }
+}
 @media (prefers-reduced-transparency: reduce) {
   :root, :root[data-theme] { --popup-glass: var(--pal-card); --drawer-glass: var(--pal-card); --popup-blur: none; }
 }
