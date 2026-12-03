@@ -1,5 +1,5 @@
-import { Menu, X } from "lucide-react"
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
+import { Library, X } from "lucide-react"
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
 import { createPortal } from "react-dom"
 import { AgentChat } from "@/components/chat/AgentChat"
 import { AgentSidebar } from "@/components/chat/AgentSidebar"
@@ -8,11 +8,10 @@ import { AddAssetDialog } from "@/components/AddAssetDialog"
 import { canEditAssetRights, canRemoveAsset } from "@/components/AssetActions"
 import { HistoryArchive } from "@/components/HistoryArchive"
 import { RightsPanel } from "@/components/RightsPanel"
-import Grainient from "@/components/reactbits/Grainient"
-import { SkyDither } from "@/components/SkyDither"
 import { ThemeToggle, useTheme } from "@/components/ThemeToggle"
 import { SettingsDialog } from "@/components/SettingsDialog"
 import { Sidebar, type Mode } from "@/components/Sidebar"
+import { TabBar } from "@/components/TabBar"
 import { inOrder, resolvePicks, slotFor, type Picks } from "@/components/slots"
 import { ToolGallery } from "@/components/ToolGallery"
 import { ToolLibrary } from "@/components/ToolLibrary"
@@ -34,12 +33,17 @@ import { loadPexels, PEXELS_STORE, readPexels } from "@/lib/pexels"
 import { readPins, savePins, togglePin } from "@/lib/pins"
 import { defaultChoices, GROUPS, runTool, toolById, type Brief, type Tool } from "@/lib/tools"
 import { checkRights } from "@/lib/rights"
+import { liteBackdrop } from "@/lib/lite"
 import type { Asset, Kind } from "@/lib/types"
+
+// The WebGL backdrops load after the first paint; the shell's CSS photo (dark) or page colour (light) shows until then.
+const SkyDither = lazy(() => import("@/components/SkyDither").then((m) => ({ default: m.SkyDither })))
+const Grainient = lazy(() => import("@/components/reactbits/Grainient"))
 
 /** Saved rows go first in the list they join, without repeating any already there. */
 const missing = <T extends { id: string }>(rows: T[], list: T[]) => rows.filter((r) => !list.some((x) => x.id === r.id))
 
-const DESKTOP_MEDIA = "(min-width: 768px)"
+const DESKTOP_MEDIA = "(min-width: 768px) and (min-height: 500px)"
 function subscribeDesktop(onChange: () => void) {
   const query = window.matchMedia?.(DESKTOP_MEDIA)
   if (!query) return () => {}
@@ -65,6 +69,9 @@ export function App() {
   const [focusHistorySearch, setFocusHistorySearch] = useState(false)
   const historySearchRef = useRef<HTMLInputElement>(null)
   const [mode, setMode] = useState<Mode>("agent")
+  // Any change of page closes the phone drawer.
+  useEffect(() => { setDrawerOpen(false) }, [mode])
+  const [lite] = useState(liteBackdrop)
   const [theme, setTheme] = useTheme()
   const [openId, setOpenId] = useState<string | null>(null)
   const [lastId, setLastId] = useState<string | null>(null)
@@ -451,9 +458,10 @@ export function App() {
       historySearchRef={historySearchRef}
       onSelect={(id) => { setSelectedId(id); if (!isDesktop) setDrawerOpen(false) }}
       mode={mode}
-      onModeChange={(next) => { setMode(next); if (!isDesktop && next === "agent") setDrawerOpen(false) }}
+      onModeChange={setMode}
+      nav={isDesktop}
       onToolGroup={(g) => { setGroup(g); open(null); setMode("tools"); if (!isDesktop) setDrawerOpen(false) }}
-      settings={<div className="ml-auto flex items-center gap-1">
+      settings={<div className="ml-auto flex items-center gap-1 pointer-coarse:gap-2">
         <ThemeToggle theme={theme} onChange={setTheme} />
         <SettingsDialog
           onSave={setKeys}
@@ -466,7 +474,7 @@ export function App() {
         />
       </div>}
       close={!isDesktop ? (
-        <DrawerClose aria-label="Close menu" className={buttonVariants({ variant: "ghost", size: "icon-sm" })}>
+        <DrawerClose aria-label="Close library" className={buttonVariants({ variant: "ghost", size: "icon-sm" })}>
           <X />
         </DrawerClose>
       ) : undefined}
@@ -515,14 +523,18 @@ export function App() {
           Skip to message
         </a>
       )}
-      {theme === "dark" && <SkyDither />}
-      {theme === "light" && (
-        <Grainient className="studio-backdrop" colors={["#120f17", "#2a0f0a", "#9a3412", "#f97316", "#fed7aa"]}
-          angle={55} flow={0} silk={0.21} grainAmount={0.04} lightMode />
-      )}
+      <Suspense fallback={null}>
+        {theme === "dark" && <SkyDither />}
+        {theme === "light" && (
+          // On touch screens and with reduced data: a still picture at 1x, no stirring under the finger.
+          <Grainient className="studio-backdrop" colors={["#120f17", "#2a0f0a", "#9a3412", "#f97316", "#fed7aa"]}
+            angle={55} flow={0} silk={0.21} grainAmount={0.04} lightMode
+            {...(lite ? { speed: 0, grainAnimated: false, dpr: 1, interactive: false, clickSwirl: false, intro: false } : {})} />
+        )}
+      </Suspense>
       {isDesktop ? sidebar : (
         <Drawer open={drawerOpen} onOpenChange={setDrawerOpen}>
-          <DrawerContent title="Menu" keepMounted>
+          <DrawerContent title="Library" keepMounted>
             {sidebar}
           </DrawerContent>
         </Drawer>
@@ -530,9 +542,9 @@ export function App() {
       <main id="studio-main" className="flex min-h-0 min-w-0 flex-col items-center">
         {!isDesktop && mode !== "agent" && (
           <div className="flex w-full shrink-0 items-center gap-2 pb-2">
-            <Button type="button" variant="outline" size="sm" aria-label="Open menu" onClick={() => setDrawerOpen(true)}>
-              <Menu className="size-4" aria-hidden />
-              Menu
+            <Button type="button" variant="outline" size="sm" aria-label="Open library" aria-expanded={drawerOpen} onClick={() => setDrawerOpen(true)}>
+              <Library className="size-4" aria-hidden />
+              Library
             </Button>
           </div>
         )}
@@ -613,6 +625,9 @@ export function App() {
                 onRun={() => run(tool)}
                 onSave={save}
                 onUseOnModel={useOnModel}
+                assets={allAgentAssets}
+                onFill={(key, asset) => fill(tool.id, key, asset.id)}
+                onAddAsset={addAsset}
               />
             ) : (
               <HistoryArchive
@@ -631,6 +646,13 @@ export function App() {
       {gallery || mode === "agent" || mode === "history" ? null : mode === "tools" ? (
         <RightsPanel assets={result?.asset ? [...ready.filter((a) => a.id !== result.asset?.id), result.asset] : ready} />
       ) : null}
+      {!isDesktop && (
+        <TabBar mode={mode} onModeChange={(next) => {
+          // Tools again, from inside a tool, goes back to the gallery.
+          if (next === "tools" && mode === "tools" && openId) open(null)
+          setMode(next)
+        }} />
+      )}
       {/* In a portal: the shell is its own stacking context, which would keep toasts under the phone drawer. */}
       {createPortal(<Toasts />, document.body)}
       {editingAsset && (

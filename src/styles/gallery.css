@@ -2,7 +2,7 @@
 
 /* The gallery has no right panel, so it takes that column too. */
 .studio-shell[data-mode="tools"] > main:has(.gallery-hero) { grid-column: 2 / -1; }
-@media (width < 768px) { .studio-shell[data-mode="tools"] > main:has(.gallery-hero) { grid-column: 1 / -1; } }
+@media (width < 768px), (height < 500px) { .studio-shell[data-mode="tools"] > main:has(.gallery-hero) { grid-column: 1 / -1; } }
 
 /* ---------- Gallery ---------- */
 /* Group tabs: the Agent page's capsule, with the active group as the palette's pill. */
@@ -130,6 +130,8 @@
 
 /* ---------- Tool pages ---------- */
 .tool-page { scrollbar-gutter: stable; overflow-x: hidden; }
+/* The run row sits outside the form (ToolWorkspace): the form's 12px gap above it, not the page's 16px. */
+.tool-page > footer:not(.hidden) + .tool-actions { margin-top: -.25rem; }
 .tool-stage { flex: 1 0 auto; min-height: 360px; }
 .slot-card img, .slot-empty { object-position: 50% 0; }
 .slot-card > button { cursor: pointer; }
@@ -151,11 +153,50 @@ section[aria-label="Result"] > .result-strip { justify-content: safe center; }
 .result-strip img { width: 100%; aspect-ratio: 3 / 4; border-radius: var(--radius-nav); box-shadow: var(--studio-ring); }
 .result-strip > [aria-pressed="true"] img { box-shadow: var(--studio-selected-image); }
 
-@media (width < 768px) {
+@media (width < 768px), (height < 500px) {
   /* Full height is for side-by-side columns; here the page scrolls instead. */
   .tool-page { overflow: visible; }
-  .tool-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); }
   .tool-stage { min-height: 0; }
+  /* The run button stays in reach: a glass bar along the bottom while the page scrolls under it.
+     --phone-bottom-bar is the height of anything fixed below it (a tab bar), 0 when there is none. */
+  .tool-actions {
+    position: sticky;
+    z-index: 2;
+    bottom: var(--phone-bottom-bar, 0px);
+    margin-inline: -.5rem;
+    margin-bottom: -1.25rem;
+    padding: .625rem .75rem max(.625rem, env(safe-area-inset-bottom));
+    border-radius: var(--radius-cards) var(--radius-cards) 0 0;
+    background: color-mix(in srgb, var(--pal-card) 85%, transparent);
+    box-shadow: 0 -1px 0 var(--studio-line);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+  }
+  .tool-actions > .run-button { flex: 1 1 100%; min-height: 3rem; }
+  /* Over the tab bar (TabBar.tsx, glass.css), which already keeps clear of the home indicator. */
+  #root > .studio-shell:has(> .studio-tabbar) { --phone-bottom-bar: calc(56px + env(safe-area-inset-bottom)); }
+  #root > .studio-shell:has(> .studio-tabbar) .tool-actions { padding-bottom: .625rem; }
+}
+/* Gallery on phones: the page scrolls, not a small panel under the header; a short header and two cards to a row. */
+@media (width < 768px), (height < 500px) {
+  #root > .studio-shell[data-mode="tools"]:has(.gallery-hero) { height: auto; min-height: 100svh; }
+  .gallery-panel { overflow: visible; mask-image: none; animation: none; }
+  .studio-shell .gallery-hero { min-height: 0; padding: 14px 16px; }
+  .studio-shell .gallery-hero p { display: none; }
+  .tool-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .625rem; padding-bottom: 1rem; }
+  .tool-card .p-4 { gap: .375rem; padding: .625rem .75rem .75rem; }
+  .tool-card .line-clamp-3 { -webkit-line-clamp: 2; }
+  .tool-cover { gap: .375rem; padding: .5rem; }
+  .tool-pin { top: .375rem; right: .375rem; }
+}
+/* Category tabs by touch: swipe them, no arrows over the labels, and each tab settles at the edge. */
+@media (pointer: coarse) {
+  .gallery-tabs [class*="_scrollButton_"] { display: none; }
+  .gallery-tabs [class*="_viewport_"] { scroll-snap-type: x proximity; scroll-padding-inline: 4px; }
+  .gallery-tabs [class*="_trigger_"] { scroll-snap-align: start; min-height: 44px; }
+}
+@media (width < 768px) and (prefers-reduced-transparency: reduce), (height < 500px) and (prefers-reduced-transparency: reduce) {
+  .tool-actions { background: var(--pal-card); }
 }
 @media (prefers-reduced-motion: reduce) {
   .tool-card { transition: none; }

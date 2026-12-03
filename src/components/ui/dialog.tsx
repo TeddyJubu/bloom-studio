@@ -1,4 +1,4 @@
-import { Dialog as BaseDialog } from "@base-ui/react/dialog"
+import { Drawer as BaseDrawer } from "@base-ui/react/drawer"
 import type { ReactNode } from "react"
 import { cn } from "@/lib/utils"
 
@@ -12,9 +12,12 @@ export function focusCancel(e: Event) {
   cancel.focus()
 }
 
-export const DrawerClose = BaseDialog.Close
+export const DrawerClose = BaseDrawer.Close
 
-/** Modal slide-over drawer built on Base UI Dialog; keeps children mounted while closed when keepMounted is true. */
+/**
+ * Modal slide-over drawer from the left, built on Base UI Drawer: swipe it left (or tap outside, or press Escape) to close.
+ * Keeps children mounted while closed when keepMounted is true.
+ */
 export function Drawer({
   open,
   onOpenChange,
@@ -25,13 +28,15 @@ export function Drawer({
   children: ReactNode
 }) {
   return (
-    <BaseDialog.Root
+    <BaseDrawer.Root
       open={open}
+      swipeDirection="left"
       onOpenChange={(next, details) => {
         // Keep the drawer open when a dialog over it (e.g. SettingsDialog or AddAssetDialog) handles Escape or pointer presses.
-        // Arc's (Radix) dialogs set no aria-modal, so any other dialog counts, including one still animating out.
+        // Arc's (Radix) dialogs set no aria-modal, so any other dialog counts, including one still animating out;
+        // a kept-mounted one that is closed is [hidden] and doesn't.
         if (!next && (details.reason === "outside-press" || details.reason === "escape-key")) {
-          if (document.querySelector('[role="dialog"]:not([data-drawer])')) {
+          if (document.querySelector('[role="dialog"]:not([data-drawer]):not([hidden])')) {
             details.cancel()
             return
           }
@@ -40,7 +45,7 @@ export function Drawer({
       }}
     >
       {children}
-    </BaseDialog.Root>
+    </BaseDrawer.Root>
   )
 }
 
@@ -56,12 +61,15 @@ export function DrawerContent({
   children: ReactNode
 }) {
   return (
-    <BaseDialog.Portal keepMounted={keepMounted}>
-      <BaseDialog.Backdrop className="studio-drawer-backdrop" />
-      <BaseDialog.Popup data-drawer="" className={cn("studio-drawer", className)}>
-        <BaseDialog.Title className="sr-only">{title}</BaseDialog.Title>
-        {children}
-      </BaseDialog.Popup>
-    </BaseDialog.Portal>
+    <BaseDrawer.Portal keepMounted={keepMounted}>
+      <BaseDrawer.Backdrop className="studio-drawer-backdrop" />
+      {/* The viewport is where the swipe is read; the popup follows the finger through --drawer-swipe-movement-x (chat.css). */}
+      <BaseDrawer.Viewport className="studio-drawer-viewport">
+        <BaseDrawer.Popup data-drawer="" className={cn("studio-drawer", className)}>
+          <BaseDrawer.Title className="sr-only">{title}</BaseDrawer.Title>
+          {children}
+        </BaseDrawer.Popup>
+      </BaseDrawer.Viewport>
+    </BaseDrawer.Portal>
   )
 }

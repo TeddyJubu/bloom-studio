@@ -69,7 +69,7 @@ export function ToolGallery({ group, onGroupChange, pins, connected, onPin, onOp
       {GROUPS.map((g) => {
         const tools = TOOLBOX.filter((t) => t.groups.includes(g))
         return (
-          <TabPanel key={g} value={g} className="scroll-fade overflow-y-auto">
+          <TabPanel key={g} value={g} className="gallery-panel scroll-fade overflow-y-auto">
             {tools.length > 0
               ? <ul className="tool-grid">{tools.map((t) => <ToolCard key={t.id} tool={t} pinned={pins.includes(t.id)} connected={connected} onOpen={() => onOpen(t.id)} onPin={() => onPin(t.id)} />)}</ul>
               : <EmptyState title="No tools here yet." description="Pick another category to find a tool." />}

@@ -7,6 +7,8 @@
 
 /* The palette follows the system setting by itself; dark: utilities stay off unless .dark is set. */
 @custom-variant dark (&:is(.dark *));
+/* Desktop layout: wide and tall enough. Phones, and phones held sideways, get the phone layout. */
+@custom-variant desk (@media (width >= 768px) and (height >= 500px));
 /* :where() keeps these at the build's specificity, so later utilities still win. */
 @custom-variant data-horizontal (&:where([data-orientation="horizontal"]));
 @custom-variant data-vertical (&:where([data-orientation="vertical"]));

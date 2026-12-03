@@ -42,7 +42,7 @@
 
 /* The 28px "+" in each library section: on touch and phones a 44px button around the same icon;
    the negative margin keeps the section header the height it was. */
-@media (pointer: coarse), (width < 768px) {
+@media (pointer: coarse), (width < 768px), (height < 500px) {
   .agent-library h2 + button { min-width: 44px; min-height: 44px; margin: -8px; }
 }
 
@@ -81,7 +81,7 @@
   backdrop-filter: var(--popup-blur);
 }
 
-@media (width < 768px) {
+@media (width < 768px), (height < 500px) {
   #root > .studio-shell {
     height: 100svh;
     min-height: 0;
@@ -133,11 +133,23 @@
   background: oklch(10% 0 0 / .46);
   -webkit-backdrop-filter: blur(7px);
   backdrop-filter: blur(7px);
+  /* Fades as the drawer is swiped away (Base UI sets the progress, 0 to 1). */
+  opacity: calc(1 - var(--drawer-swipe-progress, 0));
   transition: opacity .2s var(--studio-ease);
 }
+.studio-drawer-backdrop[data-swiping] { transition: none; }
 .studio-drawer-backdrop[data-starting-style],
 .studio-drawer-backdrop[data-ending-style] {
   opacity: 0;
+}
+/* Base UI Drawer's viewport: where a swipe is read. It covers the screen while open; a tap beside the drawer still closes it. */
+.studio-drawer-viewport {
+  position: fixed;
+  inset: 0;
+  z-index: 41;
+}
+.studio-drawer-viewport[hidden] {
+  display: none;
 }
 .studio-drawer {
   position: fixed;
@@ -149,7 +161,13 @@
   height: 100svh;
   padding: max(6px, env(safe-area-inset-top)) 0 max(6px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
   outline: none;
-  transition: translate .24s var(--studio-ease), opacity .2s var(--studio-ease);
+  /* Follows the finger while it is swiped left; snaps back, or slides out, when let go. */
+  transform: translateX(var(--drawer-swipe-movement-x, 0px));
+  transition: translate .24s var(--studio-ease), opacity .2s var(--studio-ease), transform .24s var(--studio-ease);
+  touch-action: pan-y;
+}
+.studio-drawer[data-swiping] {
+  transition: none;
 }
 .studio-drawer[hidden] {
   display: none;
@@ -496,7 +514,7 @@
 }
 
 /* The agent view has no right panel: let the chat pane take that column too. */
-@media (width >= 768px) {
+@media (width >= 768px) and (height >= 500px) {
   #root > .studio-shell[data-mode="agent"] > #studio-main { grid-column: 2 / -1; }
 }
 
@@ -581,16 +599,14 @@
 .agent-head-meta {
   display: contents;
 }
-@media (width < 768px) {
+@media (width < 768px), (height < 500px) {
   .agent-head {
     gap: .5rem .625rem;
     padding-bottom: .625rem;
   }
+  /* Phones: name and status only, so the chat keeps the room (36px avatar, set in AgentHeader). */
   .agent-head-sub {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    overflow: hidden;
+    display: none;
   }
   .agent-head-meta {
     display: flex;
@@ -600,6 +616,18 @@
     justify-content: space-between;
     gap: .5rem;
   }
+  /* Typing, with the keyboard up: the status capsule and the offline notice step aside; the hint under the
+     message box still says when Sunday is offline. */
+  .studio-shell:has(.agent-textarea:focus) :is(.agent-head-meta, .agent-notice) {
+    display: none;
+  }
+}
+/* Until the animated avatar has loaded (LazyBotAvatar): a quiet circle of the same size. */
+.agent-bot-placeholder {
+  display: inline-block;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--pal-accent-soft);
 }
 /* Status as a colour, never as an outline: green online, amber checking, coral offline. */
 .agent-dot {
@@ -662,7 +690,7 @@
 }
 /* Phones: room under the starters so "Add key" can scroll clear of the fade above the message box.
    ponytail: fixed message-box height (~7rem); measure it with a ResizeObserver if the box grows much. */
-@media (width < 768px) {
+@media (width < 768px), (height < 500px) {
   .agent-welcome { margin-bottom: calc(7rem + 16px); }
 }
 /* The welcome card's small text, lifted to pass 4.5:1 on the dark card (light theme sets its own below). */
@@ -748,6 +776,6 @@
 :root[data-theme="light"] .studio-shell[data-mode="agent"] .agent-welcome p { color: var(--pal-ink-secondary); }
 /* Phones: the header sits on the bare orange of the Grainient, so the subtitle takes the full ink.
    #root outweighs refine.css's charcoal for muted sentences. */
-@media (width < 768px) {
+@media (width < 768px), (height < 500px) {
   :root[data-theme="light"] #root > .studio-shell[data-mode="agent"] .agent-head-sub { color: var(--pal-ink); }
 }

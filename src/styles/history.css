@@ -1,7 +1,7 @@
 /* History page styling, imported after chat.css in main.tsx. */
 
 /* History has no right panel: let the archive take that column too. */
-@media (width >= 768px) {
+@media (width >= 768px) and (height >= 500px) {
   #root > .studio-shell[data-mode="history"] > #studio-main { grid-column: 2 / -1; }
 }
 
@@ -15,7 +15,7 @@
   backdrop-filter: var(--glass-blur);
 }
 /* Wide enough for a fixed-height page: the frame fills it instead of leaving a blank band below. */
-@media (width >= 768px) {
+@media (width >= 768px) and (height >= 500px) {
   .studio-shell[data-mode="history"] .history-frame { max-height: none; }
 }
 .studio-shell[data-mode="history"] figcaption { padding-inline: .25rem; }

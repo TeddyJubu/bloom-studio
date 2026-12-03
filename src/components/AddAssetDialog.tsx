@@ -215,7 +215,7 @@ export function AddAssetDialog({
           {saveError && <Notice title={saveError} />}
           {!editing && !ready && (
             <p role="status" className="text-xs text-muted-foreground">
-              Required to add: {missingRequirements.join("; ")}.
+              Required to add: {missingRequirements.map((item) => item.replace(/\.$/, "")).join("; ")}.
             </p>
           )}
           <div className="flex justify-end gap-2">

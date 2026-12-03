@@ -756,7 +756,8 @@ function ToastStack({
       }}
       className={cn(
         'pointer-events-none fixed inset-x-0 z-100',
-        side === 'top' ? 'top-4' : 'bottom-4',
+        // Clear of the notch / Dynamic Island and the home indicator on phones; 1rem elsewhere.
+        side === 'top' ? 'top-[max(1rem,env(safe-area-inset-top))]' : 'bottom-[max(1rem,env(safe-area-inset-bottom))]',
       )}
     >
       <AnimatePresence initial={false}>

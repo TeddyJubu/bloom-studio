@@ -62,7 +62,7 @@
   backdrop-filter: blur(3px) saturate(1.15);
 }
 
-@media (width < 768px) {
+@media (width < 768px), (height < 500px) {
   .studio-shell .studio-pane { padding: .625rem .5rem .5rem; }
 }
 
@@ -196,4 +196,77 @@
     --card: var(--pal-card);
     --muted: var(--pal-card-secondary);
   }
+}
+
+/* ---------- Phone tab bar (TabBar.tsx): Agent / Tools / History along the bottom edge ---------- */
+/* Popup glass (popups.css), solid under reduced transparency; the page it is on is the pill, as in the sidebar. */
+.studio-tabbar { display: none; }
+@media (width < 768px), (height < 500px) {
+  .studio-tabbar {
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 30;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: start;
+    height: calc(56px + env(safe-area-inset-bottom));
+    padding: 6px max(8px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(8px, env(safe-area-inset-left));
+    background: var(--popup-glass);
+    box-shadow: 0 -1px 0 var(--pal-glass-edge);
+    -webkit-backdrop-filter: var(--popup-blur);
+    backdrop-filter: var(--popup-blur);
+  }
+  .studio-tab {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    justify-self: center;
+    gap: 2px;
+    width: min(100%, 6.5rem);
+    height: 44px;
+    border-radius: var(--radius-pills);
+    color: var(--muted-foreground);
+    font-size: var(--text-xs);
+    font-weight: 500;
+    line-height: 1;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color .2s var(--studio-ease), color .2s var(--studio-ease);
+  }
+  .studio-tab svg { width: 1.125rem; height: 1.125rem; }
+  .studio-tab:not([aria-current]):active { background: var(--nav-hover); color: var(--foreground); }
+  .studio-tab[aria-current="page"] { background: var(--pal-pill); color: var(--pal-on-pill); }
+  .studio-tab:focus-visible { outline: 2px solid var(--pal-accent); outline-offset: 2px; }
+  /* Nothing scrolls under the bar: the shell keeps its height clear, plus the usual 6px. */
+  #root > .studio-shell:has(> .studio-tabbar) { padding-bottom: calc(62px + env(safe-area-inset-bottom)); }
+  /* Typing in the Agent's message box: the bar steps aside for the keyboard. */
+  #root > .studio-shell:has(.agent-textarea:focus) > .studio-tabbar { display: none; }
+  #root > .studio-shell:has(.agent-textarea:focus) { padding-bottom: max(6px, env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .studio-tab { transition: none; }
+}
+
+/* ---------- Touch screens: 44px tap targets (pointer: coarse only, so mouse and trackpad layouts never change) ---------- */
+@media (pointer: coarse) {
+  /* Arc's small and medium controls (buttons, starter chips, the image count, search and key fields). */
+  :root { --control-height-sm: 2.75rem; --control-height-md: 2.75rem; }
+  /* Icon-only "+" beside each library heading (Agent and Tools libraries), as .agent-library's in chat.css:
+     44px round the same icon; the negative margin keeps the heading row the height it was. */
+  :is(.studio-sidebar, .studio-drawer) h2 + button.aspect-square { min-width: 44px; min-height: 44px; margin: -8px; }
+  /* The Agent library's summary row. */
+  .agent-library > summary { min-height: 44px; }
+  /* Send: the round button keeps its look at 44px. */
+  .studio-shell .agent-send [data-slot="button"] { width: 2.75rem; height: 2.75rem; }
+  /* Dialog close (Arc, 32px) and the show/hide key toggle (Arc password field, 30px). */
+  [role="dialog"] [class*="_close_"] { width: 2.75rem; height: 2.75rem; }
+  [class*="_shell_"] > button[aria-pressed] { width: 2.75rem; height: 2.75rem; }
+  /* Text links inside a sentence ("Setup steps", "Add key"): taller tap area, same line. */
+  .agent-notice-setup > summary,
+  .agent-starter-note > button { display: inline-block; padding-block: 13px; margin-block: -13px; }
+  /* History search and the key fields: the input fills its 44px shell, so a tap anywhere on it lands. */
+  [class*="_shell_"] > input { align-self: stretch; min-height: 44px; }
+  /* The image count (Arc chips) and segmented options: every option at least 44px wide. */
+  :is([class*="_track_"] > button[class*="_button_"], [role="group"] > button[class*="_chip_"]) { min-width: 44px; }
 }

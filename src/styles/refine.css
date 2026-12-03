@@ -267,7 +267,7 @@ section[aria-busy="true"] .result-frame::after {
 #root > div { min-width: 0; }
 
 /* With a single input, point at its picture instead of the empty middle. */
-@media (width >= 768px) {
+@media (width >= 768px) and (height >= 500px) {
   main div:has(> .w-28:only-child) + svg { align-self: flex-start; margin-top: 5.125rem; }
 }
 @media (width >= 1280px) {
@@ -291,7 +291,7 @@ section[aria-busy="true"] .result-frame::after {
   #root > div > :is(.studio-rights, :last-child) { grid-column: 1 / -1; }
 }
 /* Phone: one column; the sidebar lives in a drawer. */
-@media (width < 768px) {
+@media (width < 768px), (height < 500px) {
   #root > div { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; }
   /* Tool workspace + RightsPanel stack and scroll together instead of squeezing the workspace into 1fr. */
   #root > .studio-shell[data-mode="tools"]:has(.tool-page) {
@@ -310,6 +310,8 @@ section[aria-busy="true"] .result-frame::after {
   main div:has(> section[aria-label="Result"]) > div { flex-direction: row; }
   main div:has(> section[aria-label="Result"]) > svg { rotate: 90deg; }
   section[aria-label="Result"] > div:first-child { flex: none; height: 440px; }
+  /* Nothing to show yet: a short placeholder, so the slots and the run button fit on the first screen. */
+  section[aria-label="Result"][data-empty] > div:first-child { height: 7rem; }
 }
 
 /* ---------- Tools: glass controls & quiet buttons ---------- */

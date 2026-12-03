@@ -1,4 +1,4 @@
-import { Menu } from "lucide-react"
+import { Library } from "lucide-react"
 import { useContext, type ReactNode } from "react"
 import { Button } from "@/components/ui/button"
 import { MobileMenuContext } from "./context"
@@ -19,15 +19,16 @@ export function AgentHeader({ avatar, status, connected, action }: Props) {
           type="button"
           variant="outline"
           size="icon"
-          aria-label="Open menu"
+          aria-label="Open library"
           aria-expanded={menu.open}
           onClick={menu.onOpen}
-          className="agent-menu-btn shrink-0 md:hidden"
+          className="agent-menu-btn shrink-0 desk:hidden"
         >
-          <Menu aria-hidden />
+          <Library aria-hidden />
         </Button>
       )}
-      {avatar(52)}
+      {/* Smaller on phones, so the header leaves room for the chat when the keyboard is up. */}
+      {avatar(menu ? 36 : 52)}
       <div className="min-w-0 flex-1">
         <h2 className="text-heading font-extrabold">Sunday</h2>
         <p className="agent-head-sub mt-1 text-sm text-muted-foreground">

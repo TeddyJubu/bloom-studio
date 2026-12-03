@@ -18,6 +18,8 @@ export default defineConfig({
     { name: "agent", test: /node_modules[\\/](eve|@openuidev|@ui-sdk|zod)[\\/]/ },
     // Only the image-generation effect uses these, and it imports them on demand.
     { name: "three", test: /node_modules[\\/](three|img-fx)[\\/]/ },
+    // The Agent's animated avatar, loaded after the first paint (LazyBotAvatar).
+    { name: "bot", test: /node_modules[\\/]bot-avatars[\\/]/ },
     { name: "vendor", test: /node_modules[\\/]/ },
   ] } } } },
 })

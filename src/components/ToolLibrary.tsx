@@ -22,6 +22,8 @@ interface GridProps {
   selectedId?: string
   onSelect: (id: string) => void
   onAdd?: (asset: Asset) => void
+  /** Shows the add button as a labelled button rather than a bare plus. */
+  addLabel?: string
   managedAssetId?: string
   actionsDisabled?: boolean
   onEditRights?: (asset: Asset) => void
@@ -29,15 +31,16 @@ interface GridProps {
   children?: ReactNode
 }
 
-function AssetGrid({
-  kind, title, assets, selectedId, onSelect, onAdd, managedAssetId, actionsDisabled, onEditRights, onRemoveAsset, children,
+/** One kind's images as a picker; the phone sheet (LibrarySheet) shows the same grid. */
+export function AssetGrid({
+  kind, title, assets, selectedId, onSelect, onAdd, addLabel, managedAssetId, actionsDisabled, onEditRights, onRemoveAsset, children,
 }: GridProps) {
   const managed = assets.find((asset) => asset.id === managedAssetId)
   return (
     <section className="flex flex-col gap-2">
       <div className="flex items-center justify-between px-1">
         <h2 className="stamp">{title} <span className="text-muted-foreground"><Count value={assets.length} /></span></h2>
-        {onAdd && <AddAssetDialog kind={kind} onAdd={onAdd} />}
+        {onAdd && <AddAssetDialog kind={kind} label={addLabel} onAdd={onAdd} />}
       </div>
       {children}
       {assets.length > 0 && (
@@ -96,7 +99,7 @@ function PexelsSection({ assets, selectedId, onSelect, onLoad }: Pick<GridProps,
   )
 }
 
-const SECTIONS: { kind: Kind; title: string }[] = [
+export const SECTIONS: { kind: Kind; title: string }[] = [
   { kind: "dress", title: "Designs" },
   { kind: "sketch", title: "Sketches" },
   { kind: "fabric", title: "Fabrics & prints" },

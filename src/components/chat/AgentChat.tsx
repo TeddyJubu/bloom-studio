@@ -32,12 +32,14 @@ import {
 import { motion } from "motion/react"
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { AddAssetDialog } from "@/components/AddAssetDialog"
+import { LibrarySheet } from "@/components/LibrarySheet"
 import { AssetActions } from "@/components/AssetActions"
 import BlurText from "@/components/reactbits/BlurText"
 import BounceCards from "@/components/reactbits/BounceCards"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Dialog, DialogClose, DialogContent } from "@/components/ui/dialog"
 import { NoiseBackground } from "@/components/ui/noise-background"
+import { useIsPhone } from "@/components/ui/sheet"
 import { DropdownMenu } from "@/components/arc/dropdown-menu/dropdown-menu"
 import { Status } from "@/components/ui/status"
 import { Working } from "@/components/ui/working"
@@ -49,7 +51,7 @@ import {
   ENTER,
   useReducedMotion,
 } from "@/components/ui/conversation"
-import { BotAvatar } from "bot-avatars"
+import { BotAvatar } from "./LazyBotAvatar"
 import {
   buildAgentClientContext,
   formatPlanResultMessage,
@@ -77,6 +79,8 @@ const UPLOAD_MENU: { kind: Kind; label: string }[] = [
   { kind: "fabric", label: "Add fabric or print" },
   { kind: "look", label: "Add photo" },
 ]
+
+const UPLOAD_KINDS = UPLOAD_MENU.map((item) => item.kind)
 
 const STARTERS = [
   { prompt: "Put Emerald slip on Ava", requiresFal: false },
@@ -307,6 +311,10 @@ export function AgentChat({
   const [pendingSuggestion, setPendingSuggestion] = useState<string | null>(null)
   const [attachedAssets, setAttachedAssets] = useState<Asset[]>([])
   const [uploadKind, setUploadKind] = useState<Kind | null>(null)
+  // Phones have no library beside the chat: "From library" opens it as a sheet.
+  const phone = useIsPhone()
+  const [libraryOpen, setLibraryOpen] = useState(false)
+  const attach = (asset: Asset) => setAttachedAssets((prev) => (prev.some((a) => a.id === asset.id) ? prev : [...prev, asset]))
   const [inspected, setInspected] = useState<Asset | null>(null)
   const [planDrafts, setPlanDrafts] = useState<Record<string, StepDraft[]>>({})
   const [sessionResetNotice, setSessionResetNotice] = useState(false)
@@ -1062,7 +1070,10 @@ export function AgentChat({
 
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-1.5">
-                <DropdownMenu label="Add image" icon={<Plus className="size-4" />} items={UPLOAD_MENU.map((item) => ({ label: item.label, onSelect: () => setUploadKind(item.kind) }))} />
+                <DropdownMenu label="Add image" icon={<Plus className="size-4" />} items={[
+                  ...(phone ? [{ label: "From library", onSelect: () => setLibraryOpen(true) }] : []),
+                  ...UPLOAD_MENU.map((item, i) => ({ label: item.label, onSelect: () => setUploadKind(item.kind), separatorBefore: phone && i === 0 })),
+                ]} />
                 {turnOpen && (
                   <Button type="button" variant="outline" size="sm" onClick={() => void agent.cancel()}>
                     <Square className="size-3" />
@@ -1111,6 +1122,19 @@ export function AgentChat({
             </div>
           </form>
         </div>
+
+        {phone && (
+          <LibrarySheet
+            open={libraryOpen}
+            onOpenChange={setLibraryOpen}
+            title="Add from library"
+            description="Pick an image to add to your message."
+            kinds={UPLOAD_KINDS}
+            assets={allAssets}
+            onPick={attach}
+            onAdd={(asset) => { onAddAsset(asset); attach(asset) }}
+          />
+        )}
 
         {uploadKind && (
           <AddAssetDialog
