@@ -1,0 +1,272 @@
+/* Frosted-glass design system for every mode inside .studio-shell.
+   Imported after refine.css in main.tsx. */
+
+/* ---------- Dark theme (default): SkyDither + agent-blend under frosted glass ---------- */
+/* #root: refine.css paints every #root > div with the page colour. */
+#root > .studio-shell {
+  position: relative;
+  isolation: isolate;
+  background: var(--pal-background) url("/backgrounds/agent-blend.jpg") center / cover no-repeat;
+}
+/* The phone drawer renders in a portal outside the shell, so it takes the same tokens by name. */
+:is(#root > .studio-shell, .studio-drawer) {
+  --glass-blur: blur(14px) saturate(1.25);
+  /* Glass is the card colour let through; ink, accent and the pill come from the palette as they are. */
+  --background: color-mix(in srgb, var(--pal-card) 55%, transparent);
+  --card: color-mix(in srgb, var(--pal-card) 76%, transparent);
+  --popover: var(--pal-card);
+  --muted: color-mix(in srgb, var(--pal-card) 38%, transparent);
+  --accent: color-mix(in srgb, var(--pal-card) 50%, transparent);
+  --secondary: color-mix(in srgb, var(--pal-card) 50%, transparent);
+  --border: var(--pal-glass-edge);
+  --input: var(--pal-glass-edge);
+  --nav-hover: color-mix(in srgb, var(--pal-card) 45%, transparent);
+  --bubble-received: color-mix(in srgb, var(--pal-card) 50%, transparent);
+  --color-hairline: var(--pal-glass-edge);
+  --color-paper-white: color-mix(in srgb, var(--pal-card) 32%, transparent);
+  --studio-line: var(--pal-glass-edge);
+  --studio-card: 0 0 0 1px var(--pal-glass-edge), 0 10px 30px -18px var(--pal-glass-shade);
+  --studio-ring: 0 0 0 1px var(--pal-glass-edge);
+  --studio-ring-hover: 0 0 0 1px var(--pal-line-secondary);
+  --studio-fill: color-mix(in srgb, var(--pal-card) 35%, transparent);
+  --surface: color-mix(in srgb, var(--pal-card) 50%, transparent);
+  --surface-muted: color-mix(in srgb, var(--pal-card) 72%, transparent);
+  --control-track: color-mix(in srgb, var(--pal-card) 50%, transparent);
+}
+
+/* Status pills: glass, not solid white. */
+.studio-shell .tone { --surface: color-mix(in srgb, var(--pal-card) 55%, transparent); }
+/* Labels on pictures keep a near-solid ground so they read on any photo. */
+.studio-shell .photo-tag { background: color-mix(in srgb, var(--pal-card) 88%, transparent); }
+/* Filled buttons take the primary colour: Arc's uses the page colour, which is glass here. */
+.studio-shell [class*="_primary_"] {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+/* An outlined button that is off reads fainter than one that is on, not brighter. */
+.studio-shell [class*="_secondary_"]:disabled {
+  background: color-mix(in srgb, var(--pal-card) 22%, transparent);
+  color: var(--color-stone);
+}
+
+/* Shared main-column pane so body text stays >=4.5:1 over the backdrop, and the dither lens, in every mode. */
+.studio-shell .studio-pane {
+  min-width: 0;
+  padding: .875rem 1rem 1rem;
+  border-radius: var(--radius-cards);
+  background: color-mix(in srgb, var(--pal-card) 70%, transparent);
+  box-shadow: var(--studio-card);
+  /* Only a light blur here, so SkyDither's dither lens still reads through the big pane. */
+  -webkit-backdrop-filter: blur(3px) saturate(1.15);
+  backdrop-filter: blur(3px) saturate(1.15);
+}
+
+@media (width < 768px), (height < 500px) {
+  .studio-shell .studio-pane { padding: .625rem .5rem .5rem; }
+}
+
+/* Shared backdrop-filter pane list; chat-only panes stay in chat.css. */
+.studio-shell :is(.studio-sidebar, .bg-card) {
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+
+/* ---------- Backdrops (behind every pane inside .studio-shell's stacking context) ---------- */
+/* SkyDither: the sky photo redrawn in WebGL, with a dither lens under the cursor.
+   Until the photo is in, the canvas stays hidden and the CSS photo shows. */
+.sky-dither {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.sky-dither:not([data-ready]) {
+  visibility: hidden;
+}
+
+/* Light theme backdrop: React Bits Grainient (light mode), behind every pane like SkyDither in dark. */
+.grainient-container.studio-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+/* ---------- Light theme: Grainient under frosted glass ---------- */
+:root[data-theme="light"] {
+  --studio-card: inset 0 0 0 1px rgb(20 20 24 / .08), 0 1px 1px rgb(20 20 24 / .04), 0 16px 32px -24px rgb(20 20 24 / .34);
+  --studio-ring: inset 0 0 0 1px rgb(20 20 24 / .08);
+  --studio-ring-hover: inset 0 0 0 1px rgb(20 20 24 / .16);
+}
+:root[data-theme="light"] :is(#root, .studio-drawer) [data-slot="card"] { border-radius: var(--radius-surface); }
+
+/* What is active is the palette's pill: dark in the light theme, light in the dark one. */
+:is(#root, .studio-drawer) :is([data-slot="navigation-menu-link"], [data-slot="navigation-menu-trigger"])[data-active] {
+  background: var(--pal-pill);
+  color: var(--pal-on-pill);
+}
+
+/* Light theme panes are frosted glass over Grainient: card colour at 78%, blurred and saturated,
+   with a white top highlight and faint outer hairline so the gradient tints panes without cutting text contrast. */
+:root[data-theme="light"] #root > .studio-shell { background: var(--pal-background); }
+:root[data-theme="light"] :is(#root > .studio-shell, .studio-drawer) {
+  --glass-blur: blur(20px) saturate(1.5);
+  --background: var(--pal-background);
+  --card: color-mix(in srgb, var(--pal-card) 78%, transparent);
+  --popover: var(--pal-card);
+  --muted: color-mix(in srgb, var(--pal-card-secondary) 80%, transparent);
+  --accent: color-mix(in srgb, var(--pal-card-secondary) 80%, transparent);
+  --secondary: color-mix(in srgb, var(--pal-card-secondary) 80%, transparent);
+  --border: var(--pal-line);
+  --input: var(--pal-line-secondary);
+  --nav-hover: color-mix(in srgb, var(--pal-card) 80%, transparent);
+  --bubble-received: color-mix(in srgb, var(--pal-card) 78%, transparent);
+  --color-hairline: var(--pal-solid-secondary);
+  /* Picture tiles inside a card stay solid, so photos and sketches sit on a clean ground. */
+  --color-paper-white: var(--pal-card);
+  --studio-line: var(--pal-line);
+  --studio-card: 0 0 0 1px rgb(20 20 24 / .05), inset 0 1px 0 rgb(255 255 255 / .9), inset 0 0 0 1px rgb(255 255 255 / .5), 0 1px 1px rgb(20 20 24 / .04), 0 18px 40px -24px rgb(20 20 24 / .3);
+  --studio-ring: inset 0 0 0 1px rgb(20 20 24 / .08);
+  --studio-ring-hover: inset 0 0 0 1px rgb(20 20 24 / .16);
+  --studio-fill: color-mix(in srgb, var(--pal-card-secondary) 80%, transparent);
+  --surface: color-mix(in srgb, var(--pal-card) 78%, transparent);
+  --surface-muted: color-mix(in srgb, var(--pal-card-secondary) 80%, transparent);
+  --control-track: var(--pal-solid-secondary);
+}
+
+:root[data-theme="light"] .studio-shell .studio-pane {
+  border-radius: var(--radius-surface);
+  background: var(--card);
+  box-shadow: var(--studio-card);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+:root[data-theme="light"] .studio-shell :is(.studio-sidebar, .bg-card) { box-shadow: var(--studio-card); }
+
+/* Light theme secondary/outline buttons: glass a little more solid than the cards, so they still read as buttons. */
+:root[data-theme="light"] .studio-shell [class*="_secondary_"] {
+  border-color: rgb(20 20 24 / .06);
+  /* Lit from above: brighter at the top, a white highlight on the upper edge, a faint shade on the lower one. */
+  background: linear-gradient(180deg, rgb(255 255 255 / .9), rgb(255 255 255 / .62));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .9), inset 0 -1px 0 rgb(20 20 24 / .04), 0 1px 2px rgb(20 20 24 / .06), 0 6px 14px -10px rgb(20 20 24 / .25);
+  -webkit-backdrop-filter: blur(10px) saturate(1.6);
+  backdrop-filter: blur(10px) saturate(1.6);
+  transition: background .2s, box-shadow .2s, translate .2s var(--studio-ease);
+}
+:root[data-theme="light"] .studio-shell [class*="_secondary_"]:not(:disabled):hover {
+  background: linear-gradient(180deg, rgb(255 255 255 / 1), rgb(255 255 255 / .8));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 1), inset 0 -1px 0 rgb(20 20 24 / .04), 0 1px 2px rgb(20 20 24 / .06), 0 10px 18px -10px rgb(20 20 24 / .3);
+  translate: 0 -1px;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme="light"] .studio-shell [class*="_secondary_"]:not(:disabled):hover { translate: none; }
+}
+/* Locked ones stay glass but flatter, so they read as unavailable. */
+:root[data-theme="light"] .studio-shell [class*="_secondary_"]:disabled {
+  background: rgb(255 255 255 / .4);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .6);
+  /* Arc paints a disabled label in its light muted grey; the palette's muted keeps about 6:1 here. */
+  color: var(--pal-muted);
+}
+
+/* ---------- Fallbacks: no backdrop-filter, or reduced transparency ---------- */
+/* Near-solid panes so text keeps its contrast without the blur. The same selectors as the token rules above,
+   and after them, so these win in either theme. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :is(#root > .studio-shell, .studio-drawer) {
+    --card: color-mix(in srgb, var(--pal-card) 88%, transparent);
+    --muted: color-mix(in srgb, var(--pal-card) 80%, transparent);
+  }
+  .studio-shell .studio-pane { background: color-mix(in srgb, var(--pal-card) 88%, transparent); }
+  :root[data-theme="light"] :is(#root > .studio-shell, .studio-drawer) {
+    --card: color-mix(in srgb, var(--pal-card) 92%, transparent);
+    --muted: color-mix(in srgb, var(--pal-card-secondary) 92%, transparent);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :is(#root > .studio-shell, .studio-drawer) {
+    --card: var(--pal-card);
+    --muted: var(--pal-card-secondary);
+  }
+  .studio-shell .studio-pane { background: var(--pal-card); }
+  :root[data-theme="light"] :is(#root > .studio-shell, .studio-drawer) {
+    --card: var(--pal-card);
+    --muted: var(--pal-card-secondary);
+  }
+}
+
+/* ---------- Phone tab bar (TabBar.tsx): Agent / Tools / History along the bottom edge ---------- */
+/* Popup glass (popups.css), solid under reduced transparency; the page it is on is the pill, as in the sidebar. */
+.studio-tabbar { display: none; }
+@media (width < 768px), (height < 500px) {
+  .studio-tabbar {
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 30;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: start;
+    height: calc(56px + env(safe-area-inset-bottom));
+    padding: 6px max(8px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(8px, env(safe-area-inset-left));
+    background: var(--popup-glass);
+    box-shadow: 0 -1px 0 var(--pal-glass-edge);
+    -webkit-backdrop-filter: var(--popup-blur);
+    backdrop-filter: var(--popup-blur);
+  }
+  .studio-tab {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    justify-self: center;
+    gap: 2px;
+    width: min(100%, 6.5rem);
+    height: 44px;
+    border-radius: var(--radius-pills);
+    color: var(--muted-foreground);
+    font-size: var(--text-xs);
+    font-weight: 500;
+    line-height: 1;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color .2s var(--studio-ease), color .2s var(--studio-ease);
+  }
+  .studio-tab svg { width: 1.125rem; height: 1.125rem; }
+  .studio-tab:not([aria-current]):active { background: var(--nav-hover); color: var(--foreground); }
+  .studio-tab[aria-current="page"] { background: var(--pal-pill); color: var(--pal-on-pill); }
+  .studio-tab:focus-visible { outline: 2px solid var(--pal-accent); outline-offset: 2px; }
+  /* Nothing scrolls under the bar: the shell keeps its height clear, plus the usual 6px. */
+  #root > .studio-shell:has(> .studio-tabbar) { padding-bottom: calc(62px + env(safe-area-inset-bottom)); }
+  /* Typing in the Agent's message box: the bar steps aside for the keyboard. */
+  #root > .studio-shell:has(.agent-textarea:focus) > .studio-tabbar { display: none; }
+  #root > .studio-shell:has(.agent-textarea:focus) { padding-bottom: max(6px, env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .studio-tab { transition: none; }
+}
+
+/* ---------- Touch screens: 44px tap targets (pointer: coarse only, so mouse and trackpad layouts never change) ---------- */
+@media (pointer: coarse) {
+  /* Arc's small and medium controls (buttons, starter chips, the image count, search and key fields). */
+  :root { --control-height-sm: 2.75rem; --control-height-md: 2.75rem; }
+  /* Icon-only "+" beside each library heading (Agent and Tools libraries), as .agent-library's in chat.css:
+     44px round the same icon; the negative margin keeps the heading row the height it was. */
+  :is(.studio-sidebar, .studio-drawer) h2 + button.aspect-square { min-width: 44px; min-height: 44px; margin: -8px; }
+  /* The Agent library's summary row. */
+  .agent-library > summary { min-height: 44px; }
+  /* Send: the round button keeps its look at 44px. */
+  .studio-shell .agent-send [data-slot="button"] { width: 2.75rem; height: 2.75rem; }
+  /* Dialog close (Arc, 32px) and the show/hide key toggle (Arc password field, 30px). */
+  [role="dialog"] [class*="_close_"] { width: 2.75rem; height: 2.75rem; }
+  [class*="_shell_"] > button[aria-pressed] { width: 2.75rem; height: 2.75rem; }
+  /* Text links inside a sentence ("Setup steps", "Add key"): taller tap area, same line. */
+  .agent-notice-setup > summary,
+  .agent-starter-note > button { display: inline-block; padding-block: 13px; margin-block: -13px; }
+  /* History search and the key fields: the input fills its 44px shell, so a tap anywhere on it lands. */
+  [class*="_shell_"] > input { align-self: stretch; min-height: 44px; }
+  /* The image count (Arc chips) and segmented options: every option at least 44px wide. */
+  :is([class*="_track_"] > button[class*="_button_"], [role="group"] > button[class*="_chip_"]) { min-width: 44px; }
+}

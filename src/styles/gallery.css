@@ -2,10 +2,16 @@
 
 /* The gallery has no right panel, so it takes that column too. */
 .studio-shell[data-mode="tools"] > main:has(.gallery-hero) { grid-column: 2 / -1; }
-@media (width < 700px) { .studio-shell[data-mode="tools"] > main:has(.gallery-hero) { grid-column: 1 / -1; } }
+@media (width < 768px), (height < 500px) { .studio-shell[data-mode="tools"] > main:has(.gallery-hero) { grid-column: 1 / -1; } }
 
 /* ---------- Gallery ---------- */
-.gallery-tabs { scrollbar-width: none; }
+/* Group tabs: the Agent page's capsule, with the active group as the palette's pill. */
+.gallery-tabs [class*="_listShell_"],
+.gallery-tabs :is([class*="_trigger_"], [class*="_selection_"]) { border-radius: var(--radius-pills); }
+.gallery-tabs [class*="_scrollLeft_"] { border-radius: var(--radius-pills) 0 0 var(--radius-pills); }
+.gallery-tabs [class*="_scrollRight_"] { border-radius: 0 var(--radius-pills) var(--radius-pills) 0; }
+.gallery-tabs [class*="_selection_"] { border-color: transparent; background: var(--pal-pill); }
+.gallery-tabs [class*="_trigger_"][data-state="active"] { color: var(--pal-on-pill); }
 .tool-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
@@ -20,11 +26,17 @@
   flex-direction: column;
   overflow: hidden;
   border-radius: var(--radius-cards);
-  background: var(--card);
+  /* Glass, a touch more solid than --card in dark so small text keeps 4.5:1 over the coral half of the sky. */
+  background: color-mix(in srgb, var(--pal-card) 68%, transparent);
   box-shadow: var(--studio-card);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
   transition: box-shadow .2s var(--studio-ease);
 }
-.tool-card:hover { box-shadow: 0 0 0 1px var(--color-graphite); }
+:root[data-theme="light"] .tool-card { background: var(--card); }
+:root[data-theme="light"] :is(.tool-card, .tool-open::after) { border-radius: var(--radius-surface); }
+.tool-card:hover { box-shadow: 0 0 0 1px var(--pal-line-secondary), 0 14px 34px -20px var(--pal-glass-shade); }
+:root[data-theme="light"] .tool-card:hover { box-shadow: var(--studio-card), inset 0 0 0 1px rgb(20 20 24 / .16); }
 .tool-open { text-align: start; cursor: pointer; }
 .tool-open::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius-cards); }
 .tool-open:focus-visible { outline: none; }
@@ -34,14 +46,15 @@
   place-items: center;
   flex-shrink: 0;
   width: 1.75rem; height: 1.75rem;
-  border-radius: var(--radius-nav);
+  border-radius: var(--radius-pills);
   background: var(--studio-fill);
+  box-shadow: inset 0 0 0 1px var(--studio-line);
 }
 .tool-badge svg { width: 1rem; height: 1rem; }
 .tool-pin { position: absolute; z-index: 1; top: .625rem; right: .625rem; }
 /* Over a picture the pin keeps a surface, so it reads on any photo. */
 .tool-pin .pin-button,
-.tool-pin .pin-button:hover:not(:disabled) { background: var(--card); color: var(--foreground); box-shadow: var(--studio-ring); }
+.tool-pin .pin-button:hover:not(:disabled) { border-radius: var(--radius-pills); background: color-mix(in srgb, var(--pal-card) 88%, transparent); color: var(--foreground); box-shadow: var(--studio-ring); }
 /* Shown on hover, but never hidden from touch or the keyboard, or once pinned. */
 @media (hover: hover) {
   .tool-card:not(:hover, :focus-within) .tool-pin:not(:has([aria-pressed="true"])) { opacity: 0; }
@@ -58,19 +71,23 @@
   padding: .75rem;
   overflow: hidden;
   border-bottom: 1px solid var(--studio-line);
-  background: var(--color-paper-white);
-  color: var(--color-charcoal);
+  /* Solid, not glass: every cover sits on the same ground wherever the card is over the backdrop.
+     Tiles are paper in either theme, like the studio backdrops in the photos and the sketches' own white. */
+  --cover-paper: var(--pal-paper);
+  background: var(--pal-card);
+  color: var(--pal-on-paper);
 }
 .tool-cover.wide { display: block; padding: 0; }
 .tool-cover :is(img, svg) { display: block; }
-.cover-cell { position: relative; min-width: 0; min-height: 0; overflow: hidden; border-radius: var(--radius-nav); background: var(--card); box-shadow: var(--studio-ring); }
+.cover-cell { position: relative; min-width: 0; min-height: 0; overflow: hidden; border-radius: var(--radius-nav); background: var(--cover-paper); box-shadow: var(--studio-ring); }
 .cover-cell.bare { background: none; box-shadow: none; overflow: visible; }
 .cover-cell:is(.stack, .quad) { display: grid; gap: .25rem; background: none; box-shadow: none; }
 .cover-cell.stack { grid-template-rows: 1fr 1fr; }
 .cover-cell.quad { grid-template: 1fr 1fr / 1fr 1fr; }
 .cover-cell.checks, .see-through { background: repeating-conic-gradient(var(--color-hairline) 0 25%, var(--card) 0 50%) 0 0 / 14px 14px; }
+.tool-cover .cover-cell.checks { background: repeating-conic-gradient(var(--pal-paper-check) 0 25%, var(--cover-paper) 0 50%) 0 0 / 14px 14px; }
 .cover-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.cover-whole { position: absolute; inset: 0; background: var(--color-paper-white); }
+.cover-whole { position: absolute; inset: 0; background: var(--cover-paper); }
 .cover-whole > .cover-photo { object-fit: contain; }
 .cover-flat { position: absolute; inset: 8%; width: 84%; height: 84%; object-fit: contain; }
 .cover-swatch {
@@ -79,7 +96,7 @@
   width: 42%; aspect-ratio: 1;
   border-radius: var(--radius-nav);
   object-fit: cover;
-  box-shadow: 0 0 0 2px var(--card), 0 0 0 3px var(--color-hairline);
+  box-shadow: 0 0 0 2px var(--cover-paper), 0 0 0 3px var(--color-hairline);
 }
 
 .cover-arrow {
@@ -96,13 +113,13 @@
 }
 .cover-arrow svg { width: .875rem; height: .875rem; }
 .cover-tag { position: absolute; bottom: .375rem; left: .375rem; }
-.cover-clip { position: absolute; overflow: hidden; border-radius: var(--radius-nav); background-color: var(--card); box-shadow: 0 0 0 1px var(--border); }
+.cover-clip { position: absolute; overflow: hidden; border-radius: var(--radius-nav); background-color: var(--cover-paper); box-shadow: 0 0 0 1px var(--border); }
 .cover-clip.a { inset: 0 34% 30% 4%; rotate: -4deg; }
 .cover-clip.b { inset: 8% 0 52% 56%; rotate: 5deg; }
 .cover-clip.c { inset: 54% 8% 0 34%; rotate: 2deg; }
 .cover-prompt { position: absolute; inset: 0; display: block; padding: 18% 12%; font-family: var(--font-geist-mono); font-size: 11px; line-height: 1.5; }
 .cover-prompt > i { display: inline-block; width: 1.5px; height: .875em; margin-left: 2px; vertical-align: -.1em; background: currentColor; }
-.cover-face { position: absolute; left: 6%; bottom: 6%; width: 38%; aspect-ratio: 1; overflow: hidden; border-radius: 50%; box-shadow: 0 0 0 2px var(--card), 0 0 0 3px var(--color-hairline); }
+.cover-face { position: absolute; left: 6%; bottom: 6%; width: 38%; aspect-ratio: 1; overflow: hidden; border-radius: 50%; box-shadow: 0 0 0 2px var(--cover-paper), 0 0 0 3px var(--color-hairline); }
 .cover-face img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 4%; scale: 2.2; transform-origin: 50% 12%; }
 /* The picture that was extended. */
 .cover-original { position: absolute; inset: 0 24%; border: solid #fff; border-width: 0 2px; box-shadow: 0 0 0 99px rgb(0 0 0 / .22); }
@@ -113,6 +130,8 @@
 
 /* ---------- Tool pages ---------- */
 .tool-page { scrollbar-gutter: stable; overflow-x: hidden; }
+/* The run row sits outside the form (ToolWorkspace): the form's 12px gap above it, not the page's 16px. */
+.tool-page > footer:not(.hidden) + .tool-actions { margin-top: -.25rem; }
 .tool-stage { flex: 1 0 auto; min-height: 360px; }
 .slot-card img, .slot-empty { object-position: 50% 0; }
 .slot-card > button { cursor: pointer; }
@@ -120,8 +139,10 @@
 .slot-card .tone { max-width: 100%; padding-inline: .375rem .5rem; letter-spacing: 0; }
 .slot-card.w-24 .tone { font-size: 10px; }
 .tool-slots.grid { gap: 1rem .75rem; }
+/* Slot captions sit low on the pane, over the coral half of the sky and the dither lens: charcoal, like the rights panel's labels. */
+.studio-shell .slot-card :is(button, div) > .stamp.text-muted-foreground { color: var(--color-charcoal); }
 /* "(optional)" reads as an aside, not a second shout. */
-.slot-card :is(button, div) > .stamp:first-child > span { text-transform: none; letter-spacing: 0; color: var(--color-stone); }
+.slot-card :is(button, div) > .stamp:first-child > span { text-transform: none; letter-spacing: 0; }
 .slot-card > button[aria-pressed="true"] :is(img, .slot-empty) { box-shadow: var(--studio-selected-image); }
 .slot-empty { border-color: var(--color-ash); }
 /* Over the picture, clear of a label that wraps. */
@@ -132,11 +153,50 @@ section[aria-label="Result"] > .result-strip { justify-content: safe center; }
 .result-strip img { width: 100%; aspect-ratio: 3 / 4; border-radius: var(--radius-nav); box-shadow: var(--studio-ring); }
 .result-strip > [aria-pressed="true"] img { box-shadow: var(--studio-selected-image); }
 
-@media (width < 700px) {
+@media (width < 768px), (height < 500px) {
   /* Full height is for side-by-side columns; here the page scrolls instead. */
   .tool-page { overflow: visible; }
-  .tool-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); }
   .tool-stage { min-height: 0; }
+  /* The run button stays in reach: a glass bar along the bottom while the page scrolls under it.
+     --phone-bottom-bar is the height of anything fixed below it (a tab bar), 0 when there is none. */
+  .tool-actions {
+    position: sticky;
+    z-index: 2;
+    bottom: var(--phone-bottom-bar, 0px);
+    margin-inline: -.5rem;
+    margin-bottom: -1.25rem;
+    padding: .625rem .75rem max(.625rem, env(safe-area-inset-bottom));
+    border-radius: var(--radius-cards) var(--radius-cards) 0 0;
+    background: color-mix(in srgb, var(--pal-card) 85%, transparent);
+    box-shadow: 0 -1px 0 var(--studio-line);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+  }
+  .tool-actions > .run-button { flex: 1 1 100%; min-height: 3rem; }
+  /* Over the tab bar (TabBar.tsx, glass.css), which already keeps clear of the home indicator. */
+  #root > .studio-shell:has(> .studio-tabbar) { --phone-bottom-bar: calc(56px + env(safe-area-inset-bottom)); }
+  #root > .studio-shell:has(> .studio-tabbar) .tool-actions { padding-bottom: .625rem; }
+}
+/* Gallery on phones: the page scrolls, not a small panel under the header; a short header and two cards to a row. */
+@media (width < 768px), (height < 500px) {
+  #root > .studio-shell[data-mode="tools"]:has(.gallery-hero) { height: auto; min-height: 100svh; }
+  .gallery-panel { overflow: visible; mask-image: none; animation: none; }
+  .studio-shell .gallery-hero { min-height: 0; padding: 14px 16px; }
+  .studio-shell .gallery-hero p { display: none; }
+  .tool-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .625rem; padding-bottom: 1rem; }
+  .tool-card .p-4 { gap: .375rem; padding: .625rem .75rem .75rem; }
+  .tool-card .line-clamp-3 { -webkit-line-clamp: 2; }
+  .tool-cover { gap: .375rem; padding: .5rem; }
+  .tool-pin { top: .375rem; right: .375rem; }
+}
+/* Category tabs by touch: swipe them, no arrows over the labels, and each tab settles at the edge. */
+@media (pointer: coarse) {
+  .gallery-tabs [class*="_scrollButton_"] { display: none; }
+  .gallery-tabs [class*="_viewport_"] { scroll-snap-type: x proximity; scroll-padding-inline: 4px; }
+  .gallery-tabs [class*="_trigger_"] { scroll-snap-align: start; min-height: 44px; }
+}
+@media (width < 768px) and (prefers-reduced-transparency: reduce), (height < 500px) and (prefers-reduced-transparency: reduce) {
+  .tool-actions { background: var(--pal-card); }
 }
 @media (prefers-reduced-motion: reduce) {
   .tool-card { transition: none; }

@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from "react"
 import { ArrowLeft, ArrowRight, BookmarkPlus, Download, Info, Shirt, Sparkles, X } from "lucide-react"
 import { MaskPainter } from "@/components/MaskPainter"
 import { GeneratingImage } from "@/components/GeneratingImage"
+import { LibrarySheet } from "@/components/LibrarySheet"
 import { PinButton } from "@/components/PinButton"
 import { RealTimeDesign } from "@/components/RealTimeDesign"
 import { inOrder } from "@/components/slots"
@@ -9,6 +10,7 @@ import { Button, buttonVariants } from "@/components/ui/button"
 import { ChoiceField } from "@/components/ui/choice"
 import { Price } from "@/components/ui/count"
 import { Input } from "@/components/ui/input"
+import { useIsPhone } from "@/components/ui/sheet"
 import { Notice, Status } from "@/components/ui/status"
 import { checkRights, firstBlocked } from "@/lib/rights"
 import { imageExtension } from "@/lib/download"
@@ -24,15 +26,15 @@ const CONTAINED: Kind[] = ["sketch", "look"]
 /** A result and the images it was made from, which may differ from what is picked now. */
 export type Result = Outcome & { from: Asset[] }
 
-interface SlotProps { slot: Slot; asset?: Asset; small: boolean; target: boolean; onTarget?: () => void; onClear: () => void }
-function SlotCard({ slot, asset, small, target, onTarget, onClear }: SlotProps) {
+interface SlotProps { slot: Slot; asset?: Asset; small: boolean; target: boolean; onTarget?: () => void; onClear: () => void; phone?: boolean }
+function SlotCard({ slot, asset, small, target, onTarget, onClear, phone }: SlotProps) {
   const check = asset && checkRights(asset)
   const body = (
     <>
       <span className={CAPTION}>{slot.label}{slot.optional && <span> (optional)</span>}</span>
       {asset
         ? <img src={asset.src} alt="" className={cn("aspect-[3/4] w-full rounded-xl object-cover", asset.kind === "sketch" && "bg-white object-contain")} />
-        : <span className="slot-empty grid aspect-[3/4] place-items-center rounded-xl border border-dashed p-2 text-center text-xs text-muted-foreground">{target || !onTarget ? "Pick an image in the library" : "Choose, then pick an image"}</span>}
+        : <span className="slot-empty grid aspect-[3/4] place-items-center rounded-xl border border-dashed p-2 text-center text-xs text-charcoal">{phone ? "Tap to choose an image" : target || !onTarget ? "Pick an image in the library" : "Choose, then pick an image"}</span>}
       {asset && <span className="truncate text-xs font-medium">{asset.name}</span>}
     </>
   )
@@ -69,6 +71,11 @@ interface Props {
   onRun: () => void
   onSave: (asset: Asset) => void
   onUseOnModel?: (asset: Asset) => void
+  /** The library, for the phone's slot picker sheet. */
+  assets?: readonly Asset[]
+  /** Fills a slot from the sheet: the same picks the library makes, checked the same way when the tool runs. */
+  onFill?: (key: string, asset: Asset) => void
+  onAddAsset?: (asset: Asset) => void
 }
 
 /** Why the tool can't run yet. Matches what runTool would say. */
@@ -83,8 +90,18 @@ function reasonNotReady(tool: Tool, picked: Picked, brief: Brief, count: number,
 }
 
 export function ToolWorkspace(props: Props) {
-  const { tool, picked, target, onTarget, onClear, brief, onNote, onChoice, onMask, result, runError, running, isSaved, connected, pinned, onPin, onBack, onRun, onSave, onUseOnModel } = props
+  const { tool, picked, target, onTarget, onClear, brief, onNote, onChoice, onMask, result, runError, running, isSaved, connected, pinned, onPin, onBack, onRun, onSave, onUseOnModel, assets, onFill, onAddAsset } = props
   const [shown, setShown] = useState(0)
+  const phone = useIsPhone()
+  // On phones a slot opens the picker sheet; on wide screens it marks which slot the library fills.
+  const [sheetSlot, setSheetSlot] = useState<Slot | null>(null)
+  const [sheetOpen, setSheetOpen] = useState(false)
+  const sheetOn = phone && !!assets && !!onFill
+  const tap = (slot: Slot) => sheetOn
+    ? () => { if (tool.inputs.length > 1) onTarget(slot.key); setSheetSlot(slot); setSheetOpen(true) }
+    : tool.inputs.length > 1 ? () => onTarget(slot.key) : undefined
+  const formId = useId()
+  const choices = shownChoices(tool, brief.choice)
   const heading = useRef<HTMLHeadingElement>(null)
   // Opening a card removes it, and the focus with it.
   useEffect(() => { if (document.activeElement === document.body) heading.current?.focus() }, [])
@@ -110,6 +127,7 @@ export function ToolWorkspace(props: Props) {
   const alert = blocked && (
     <Notice title={blocked.title}>{blocked.reason}</Notice>
   )
+  const footerShown = choices.length > 0 || !!alert || !!tool.note
   const many = tool.inputs.length > 2
   const painted = tool.paint ? picked[tool.paint.slot] : undefined
   const paintedCheck = painted && checkRights(painted)
@@ -135,7 +153,7 @@ export function ToolWorkspace(props: Props) {
             <div className="flex flex-wrap gap-3 pt-1">
               {extraSlots.map((slot) => (
                 <SlotCard key={slot.key} slot={slot} asset={picked[slot.key]} small={many || realTime} target={slot.key === target}
-                  onTarget={() => onTarget(slot.key)} onClear={() => onClear(slot.key)} />
+                  onTarget={sheetOn ? tap(slot) : () => onTarget(slot.key)} onClear={() => onClear(slot.key)} phone={sheetOn} />
               ))}
             </div>
           )}
@@ -143,7 +161,7 @@ export function ToolWorkspace(props: Props) {
       ) : (
         tool.inputs.map((slot) => (
           <SlotCard key={slot.key} slot={slot} asset={picked[slot.key]} small={many || realTime} target={slot.key === target}
-            onTarget={tool.inputs.length > 1 ? () => onTarget(slot.key) : undefined} onClear={() => onClear(slot.key)} />
+            onTarget={tap(slot)} onClear={() => onClear(slot.key)} phone={sheetOn} />
         ))
       )}
     </div>
@@ -176,14 +194,14 @@ export function ToolWorkspace(props: Props) {
           <div className="tool-stage flex gap-5">
             {slots}
             {slots && <ArrowRight className="size-5 shrink-0 self-center text-muted-foreground" aria-hidden />}
-            <section aria-label="Result" aria-busy={running} className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
+            <section aria-label="Result" aria-busy={running} data-empty={!asset && !running ? "" : undefined} className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
               {runError && (
                 <Notice title={runError}>{result?.asset ? "Your previous result is still available." : undefined}</Notice>
               )}
               <div className="grid min-h-0 flex-1 place-items-center [container-type:size]">
                 <div
                   className={cn(
-                    "result-frame relative grid aspect-[3/4] w-[min(100cqw,75cqh)] place-items-center overflow-hidden rounded-2xl ring-1 ring-foreground/10",
+                    "result-frame relative grid aspect-[3/4] w-[min(100cqw,75cqh)] place-items-center overflow-hidden rounded-2xl shadow-(--studio-ring)",
                     asset?.kind === "sketch" ? "bg-white" : "bg-muted",
                     asset && asset.kind !== "sketch" && "see-through",
                   )}
@@ -232,26 +250,40 @@ export function ToolWorkspace(props: Props) {
             </section>
           </div>
 
-          <footer className="flex shrink-0 flex-col gap-3">
-            {shownChoices(tool, brief.choice).map((c) => <ChoiceField key={c.id} choice={c} value={brief.choice[c.id]} onChange={(v) => onChoice(c.id, v)} />)}
+          {/* With nothing to show it takes no space, so the run row sits where it did inside the form. */}
+          <footer className={cn("flex shrink-0 flex-col gap-3", !footerShown && "hidden")}>
+            {choices.map((c) => <ChoiceField key={c.id} choice={c} value={brief.choice[c.id]} onChange={(v) => onChoice(c.id, v)} />)}
             {alert}
-            <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); if (reason || blocked || running) return; setShown(0); onRun() }}>
+            <form id={formId} className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); if (reason || blocked || running) return; setShown(0); onRun() }}>
               {tool.note && (
                 <Input label={`${tool.note.label}${tool.note.required ? "" : " (optional)"}`} value={brief.note} required={tool.note.required} onChange={(e) => onNote(e.currentTarget.value)} placeholder={tool.note.placeholder} />
               )}
-              <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
-                <p id={hint} className="min-w-40 flex-1 text-xs text-muted-foreground">
-                  <Price label={costLabel} />
-                  {reason && <span className="block text-foreground">{reason}</span>}
-                </p>
-                <Button type="submit" size="lg" className="run-button" aria-describedby={hint} loading={running} disabled={!!reason || !!blocked || running}>
-                  <Sparkles />
-                  {tool.runLabel}{count > 1 ? ` · ${count} images` : ""}
-                </Button>
-              </div>
             </form>
           </footer>
+          {/* Outside the form so phones can keep it in view; form= still submits it. */}
+          <div className="tool-actions flex shrink-0 flex-wrap items-center justify-end gap-x-3 gap-y-2">
+            <p id={hint} className="min-w-40 flex-1 text-xs text-muted-foreground">
+              <Price label={costLabel} />
+              {reason && <span className="block text-foreground">{reason}</span>}
+            </p>
+            <Button type="submit" form={formId} size="lg" className="run-button" aria-describedby={hint} loading={running} disabled={!!reason || !!blocked || running}>
+              <Sparkles />
+              {tool.runLabel}{count > 1 ? ` · ${count} images` : ""}
+            </Button>
+          </div>
         </>
+      )}
+      {sheetOn && (
+        <LibrarySheet
+          open={sheetOpen}
+          onOpenChange={setSheetOpen}
+          title={sheetSlot ? `Choose ${sheetSlot.label.toLowerCase()}` : "Choose an image"}
+          kinds={sheetSlot?.kinds ?? []}
+          assets={assets}
+          selectedId={sheetSlot ? picked[sheetSlot.key]?.id : undefined}
+          onPick={(asset) => { if (sheetSlot) onFill(sheetSlot.key, asset) }}
+          onAdd={(asset) => { onAddAsset?.(asset); if (sheetSlot) onFill(sheetSlot.key, asset) }}
+        />
       )}
     </div>
   )

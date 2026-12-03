@@ -40,15 +40,14 @@
   min-width: 0;
 }
 
-.agent-composer {
-  width: 100% !important;
-  max-width: none !important;
-  box-shadow: var(--studio-card);
-  transition: box-shadow .2s;
+/* The 28px "+" in each library section: on touch and phones a 44px button around the same icon;
+   the negative margin keeps the section header the height it was. */
+@media (pointer: coarse), (width < 768px), (height < 500px) {
+  .agent-library h2 + button { min-width: 44px; min-height: 44px; margin: -8px; }
 }
 
-.agent-composer:focus-within {
-  box-shadow: 0 0 0 1px var(--studio-accent);
+.agent-composer {
+  width: 100%;
 }
 
 .agent-textarea {
@@ -74,39 +73,35 @@
   left: .5rem;
   z-index: 60;
 }
+/* Popup glass, so nothing behind it shows through the words. */
+.agent-skip-link:focus {
+  background: var(--popup-glass);
+  box-shadow: var(--popup-shade);
+  -webkit-backdrop-filter: var(--popup-blur);
+  backdrop-filter: var(--popup-blur);
+}
 
-@media (width < 700px) {
+@media (width < 768px), (height < 500px) {
   #root > .studio-shell {
     height: 100svh;
     min-height: 0;
     min-width: 0;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-rows: minmax(0, 1fr) auto;
     gap: 6px;
     padding: max(6px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
   }
 
-  #root > .studio-shell > .studio-sidebar {
-    max-height: 32svh;
-    min-height: 0;
-  }
-  /* One header row (logo, name, buttons) instead of two, so the item list under the tabs isn't one item tall
-     and lost in the scroll fade. */
-  .studio-sidebar > :first-child { flex-direction: row; align-items: center; padding-block: 10px; }
-  .studio-sidebar > :first-child > :first-child { display: contents; }
-  .studio-sidebar > :first-child > :last-child { flex: 1; }
-  .studio-sidebar > :first-child .ml-auto { order: 1; }
-
   #root > .studio-shell > #studio-main {
     grid-column: 1;
-    grid-row: 2;
+    grid-row: 1;
     min-height: 0;
     width: 100%;
   }
 
-  #root > .studio-shell > :last-child:not(#studio-main):not(.studio-sidebar) {
+  #root > .studio-shell > .studio-rights {
     grid-column: 1;
-    grid-row: 3;
+    grid-row: 2;
     max-height: 24svh;
     min-height: 0;
     overflow-y: auto;
@@ -114,26 +109,11 @@
   }
 
   #root > .studio-shell[data-mode="agent"] {
-    grid-template-rows: auto minmax(0, 1fr);
-  }
-
-  #root > .studio-shell[data-mode="agent"] > .studio-sidebar {
-    max-height: 30svh;
-  }
-
-  #root > .studio-shell[data-mode="agent"] > .studio-sidebar:has(.agent-library[open]) {
-    max-height: 60svh;
-  }
-
-  .agent-library[open] .agent-library-content {
-    max-height: 28svh;
-    overflow-y: auto;
-    overscroll-behavior: contain;
+    grid-template-rows: minmax(0, 1fr);
   }
 
   .agent-shell {
     gap: .5rem;
-    padding-inline: .25rem;
   }
 
   .agent-textarea {
@@ -143,6 +123,69 @@
   .agent-user-bubble,
   .agent-shell [role="alert"] {
     overflow-wrap: anywhere;
+  }
+}
+
+.studio-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: oklch(10% 0 0 / .46);
+  -webkit-backdrop-filter: blur(7px);
+  backdrop-filter: blur(7px);
+  /* Fades as the drawer is swiped away (Base UI sets the progress, 0 to 1). */
+  opacity: calc(1 - var(--drawer-swipe-progress, 0));
+  transition: opacity .2s var(--studio-ease);
+}
+.studio-drawer-backdrop[data-swiping] { transition: none; }
+.studio-drawer-backdrop[data-starting-style],
+.studio-drawer-backdrop[data-ending-style] {
+  opacity: 0;
+}
+/* Base UI Drawer's viewport: where a swipe is read. It covers the screen while open; a tap beside the drawer still closes it. */
+.studio-drawer-viewport {
+  position: fixed;
+  inset: 0;
+  z-index: 41;
+}
+.studio-drawer-viewport[hidden] {
+  display: none;
+}
+.studio-drawer {
+  position: fixed;
+  inset-block: 0;
+  left: 0;
+  z-index: 41;
+  display: flex;
+  width: min(86vw, 300px);
+  height: 100svh;
+  padding: max(6px, env(safe-area-inset-top)) 0 max(6px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
+  outline: none;
+  /* Follows the finger while it is swiped left; snaps back, or slides out, when let go. */
+  transform: translateX(var(--drawer-swipe-movement-x, 0px));
+  transition: translate .24s var(--studio-ease), opacity .2s var(--studio-ease), transform .24s var(--studio-ease);
+  touch-action: pan-y;
+}
+.studio-drawer[data-swiping] {
+  transition: none;
+}
+.studio-drawer[hidden] {
+  display: none;
+}
+.studio-drawer[data-starting-style],
+.studio-drawer[data-ending-style] {
+  translate: -100% 0;
+  opacity: 0;
+}
+.studio-drawer > .studio-sidebar {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .studio-drawer-backdrop,
+  .studio-drawer {
+    transition: none;
   }
 }
 
@@ -470,85 +513,15 @@
   .t-msg-dot { animation: none; opacity: .6; }
 }
 
-/* ---------- Agent page: the "Untitled blend" gradient under frosted glass ----------
-   Only the agent view. The colour roles are re-pointed here, so every bg-card,
-   ring and text colour inside picks up the sky without touching the components. */
-/* #root: refine.css paints every #root > div with the page colour. */
-#root > .studio-shell[data-mode="agent"] {
-  background: #1c1c1c url("/backgrounds/agent-blend.jpg") center / cover no-repeat;
-  --glass-blur: blur(14px) saturate(1.25);
-  /* Glass is the card colour let through; ink, accent and the pill come from the palette as they are. */
-  --background: color-mix(in srgb, var(--pal-card) 55%, transparent);
-  --card: color-mix(in srgb, var(--pal-card) 42%, transparent);
-  --popover: var(--pal-card);
-  --muted: color-mix(in srgb, var(--pal-card) 38%, transparent);
-  --accent: color-mix(in srgb, var(--pal-card) 50%, transparent);
-  --secondary: color-mix(in srgb, var(--pal-card) 50%, transparent);
-  --border: var(--pal-glass-edge);
-  --input: var(--pal-glass-edge);
-  --nav-hover: color-mix(in srgb, var(--pal-card) 45%, transparent);
-  --bubble-received: color-mix(in srgb, var(--pal-card) 50%, transparent);
-  --color-hairline: var(--pal-glass-edge);
-  --color-paper-white: color-mix(in srgb, var(--pal-card) 32%, transparent);
-  --studio-line: var(--pal-glass-edge);
-  --studio-card: 0 0 0 1px var(--pal-glass-edge), 0 10px 30px -18px var(--pal-glass-shade);
-  --studio-ring: 0 0 0 1px var(--pal-glass-edge);
-  --studio-ring-hover: 0 0 0 1px var(--pal-line-secondary);
-  --studio-fill: color-mix(in srgb, var(--pal-card) 35%, transparent);
-  --surface: color-mix(in srgb, var(--pal-card) 50%, transparent);
-  --surface-muted: color-mix(in srgb, var(--pal-card) 72%, transparent);
-  --control-track: color-mix(in srgb, var(--pal-card) 50%, transparent);
-}
-
-/* Status pills: glass, not solid white. */
-.studio-shell[data-mode="agent"] .tone { --surface: color-mix(in srgb, var(--pal-card) 55%, transparent); }
-/* Labels on pictures keep a near-solid ground so they read on any photo. */
-.studio-shell[data-mode="agent"] .photo-tag { background: color-mix(in srgb, var(--pal-card) 88%, transparent); }
-/* Filled buttons take the Send colour: Arc's uses the page colour, which is glass here. */
-.studio-shell[data-mode="agent"] [class*="_primary_"] {
-  border-color: var(--primary);
-  background: var(--primary);
-  color: var(--primary-foreground);
-}
-/* An outlined button that is off reads fainter than one that is on, not brighter. */
-.studio-shell[data-mode="agent"] [class*="_secondary_"]:disabled {
-  background: color-mix(in srgb, var(--pal-card) 22%, transparent);
-  color: var(--color-stone);
-}
-
 /* The agent view has no right panel: let the chat pane take that column too. */
-@media (width >= 700px) {
+@media (width >= 768px) and (height >= 500px) {
   #root > .studio-shell[data-mode="agent"] > #studio-main { grid-column: 2 / -1; }
 }
 
-/* The chat column gets its own pane so text never sits straight on the photo. */
-.studio-shell[data-mode="agent"] .agent-shell {
-  padding: .875rem 1rem 1rem;
-  border-radius: var(--radius-cards);
-  background: color-mix(in srgb, var(--pal-card) 30%, transparent);
-  box-shadow: var(--studio-card);
-  /* Only a light blur here, so the sky's dither lens (SkyDither) still reads through the big pane. */
-  -webkit-backdrop-filter: blur(3px) saturate(1.15);
-  backdrop-filter: blur(3px) saturate(1.15);
-}
-
-@media (width < 700px) {
-  .studio-shell[data-mode="agent"] .agent-shell { padding: .625rem .5rem .5rem; }
-}
-
-/* ponytail: one blur list; nested panes blur twice, fine at this count. */
-.studio-shell[data-mode="agent"] :is(.studio-sidebar, .bg-card, .agent-reasoning, .agent-scroll-end, .agent-user-bubble) {
+/* Chat-only blurred surfaces (shared .studio-sidebar, .bg-card, .studio-pane live in glass.css). */
+.studio-shell[data-mode="agent"] :is(.agent-composer, .agent-reasoning, .agent-scroll-end, .agent-user-bubble) {
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
-}
-
-/* Browsers without backdrop-filter get a more solid pane so text keeps its contrast. */
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .studio-shell[data-mode="agent"] {
-    --card: color-mix(in srgb, var(--pal-card) 78%, transparent);
-    --muted: color-mix(in srgb, var(--pal-card) 70%, transparent);
-  }
-  .studio-shell[data-mode="agent"] .agent-shell { background: color-mix(in srgb, var(--pal-card) 60%, transparent); }
 }
 
 /* ---------- Composer: one glass box, no box inside it ---------- */
@@ -561,10 +534,13 @@
   transition: background-color .2s, box-shadow .2s;
 }
 
-/* Focus shows on the whole box, since the field has no border of its own. */
+/* Focus shows on the whole box, since the field has no border of its own: the app's 2px accent outline. */
 .studio-shell[data-mode="agent"] .agent-composer:focus-within {
   background: color-mix(in srgb, var(--pal-card) 64%, transparent);
-  box-shadow: 0 0 0 1px var(--pal-glass-edge), 0 0 0 4px var(--pal-accent-soft), 0 14px 34px -22px var(--pal-glass-shade);
+}
+.agent-composer:has(textarea:focus-visible) {
+  outline: 2px solid var(--studio-accent);
+  outline-offset: 2px;
 }
 
 /* Add image: a quiet ghost button until it is pointed at. */
@@ -610,25 +586,6 @@
   opacity: 1;
 }
 
-/* SkyDither: the sky photo redrawn in WebGL, with a dither lens under the cursor.
-   It sits behind every pane (z-index -1 inside the shell's own stacking context), so the glass blurs it too.
-   Until the photo is in, the canvas stays hidden and the CSS photo shows. */
-#root > .studio-shell[data-mode="agent"] {
-  position: relative;
-  isolation: isolate;
-}
-.sky-dither {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-}
-.sky-dither:not([data-ready]) {
-  visibility: hidden;
-}
-
 /* ---------- Agent header (AgentHeader.tsx) ---------- */
 .agent-head {
   display: flex;
@@ -638,6 +595,39 @@
   gap: .75rem 1rem;
   padding-bottom: .875rem;
   border-bottom: 1px solid var(--studio-line);
+}
+.agent-head-meta {
+  display: contents;
+}
+@media (width < 768px), (height < 500px) {
+  .agent-head {
+    gap: .5rem .625rem;
+    padding-bottom: .625rem;
+  }
+  /* Phones: name and status only, so the chat keeps the room (36px avatar, set in AgentHeader). */
+  .agent-head-sub {
+    display: none;
+  }
+  .agent-head-meta {
+    display: flex;
+    flex-basis: 100%;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+  }
+  /* Typing, with the keyboard up: the status capsule and the offline notice step aside; the hint under the
+     message box still says when Sunday is offline. */
+  .studio-shell:has(.agent-textarea:focus) :is(.agent-head-meta, .agent-notice) {
+    display: none;
+  }
+}
+/* Until the animated avatar has loaded (LazyBotAvatar): a quiet circle of the same size. */
+.agent-bot-placeholder {
+  display: inline-block;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--pal-accent-soft);
 }
 /* Status as a colour, never as an outline: green online, amber checking, coral offline. */
 .agent-dot {
@@ -685,6 +675,34 @@
 }
 .agent-notice:not(:has(button)) { padding-block: .5rem; }
 .agent-notice code { font-family: var(--font-mono); font-size: .95em; color: var(--foreground); }
+/* Setup steps: closed, a link-like summary on the same row; open, the steps take a row of their own. */
+.agent-notice:has(.agent-notice-setup[open]) { border-radius: var(--radius-cards); }
+.agent-notice-setup > summary { cursor: pointer; padding-inline: .25rem; text-decoration: underline; text-underline-offset: 2px; }
+.agent-notice-setup > summary:hover { color: var(--foreground); }
+.agent-notice-setup[open] { flex-basis: 100%; order: 1; padding-bottom: .375rem; }
+.agent-notice-setup > p { margin-top: .375rem; }
+/* Reconnect is the banner's main action: outlined, so it outranks the underlined "Setup steps". */
+.agent-notice .agent-reconnect { border: 1px solid color-mix(in srgb, var(--foreground) 18%, transparent); background: color-mix(in srgb, var(--foreground) 6%, transparent); }
+/* Narrow phones: the message gets the first row, Reconnect and Setup steps the next. */
+@media (width < 480px) {
+  .agent-notice { border-radius: var(--radius-cards); }
+  .agent-notice > p { flex-basis: calc(100% - 1.125rem); }
+}
+/* Phones: room under the starters so "Add key" can scroll clear of the fade above the message box.
+   ponytail: fixed message-box height (~7rem); measure it with a ResizeObserver if the box grows much. */
+@media (width < 768px), (height < 500px) {
+  .agent-welcome { margin-bottom: calc(7rem + 16px); }
+}
+/* The welcome card's small text, lifted to pass 4.5:1 on the dark card (light theme sets its own below). */
+.agent-welcome :is(.agent-eyebrow, .agent-starter-note) { color: var(--pal-ink-secondary); }
+/* A starter that needs a key is drawn, not filled: dashed and see-through, with a lock, so it reads apart in greyscale too. */
+.agent-welcome .agent-starter:disabled {
+  border-style: dashed;
+  border-color: color-mix(in srgb, currentColor 45%, transparent);
+  background: transparent;
+  box-shadow: none;
+  cursor: not-allowed;
+}
 /* The count on Agent library: a small capsule, like the header's. */
 .agent-count {
   min-width: 1.5rem;
@@ -722,50 +740,7 @@
   color: var(--foreground);
 }
 
-/* ---------- Light theme: flat canvas, solid cards ----------
-   Dark keeps the gradient and glass above. Light has no picture: #e7e8ea canvas, #f9f9f9 cards with a soft
-   layered shadow (a hairline, a contact shadow, a long faint drop), 24px corners, and a dark pill for what is active. */
-:root[data-theme="light"] {
-  --studio-card: inset 0 0 0 1px rgb(20 20 24 / .08), 0 1px 1px rgb(20 20 24 / .04), 0 16px 32px -24px rgb(20 20 24 / .34);
-  --studio-ring: inset 0 0 0 1px rgb(20 20 24 / .08);
-  --studio-ring-hover: inset 0 0 0 1px rgb(20 20 24 / .16);
-}
-:root[data-theme="light"] #root [data-slot="card"] { border-radius: 24px; }
-
-/* What is active is a dark pill, in either theme (the palette's pill turns light in dark). */
-#root :is([data-slot="navigation-menu-link"], [data-slot="navigation-menu-trigger"])[data-active] {
-  background: var(--pal-pill);
-  color: var(--pal-on-pill);
-}
-
-/* The light agent page is frosted glass over the Grainient: every pane is the card colour at about three quarters,
-   blurred and saturated, with a white top highlight and a faint outer hairline (which keeps the edge on the pale side).
-   Solid enough that the gradient tints the panes without sitting behind the text. */
-:root[data-theme="light"] #root > .studio-shell[data-mode="agent"] {
-  background: var(--pal-background);
-  --glass-blur: blur(20px) saturate(1.5);
-  --background: var(--pal-background);
-  --card: color-mix(in srgb, var(--pal-card) 74%, transparent);
-  --popover: var(--pal-card);
-  --muted: color-mix(in srgb, var(--pal-card-secondary) 80%, transparent);
-  --accent: color-mix(in srgb, var(--pal-card-secondary) 80%, transparent);
-  --secondary: color-mix(in srgb, var(--pal-card-secondary) 80%, transparent);
-  --border: var(--pal-line);
-  --input: var(--pal-line-secondary);
-  --nav-hover: color-mix(in srgb, var(--pal-card) 80%, transparent);
-  --bubble-received: color-mix(in srgb, var(--pal-card) 78%, transparent);
-  --color-hairline: var(--pal-solid-secondary);
-  /* Picture tiles inside a card stay solid, so photos and sketches sit on a clean ground. */
-  --color-paper-white: var(--pal-card);
-  --studio-line: var(--pal-line);
-  --studio-card: 0 0 0 1px rgb(20 20 24 / .05), inset 0 1px 0 rgb(255 255 255 / .9), inset 0 0 0 1px rgb(255 255 255 / .5), 0 1px 1px rgb(20 20 24 / .04), 0 18px 40px -24px rgb(20 20 24 / .3);
-  --studio-ring: inset 0 0 0 1px rgb(20 20 24 / .08);
-  --studio-ring-hover: inset 0 0 0 1px rgb(20 20 24 / .16);
-  --studio-fill: color-mix(in srgb, var(--pal-card-secondary) 80%, transparent);
-  --surface: color-mix(in srgb, var(--pal-card) 78%, transparent);
-  --surface-muted: color-mix(in srgb, var(--pal-card-secondary) 80%, transparent);
-  --control-track: var(--pal-solid-secondary);
-}
+/* ---------- Light theme: chat-specific overrides (shared light glass lives in glass.css) ---------- */
 /* The chat column itself has no pane: a blur there would smear the whole Grainient. */
 :root[data-theme="light"] .studio-shell[data-mode="agent"] .agent-shell {
   background: transparent;
@@ -773,60 +748,34 @@
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
-:root[data-theme="light"] .studio-shell[data-mode="agent"] :is(.studio-sidebar, .bg-card) { box-shadow: var(--studio-card); }
 /* Tool-call chips and other received bubbles: the shared blur list doesn't reach them. */
 :root[data-theme="light"] .studio-shell[data-mode="agent"] [data-slot="conversation-content"] {
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
 }
 /* Composer, header capsule and notices: the same glass, a touch more solid since they hold controls and type. */
-:root[data-theme="light"] .studio-shell[data-mode="agent"] :is(.agent-composer, .agent-capsule, .agent-notice) {
+:root[data-theme="light"] .studio-shell :is(.agent-composer, .agent-capsule, .agent-notice) {
   background: color-mix(in srgb, var(--pal-card) 82%, transparent);
   box-shadow: var(--studio-card);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
 }
-:root[data-theme="light"] .studio-shell[data-mode="agent"] .agent-composer { border-radius: 24px; }
-:root[data-theme="light"] .studio-shell[data-mode="agent"] .agent-composer:focus-within {
-  box-shadow: var(--studio-card), 0 0 0 4px var(--pal-accent-soft);
-}
-:root[data-theme="light"] .studio-shell[data-mode="agent"] .agent-count { background: var(--pal-accent-soft); box-shadow: none; color: var(--pal-accent-text); font-weight: 600; }
+:root[data-theme="light"] .studio-shell[data-mode="agent"] .agent-composer { border-radius: var(--radius-surface); }
 :root[data-theme="light"] .agent-composer [aria-haspopup="menu"]:is(:hover, [data-state="open"]) { background: var(--pal-card-secondary); }
 :root[data-theme="light"] .glow-idle [data-slot="button"]:disabled { background: var(--pal-card-secondary); }
 
-/* Light theme's agent backdrop: React Bits Grainient (light mode), behind every pane like SkyDither in dark. */
-.grainient-container.agent-backdrop {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-}
-
-/* Light theme buttons on the agent page (the welcome suggestions, New chat, follow-up suggestions, Open in Tools):
-   glass a little more solid than the cards, so they still read as buttons. */
-:root[data-theme="light"] .studio-shell[data-mode="agent"] :is(.agent-starter, [class*="_secondary_"]) {
-  border-color: rgb(20 20 24 / .06);
-  /* Lit from above: brighter at the top, a white highlight on the upper edge, a faint shade on the lower one. */
-  background: linear-gradient(180deg, rgb(255 255 255 / .9), rgb(255 255 255 / .62));
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / .9), inset 0 -1px 0 rgb(20 20 24 / .04), 0 1px 2px rgb(20 20 24 / .06), 0 6px 14px -10px rgb(20 20 24 / .25);
-  -webkit-backdrop-filter: blur(10px) saturate(1.6);
-  backdrop-filter: blur(10px) saturate(1.6);
-  transition: background .2s, box-shadow .2s, translate .2s var(--studio-ease);
-}
-:root[data-theme="light"] .studio-shell[data-mode="agent"] :is(.agent-starter, [class*="_secondary_"]):not(:disabled):hover {
-  background: linear-gradient(180deg, rgb(255 255 255 / 1), rgb(255 255 255 / .8));
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 1), inset 0 -1px 0 rgb(20 20 24 / .04), 0 1px 2px rgb(20 20 24 / .06), 0 10px 18px -10px rgb(20 20 24 / .3);
-  translate: 0 -1px;
-}
-@media (prefers-reduced-motion: reduce) {
-  :root[data-theme="light"] .studio-shell[data-mode="agent"] :is(.agent-starter, [class*="_secondary_"]):not(:disabled):hover { translate: none; }
-}
-/* Locked ones stay glass but flatter, so they read as unavailable. */
-:root[data-theme="light"] .studio-shell[data-mode="agent"] :is(.agent-starter, [class*="_secondary_"]):disabled {
-  background: rgb(255 255 255 / .4);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / .6);
-  /* Arc paints a disabled label in its light muted grey; the palette's muted keeps about 6:1 here. */
-  color: var(--pal-muted);
+/* Starters that need a key: no glass at all, a dashed outline instead (see the dark rule). */
+:root[data-theme="light"] .studio-shell[data-mode="agent"] .agent-starter:disabled {
+  border-color: color-mix(in srgb, currentColor 45%, transparent);
+  background: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 :root[data-theme="light"] .studio-shell[data-mode="agent"] .agent-welcome :is(.agent-starter-tag, .text-muted-foreground) { color: var(--pal-muted); }
 :root[data-theme="light"] .studio-shell[data-mode="agent"] .agent-welcome p { color: var(--pal-ink-secondary); }
+/* Phones: the header sits on the bare orange of the Grainient, so the subtitle takes the full ink.
+   #root outweighs refine.css's charcoal for muted sentences. */
+@media (width < 768px), (height < 500px) {
+  :root[data-theme="light"] #root > .studio-shell[data-mode="agent"] .agent-head-sub { color: var(--pal-ink); }
+}

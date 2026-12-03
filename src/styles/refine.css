@@ -12,15 +12,16 @@
   --studio-card: var(--shadow-subtle);
   --studio-ring: var(--shadow-subtle-2);
   --studio-ring-hover: 0 0 0 1px var(--color-ash);
-  --studio-selected: 0 0 0 1px var(--studio-accent);
+  /* Selected is the active pill's ink, never the accent: that colour is for focus. */
+  --studio-selected: 0 0 0 1px var(--pal-pill);
   /* Around a picture, with a gap so the ring shows against any image. */
-  --studio-selected-image: 0 0 0 2px var(--card), 0 0 0 3.5px var(--studio-accent);
+  --studio-selected-image: 0 0 0 2px var(--card), 0 0 0 4px var(--pal-pill);
 }
 
 /* ---------- Surface system ---------- */
 #root > div { background: var(--background); }
-#root [data-slot="card"] { box-shadow: var(--studio-card); }
-#root [data-slot="separator"] { background: var(--studio-line); }
+:is(#root, .studio-drawer) [data-slot="card"] { box-shadow: var(--studio-card); }
+:is(#root, .studio-drawer) [data-slot="separator"] { background: var(--studio-line); }
 #root section.border-b { border-color: var(--studio-line); }
 /* The tab rail already divides the header from the list. */
 [data-slot="card"] > [data-slot="separator"]:has(+ div > div > [role="tablist"]) { display: none; }
@@ -49,10 +50,10 @@ input, textarea { caret-color: var(--studio-accent); }
 #root *, [role="dialog"] { scrollbar-width: thin; scrollbar-color: var(--color-ash) transparent; }
 
 /* ---------- Type ---------- */
-#root :is(h1, h2, h3):not(.stamp) { letter-spacing: -.01em; }
+:is(#root, .studio-drawer) :is(h1, h2, h3):not(.stamp) { letter-spacing: -.01em; }
 #root h2.text-heading { letter-spacing: -1.5px; }
 /* Sentences are charcoal; helper text that isn't a sentence stays stone. */
-:is(#root, [role="dialog"]) p.text-muted-foreground:not(.stamp) { color: var(--color-charcoal); }
+:is(#root, [role="dialog"]) :is(p, ul).text-muted-foreground:not(.stamp) { color: var(--color-charcoal); }
 #root p, [role="dialog"] p { text-wrap: pretty; }
 #root h3, #root header p { text-wrap: balance; }
 [role="option"], section h3 span, dd { font-variant-numeric: tabular-nums; }
@@ -63,7 +64,9 @@ input, textarea { caret-color: var(--studio-accent); }
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   white-space: normal;
-  overflow-wrap: anywhere;
+  /* Between syllables, never mid-word: "Herringbone" was cut to "Herringb". */
+  overflow-wrap: normal;
+  hyphens: auto;
 }
 #root section h3.truncate { white-space: normal; }
 [role="listbox"].grid { align-items: start; }
@@ -72,16 +75,23 @@ input, textarea { caret-color: var(--studio-accent); }
 /* Portrait avatars were cropped from the centre, which cut their heads off. */
 [role="option"] img,
 section img.size-10,
-main .w-28 img { object-position: 50% 0; }
+main :is(.w-28, .slot-card) img { object-position: 50% 0; }
 
 /* ---------- Focus ---------- */
-/* Outline, not a ring: the shadows in this file would replace Tailwind's ring. */
-/* Text fields show focus with their border instead, and menu items with their highlight. */
-:is(button, a, [role="option"], [role="radio"], [role="checkbox"], [role="slider"]):focus-visible {
+/* Outline, not a ring: the shadows in this file would replace Tailwind's ring. Menu items show focus with their highlight. */
+:is(button, a, summary, [tabindex]:not([tabindex="-1"]), [role="option"], [role="radio"], [role="checkbox"], [role="slider"]):focus-visible {
   --tw-ring-shadow: 0 0 #0000;
   outline: 2px solid var(--studio-accent);
   outline-offset: 2px;
 }
+/* Text fields too, the same 2px outline everywhere: on the field, or on the shell around a search or key field.
+   The message box has no border of its own, so chat.css draws it on the whole box. */
+:is(#root, [role="dialog"]) input:not([type="radio"], [type="checkbox"]):focus-visible,
+:is(#root, [role="dialog"]) [class*="_shell_"]:has(> input:focus-visible) {
+  outline: 2px solid var(--studio-accent);
+  outline-offset: 2px;
+}
+:is(#root, [role="dialog"]) [class*="_shell_"] > input:focus-visible { outline: none; }
 
 [role="tab"][data-pointer]:focus-visible { outline: none; }
 
@@ -90,11 +100,12 @@ main .w-28 img { object-position: 50% 0; }
 
 /* ---------- Toolbar ---------- */
 main > [role="toolbar"] { box-shadow: var(--studio-card); }
+main > [role="toolbar"] > [data-slot="button"] { border-radius: var(--radius-pills); }
 main > [role="toolbar"] > [aria-pressed="true"],
-main > [role="toolbar"] > [aria-pressed="true"]:hover { background: var(--card); color: var(--foreground); box-shadow: inset var(--studio-selected); }
+main > [role="toolbar"] > [aria-pressed="true"]:hover { background: var(--pal-pill); color: var(--pal-on-pill); box-shadow: none; }
 main > [role="toolbar"] > .text-xs { border-radius: var(--radius-pills); }
-main > [role="toolbar"] > .bg-secondary { background: var(--studio-fill); font-family: var(--font-geist-mono); }
-main > [role="toolbar"] > .bg-secondary:hover { background: var(--color-hairline); }
+main > [role="toolbar"] > .font-mono { background: var(--studio-fill); }
+main > [role="toolbar"] > .font-mono:hover { background: var(--surface-muted); }
 
 /* ---------- Lists ---------- */
 [role="option"] { transition: background-color .16s, box-shadow .16s; }
@@ -102,8 +113,13 @@ main > [role="toolbar"] > .bg-secondary:hover { background: var(--color-hairline
 [role="option"]:hover { background: var(--studio-fill); }
 [role="option"][data-selected] { background: var(--card); box-shadow: inset var(--studio-selected); }
 [role="option"] img { box-shadow: 0 0 0 1px rgb(0 0 0 / .08); }
-[role="option"] > .size-9 { background: var(--studio-fill); transition: background-color .2s, color .2s; }
-[role="option"][data-selected] > .size-9 { background: var(--color-obsidian); color: var(--color-pure-white); }
+
+/* Sidebar Tools list: glass selection card + capsule icon badge, no red border. */
+.studio-shell .tool-nav > [role="option"] { border-radius: var(--radius-control); padding: .375rem .5rem; }
+.studio-shell .tool-nav > [role="option"][data-selected] { background: var(--card); box-shadow: var(--studio-ring); }
+:root[data-theme="light"] .studio-shell .tool-nav > [role="option"][data-selected] { box-shadow: var(--studio-ring-hover); }
+.studio-shell .tool-nav .tool-nav-badge { background: var(--studio-fill); box-shadow: inset 0 0 0 1px var(--studio-line); transition: background-color .2s, color .2s; }
+.studio-shell .tool-nav > [role="option"][data-selected] .tool-nav-badge { background: var(--pal-pill); color: var(--pal-on-pill); box-shadow: none; }
 
 /* Thumbnails: the ring hugs the picture and leaves its name alone. */
 [role="listbox"].grid > [role="option"],
@@ -112,9 +128,23 @@ main > [role="toolbar"] > .bg-secondary:hover { background: var(--color-hairline
 [role="listbox"].grid > :hover img { box-shadow: var(--studio-ring-hover); }
 [role="listbox"].grid > [data-selected] img,
 [role="listbox"].grid > [data-selected]:hover img { box-shadow: var(--studio-selected-image); }
-[role="listbox"].grid > [role="option"] { color: var(--muted-foreground); gap: .375rem; }
+[role="listbox"].grid > [role="option"] { color: var(--foreground); gap: .375rem; }
 [role="listbox"].grid > :is(:hover, [data-selected]) { color: var(--foreground); }
 [role="listbox"].grid > [data-selected] { font-weight: 500; }
+/* Selected also carries a check in the pill's colours, so it never reads as the accent focus outline. */
+[role="listbox"].grid > [data-selected]::before,
+[role="listbox"].grid > [data-selected]::after {
+  content: "";
+  position: absolute;
+  top: .5rem; left: .5rem;
+  width: 1.125rem; height: 1.125rem;
+  border-radius: 50%;
+}
+[role="listbox"].grid > [data-selected]::before { background: var(--pal-pill); box-shadow: 0 0 0 1.5px var(--pal-card); }
+[role="listbox"].grid > [data-selected]::after {
+  background: var(--pal-on-pill);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / .6875rem no-repeat;
+}
 
 /* ---------- Choices ---------- */
 /* The focus outline belongs to the row: its radio is invisible. */
@@ -128,8 +158,6 @@ label:has(> input[type="radio"]:focus-visible) { outline: 2px solid var(--studio
 [role="option"] > .dot-warn { background: var(--card); box-shadow: 0 0 0 1.5px var(--color-obsidian); }
 [role="option"] > .dot-blocked { background: var(--color-obsidian); box-shadow: 0 0 0 2px var(--card); }
 
-main form:has(textarea) { box-shadow: var(--studio-card); transition: box-shadow .2s; }
-main form:has(textarea):focus-within { box-shadow: 0 0 0 1px var(--studio-accent); }
 main form .bg-muted:has(> button) { background: var(--studio-fill); }
 main figure { box-shadow: var(--studio-card); }
 main figure img { animation: studio-reveal .35s var(--studio-ease); }
@@ -154,13 +182,22 @@ main figure img { animation: studio-reveal .35s var(--studio-ease); }
 .tone-blocked { background: var(--color-obsidian); color: var(--color-pure-white); }
 .tone-blocked * { color: inherit; }
 main header > span.bg-muted { border-radius: var(--radius-pills); background: var(--card); color: var(--color-charcoal); box-shadow: var(--studio-ring); white-space: nowrap; }
-/* Errors. Inverted, so they stand out without red. */
-.notice { --danger: var(--color-pure-white); --text-secondary: var(--color-hairline); border-color: transparent; background: var(--color-obsidian); color: var(--color-pure-white); }
+/* Errors: a glass banner with a status dot, like the Agent's offline notice. The words say what failed. */
+.notice { --text-secondary: var(--muted-foreground); align-items: start; gap: .625rem; padding: .5rem .875rem; border-color: transparent; border-radius: var(--radius-cards); background: var(--muted); color: var(--foreground); box-shadow: inset 0 0 0 1px var(--studio-line); }
+/* A pill while it is one line; with details, or on a phone where it wraps, a card. */
+@media (width >= 480px) { .notice:not(:has([class*="_description_"])) { border-radius: var(--radius-pills); } }
+.notice > [class*="_icon_"] { width: .5rem; height: .5rem; margin: .375rem .125rem 0; border-radius: 50%; background: var(--pal-accent); box-shadow: 0 0 0 3px var(--pal-accent-soft); }
+.notice > [class*="_icon_"] > * { display: none; }
+:root[data-theme="light"] .studio-shell .notice { background: color-mix(in srgb, var(--pal-card) 82%, transparent); box-shadow: var(--studio-card); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
 /* Labels on top of pictures. */
 .photo-tag { border-radius: var(--radius-nav); padding: .0625rem .375rem; background: var(--card); color: var(--color-obsidian); box-shadow: 0 0 0 1px rgb(0 0 0 / .08); }
-#root ul.list-disc li::marker { color: var(--color-smoke); }
+#root ul.list-disc li::marker { color: var(--pal-muted); }
 
 /* ---------- Rights panel ---------- */
+/* Slightly denser dark glass so small text and metadata keep >=4.5:1 over the coral corner of the backdrop. */
+.studio-shell .studio-rights { background: color-mix(in srgb, var(--pal-card) 68%, transparent); }
+:root[data-theme="light"] .studio-shell .studio-rights { background: var(--card); }
+.studio-shell .studio-rights :is(dt, p.stamp).text-muted-foreground { color: var(--color-charcoal); }
 /* Give titles the full row; the status badge sits under them. */
 section > div:has(> img.size-10) { flex-wrap: wrap; row-gap: .375rem; }
 section img.size-10 { flex-shrink: 0; }
@@ -168,9 +205,6 @@ section img.size-10 + div { flex: 1 1 calc(100% - 4rem); }
 section img.size-10 ~ span { margin-inline-start: 3.125rem; }
 
 /* ---------- Canvas ---------- */
-main form:has(textarea) { width: min(100%, 560px); }
-main div:has(> form textarea) { width: 100%; display: flex; justify-content: center; }
-
 section[aria-label="Result"] > div:first-child { place-items: center; }
 /* Hug the finished image, so no shape gets letterboxed or cropped. */
 section[aria-label="Result"] .relative:has(> img) { width: auto; aspect-ratio: auto; }
@@ -179,19 +213,27 @@ section[aria-label="Result"] .relative:has(> p) {
   width: 100cqw;
   height: 100cqh;
   align-content: center;
-  background: var(--card);
+  background: color-mix(in srgb, var(--pal-card) 35%, transparent);
   box-shadow: none;
-  border: 1px dashed var(--color-ash);
+  border: 1px dashed color-mix(in srgb, var(--pal-ink) 24%, transparent);
+}
+:root[data-theme="light"] section[aria-label="Result"] .relative:has(> p) {
+  border-radius: var(--radius-surface);
+  background: var(--card);
 }
 section[aria-label="Result"] .relative > p { text-wrap: balance; }
 section[aria-label="Result"] .relative:has(> p)::before {
   content: "";
   width: 1.75rem; height: 1.75rem;
   margin-bottom: .75rem;
-  background: var(--color-graphite);
+  background: var(--pal-muted);
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='3' width='18' height='18' rx='3'/%3E%3Ccircle cx='9' cy='9' r='2'/%3E%3Cpath d='m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21'/%3E%3C/svg%3E") center / contain no-repeat;
 }
-main .w-28 img { box-shadow: var(--studio-ring); }
+.studio-shell .slot-card .slot-empty {
+  border-color: color-mix(in srgb, var(--pal-ink) 24%, transparent);
+  background: var(--studio-fill);
+}
+main :is(.w-28, .slot-card) img { box-shadow: var(--studio-ring); }
 main div:has(> section[aria-label="Result"]) > svg {
   box-sizing: border-box;
   width: 1.75rem; height: 1.75rem; padding: .375rem;
@@ -225,7 +267,7 @@ section[aria-busy="true"] .result-frame::after {
 #root > div { min-width: 0; }
 
 /* With a single input, point at its picture instead of the empty middle. */
-@media (width >= 700px) {
+@media (width >= 768px) and (height >= 500px) {
   main div:has(> .w-28:only-child) + svg { align-self: flex-start; margin-top: 5.125rem; }
 }
 @media (width >= 1280px) {
@@ -246,12 +288,17 @@ section[aria-busy="true"] .result-frame::after {
     height: auto;
     min-height: 100svh;
   }
-  #root > div > :last-child { grid-column: 1 / -1; }
+  #root > div > :is(.studio-rights, :last-child) { grid-column: 1 / -1; }
 }
-/* Phone: one column; the sidebar keeps the mode switch on top. */
-@media (width < 700px) {
+/* Phone: one column; the sidebar lives in a drawer. */
+@media (width < 768px), (height < 500px) {
   #root > div { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; }
-  #root > div > .studio-sidebar { max-height: 480px; }
+  /* Tool workspace + RightsPanel stack and scroll together instead of squeezing the workspace into 1fr. */
+  #root > .studio-shell[data-mode="tools"]:has(.tool-page) {
+    height: auto;
+    min-height: 100svh;
+    grid-template-rows: auto auto;
+  }
   main > [role="toolbar"] { max-width: 100%; gap: 0; overflow-x: auto; }
   main > [role="toolbar"] > * { flex-shrink: 0; margin-inline: 0; }
   main > [role="toolbar"] > .text-xs { gap: .125rem; padding-inline: .375rem; }
@@ -263,12 +310,85 @@ section[aria-busy="true"] .result-frame::after {
   main div:has(> section[aria-label="Result"]) > div { flex-direction: row; }
   main div:has(> section[aria-label="Result"]) > svg { rotate: 90deg; }
   section[aria-label="Result"] > div:first-child { flex: none; height: 440px; }
+  /* Nothing to show yet: a short placeholder, so the slots and the run button fit on the first screen. */
+  section[aria-label="Result"][data-empty] > div:first-child { height: 7rem; }
 }
 
-/* ---------- Tools: quiet controls ---------- */
-/* Ghost buttons get a visible fill on hover against the grey page, and no box when pressed. */
+/* ---------- Tools: glass controls & quiet buttons ---------- */
+/* Inputs, selects, chips and the mask brush slider read from the glass control tokens. */
+.studio-shell .tool-page input[class*="_input_"] {
+  border-color: var(--input);
+  background: var(--surface);
+}
+.studio-shell .tool-page input[class*="_input_"]:hover:not(:disabled, [aria-invalid="true"]) {
+  border-color: var(--pal-line-secondary);
+  background: var(--surface-muted);
+}
+.studio-shell .tool-page input[class*="_input_"]:focus-visible { border-color: var(--pal-line-secondary); }
+.studio-shell .tool-page [role="combobox"] {
+  border-color: var(--input);
+  background: var(--surface);
+}
+.studio-shell .tool-page [role="combobox"]:hover:not([data-disabled]) {
+  border-color: var(--pal-line-secondary);
+  background: var(--surface-muted);
+}
+.studio-shell .tool-page [role="combobox"]:is(:active:not([data-disabled]), [data-state="open"]) {
+  border-color: var(--pal-line-secondary);
+  background: var(--surface-muted);
+}
+.studio-shell .tool-page [data-chip] { color: var(--color-charcoal); }
+.studio-shell .tool-page [data-chip] [class*="_surface_"] {
+  border-color: var(--input);
+  background: var(--surface);
+}
+.studio-shell .tool-page [data-chip]:hover:not([aria-pressed="true"]) { color: var(--foreground); }
+.studio-shell .tool-page [data-chip]:hover:not([aria-pressed="true"]) [class*="_surface_"] {
+  border-color: var(--pal-line-secondary);
+  background: var(--surface-muted);
+}
+.studio-shell .tool-page [data-chip][aria-pressed="true"] {
+  --accent-strong: var(--pal-on-pill);
+  color: var(--pal-on-pill);
+}
+.studio-shell .tool-page [data-chip][aria-pressed="true"] [class*="_surface_"],
+.studio-shell .tool-page [data-chip][aria-pressed="true"]:hover [class*="_surface_"] {
+  border-color: transparent;
+  background: var(--pal-pill);
+}
+.studio-shell .tool-page .mask-brush {
+  --control-fill: var(--pal-pill);
+  --control-thumb: var(--pal-card);
+  --control-thumb-shadow: 0 0 0 1px var(--pal-pill);
+}
+.studio-shell .tool-page .mask-brush [class*="_header_"] > span {
+  font-family: var(--font-geist-mono);
+  font-size: var(--text-eyebrow);
+  line-height: 1.5;
+  font-weight: 400;
+  letter-spacing: .071em;
+  text-transform: uppercase;
+  color: var(--color-charcoal);
+}
+.studio-shell .tool-page .mask-brush [class*="_track_"] {
+  background: var(--control-track);
+  box-shadow: inset 0 0 0 1px var(--studio-line);
+}
+
+/* Ghost buttons get a visible fill on hover against the glass pane, and no box when pressed. */
 .quiet:hover:not(:disabled),
 .quiet[aria-pressed="true"]:hover:not(:disabled) { background: var(--studio-fill); color: var(--foreground); }
 .quiet[aria-pressed="true"] { border-color: transparent; color: var(--foreground); }
-/* A primary action that can't run yet: a flat grey with readable text, not a faded black. */
-.run-button:disabled:not([aria-busy="true"]) { opacity: 1; border-color: transparent; background: var(--color-hairline); color: var(--color-stone); }
+/* A primary action that can't run yet: glass pill with readable text, clearly apart from the active fill. */
+.studio-shell .run-button:disabled:not([aria-busy="true"]) {
+  opacity: 1;
+  border-color: transparent;
+  background: color-mix(in srgb, var(--pal-card) 68%, transparent);
+  box-shadow: inset 0 0 0 1px var(--pal-line-secondary);
+  color: var(--color-charcoal);
+}
+:root[data-theme="light"] .studio-shell .run-button:disabled:not([aria-busy="true"]) {
+  background: var(--pal-solid-secondary);
+  box-shadow: inset 0 0 0 1px var(--pal-line);
+  color: var(--pal-muted);
+}

@@ -29,7 +29,7 @@ export function StepBadge({ status, children }: { status: StatusMarkStatus; chil
   return <Badge tone={TONE[tone].tone} icon={<Mark status={status} />} pill outline className={cn("w-fit stamp tone", `tone-${tone}`)}>{children}</Badge>
 }
 
-/** An error. Inverted, so it stands out without red. */
+/** An error: a glass banner with a status dot (see `.notice` in refine.css); the title says what failed. */
 export function Notice({ title, children, className }: { title: string; children?: string; className?: string }) {
   return <Alert tone="danger" title={title} className={cn("notice", className)}>{children}</Alert>
 }

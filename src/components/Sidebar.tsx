@@ -34,6 +34,9 @@ interface Props {
   tools: ReactNode
   agent?: ReactNode
   settings: ReactNode
+  close?: ReactNode
+  /** The Agent / Tools / History switch. Off in the phone drawer, where the tab bar does it. */
+  nav?: boolean
 }
 
 export function Sidebar({
@@ -50,13 +53,15 @@ export function Sidebar({
   tools,
   agent,
   settings,
+  close,
+  nav = true,
 }: Props) {
   // With an icon, the tab shows only the icon; the label stays its accessible name and its tooltip.
   const modeLink = (value: Mode, label: string, icon?: ReactNode) => (
     <NavigationMenuItem>
       <NavigationMenuLink render={<button type="button" />} active={mode === value} closeOnClick
         aria-label={icon ? label : undefined} title={icon ? label : undefined}
-        className={icon ? "size-9 justify-center px-0" : "h-9 px-3 font-medium"} onClick={() => onModeChange(value)}>
+        className={icon ? "size-9 justify-center px-0 pointer-coarse:size-11" : "h-9 px-3 font-medium pointer-coarse:h-11"} onClick={() => onModeChange(value)}>
         {icon ?? label}
       </NavigationMenuLink>
     </NavigationMenuItem>
@@ -64,9 +69,10 @@ export function Sidebar({
   return (
     <Card className="studio-sidebar gap-0 py-0">
       <div className="flex flex-col gap-3 p-4">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2">
           <BloomLogo className="size-6 text-carbon" />
           {settings}
+          {close}
         </div>
         <div className="min-w-0">
           <h1 className="text-sm font-medium">Bloom++</h1>
@@ -76,12 +82,13 @@ export function Sidebar({
         </div>
       </div>
       <Separator />
+      {nav && <>
       <NavigationMenu aria-label="Sidebar" align="center" className="w-full max-w-none flex-none p-3">
         <NavigationMenuList className="justify-between">
           {modeLink("agent", "Agent")}
           <NavigationMenuItem>
             <NavigationMenuTrigger data-active={mode === "tools" ? "" : undefined} aria-current={mode === "tools" ? "page" : undefined}
-              className="data-active:bg-muted/50" onClick={() => onModeChange("tools")}>
+              className="data-active:bg-muted/50 pointer-coarse:h-11" onClick={() => onModeChange("tools")}>
               Tools
             </NavigationMenuTrigger>
             <NavigationMenuContent>
@@ -100,6 +107,7 @@ export function Sidebar({
         </NavigationMenuList>
       </NavigationMenu>
       <Separator />
+      </>}
       <div className="flex min-h-0 flex-1 flex-col">
         {mode === "history" && <div className="flex min-h-0 flex-1 flex-col gap-2 p-2">
           <div className="shrink-0 [&_label]:sr-only">
@@ -111,7 +119,7 @@ export function Sidebar({
               onValueChange={onQueryChange}
             />
           </div>
-          <HistoryList entries={entries} selectedId={selectedId} onSelect={onSelect} />
+          <HistoryList entries={entries} selectedId={selectedId} onSelect={onSelect} searching={query.trim() !== ""} />
         </div>}
         {mode === "tools" && <div className="scroll-fade flex min-h-0 flex-1 flex-col overflow-y-auto p-2">{tools}</div>}
         {mode === "agent" && <div className="scroll-fade flex min-h-0 flex-1 flex-col overflow-y-auto p-2">{agent}</div>}
@@ -120,7 +128,7 @@ export function Sidebar({
   )
 }
 
-function HistoryList({ entries, selectedId, onSelect }: Pick<Props, "entries" | "selectedId" | "onSelect">) {
+function HistoryList({ entries, selectedId, onSelect, searching }: Pick<Props, "entries" | "selectedId" | "onSelect"> & { searching: boolean }) {
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
       {entries.length > 0 ? (
@@ -137,7 +145,7 @@ function HistoryList({ entries, selectedId, onSelect }: Pick<Props, "entries" | 
         </Listbox>
       ) : (
         <p role="status" className="p-2 text-xs text-muted-foreground">
-          No images match this search.
+          {searching ? "No images match this search." : "No saved images yet."}
         </p>
       )}
     </div>

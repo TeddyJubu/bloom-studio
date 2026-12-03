@@ -1,4 +1,4 @@
-import { useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Settings } from "lucide-react"
 import HoldButton from "@/components/reactbits/HoldButton"
 import { Button, buttonVariants } from "@/components/ui/button"
@@ -22,10 +22,13 @@ interface Props {
   deleteDisabledReason: string
   me: Me | null
   onOpen: () => void
+  /** Bumped to open the dialog with the fal.ai key field focused. */
+  openFalRequest?: number
 }
 
-export function SettingsDialog({ onSave, onDeleteImages, canDelete, deleteDisabledReason, me, onOpen }: Props) {
+export function SettingsDialog({ onSave, onDeleteImages, canDelete, deleteDisabledReason, me, onOpen, openFalRequest = 0 }: Props) {
   const [open, setOpen] = useState(false)
+  const focusFal = useRef(false)
   const [keys, setKeys] = useState(readApiKeys)
   const [error, setError] = useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -58,15 +61,33 @@ export function SettingsDialog({ onSave, onDeleteImages, canDelete, deleteDisabl
     }
   }
 
+  const changeOpen = (o: boolean) => {
+    if (deleting) return
+    setOpen(o)
+    setConfirmDelete(false)
+    if (o) { onOpen(); setKeys(readApiKeys()); setError(null); setDeleteError(null); setDeleteDone(false) }
+  }
+  const changeOpenRef = useRef(changeOpen)
+  changeOpenRef.current = changeOpen
+  useEffect(() => {
+    if (!openFalRequest) return
+    focusFal.current = true
+    changeOpenRef.current(true)
+  }, [openFalRequest])
+
   return (
-    <Dialog open={open} onOpenChange={(o) => {
-      if (deleting) return
-      setOpen(o)
-      setConfirmDelete(false)
-      if (o) { onOpen(); setKeys(readApiKeys()); setError(null); setDeleteError(null); setDeleteDone(false) }
-    }}>
+    <Dialog open={open} onOpenChange={changeOpen}>
       <DialogTrigger aria-label="Settings" className={cn(buttonVariants({ variant: "ghost", size: "icon-sm" }), "ml-auto")}><Settings /></DialogTrigger>
-      <DialogContent title="Settings" description="API keys for models and stock photos.">
+      <DialogContent
+        title="Settings"
+        description="API keys for models and stock photos."
+        onOpenAutoFocus={(e) => {
+          if (!focusFal.current) return
+          focusFal.current = false
+          const field = (e.target as HTMLElement).querySelector<HTMLInputElement>('input[name="fal-api-key"]')
+          if (field) { e.preventDefault(); field.focus() }
+        }}
+      >
         <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); save() }}>
           {me && (
             <p role="status" className="text-sm">

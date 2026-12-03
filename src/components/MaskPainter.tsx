@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useId, useRef, useState, type PointerEvent } from "react"
+import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react"
 import { Trash2, Undo2 } from "lucide-react"
+import { Slider } from "@/components/arc/slider/slider"
 import { Button } from "@/components/ui/button"
 
 const MAX_UNDO = 20
@@ -32,7 +33,6 @@ export function MaskPainter({ src, label, onMask }: MaskPainterProps) {
   const [brushSize, setBrushSize] = useState(32)
   const [undoCount, setUndoCount] = useState(0)
   const [inked, setInked] = useState(false)
-  const sliderId = useId()
 
   const syncSize = useCallback((): boolean => {
     const img = imgRef.current
@@ -167,7 +167,7 @@ export function MaskPainter({ src, label, onMask }: MaskPainterProps) {
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="relative w-fit max-w-full overflow-hidden rounded-2xl bg-muted ring-1 ring-foreground/10">
+      <div className="relative w-fit max-w-full overflow-hidden rounded-2xl bg-muted shadow-(--studio-card)">
         <img
           ref={imgRef}
           src={src}
@@ -179,7 +179,7 @@ export function MaskPainter({ src, label, onMask }: MaskPainterProps) {
         <canvas
           ref={canvasRef}
           aria-label={label ?? "Brush over what to remove"}
-          className="absolute inset-0 size-full touch-none cursor-crosshair text-primary opacity-50"
+          className="absolute inset-0 size-full touch-none cursor-crosshair text-(--pal-accent) opacity-55"
           onPointerDown={startStroke}
           onPointerMove={moveStroke}
           onPointerUp={finishStroke}
@@ -188,23 +188,17 @@ export function MaskPainter({ src, label, onMask }: MaskPainterProps) {
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <div className="flex min-w-fit flex-1 items-center gap-2.5">
-          <label htmlFor={sliderId} className="stamp shrink-0 text-muted-foreground">
-            Brush
-          </label>
-          <input
-            id={sliderId}
-            type="range"
-            min={8}
-            max={80}
-            value={brushSize}
-            onChange={(e) => setBrushSize(Number(e.currentTarget.value))}
-            aria-label="Brush size"
-            className="h-8 w-28 min-w-20 max-w-40 flex-1 cursor-pointer accent-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
-          />
-          <span className="stamp shrink-0 tabular-nums text-muted-foreground">{brushSize} px</span>
-        </div>
-        <div className="-ml-3 flex items-center gap-1">
+        <Slider
+          label="Brush"
+          min={8}
+          max={80}
+          step={1}
+          value={brushSize}
+          onValueChange={setBrushSize}
+          format={(v) => `${v} px`}
+          className="mask-brush min-w-36 max-w-64 flex-1"
+        />
+        <div className="flex items-center gap-1">
           <Button variant="ghost" size="sm" className="quiet" aria-label="Undo stroke" disabled={undoCount === 0} onClick={undo}>
             <Undo2 aria-hidden /> Undo
           </Button>

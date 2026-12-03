@@ -7,6 +7,8 @@
 
 /* The palette follows the system setting by itself; dark: utilities stay off unless .dark is set. */
 @custom-variant dark (&:is(.dark *));
+/* Desktop layout: wide and tall enough. Phones, and phones held sideways, get the phone layout. */
+@custom-variant desk (@media (width >= 768px) and (height >= 500px));
 /* :where() keeps these at the build's specificity, so later utilities still win. */
 @custom-variant data-horizontal (&:where([data-orientation="horizontal"]));
 @custom-variant data-vertical (&:where([data-orientation="vertical"]));
@@ -104,6 +106,10 @@
   --pal-on-pill: light-dark(#f4f4f5, #141416);
   --pal-glass-edge: light-dark(rgb(255 255 255 / .55), rgb(255 255 255 / .12));
   --pal-glass-shade: light-dark(rgb(20 20 22 / .35), rgb(0 0 0 / .6));
+  /* Paper for the pictures on tool cards: light in either theme, so its ink and checks stay the light ones. */
+  --pal-paper: light-dark(#f9f9f9, #f1f0ed);
+  --pal-on-paper: #303034;
+  --pal-paper-check: #e3e3e5;
 }
 
 :root[data-theme="light"] { color-scheme: light; }

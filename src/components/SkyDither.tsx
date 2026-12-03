@@ -2,7 +2,10 @@
 // experimental HTML-in-Canvas API, which ordinary browsers don't have; this version dithers the agent page's sky
 // photo itself, so it works everywhere and never touches the interface. A lens follows the cursor, leaves a fading
 // trail, and a click sends out a ripple. Without WebGL2 it draws nothing and the CSS photo stays.
+// On touch screens, with reduced data or data saver (liteBackdrop) it draws at 1x; only a mouse sends ripples
+// and only a mouse or pen moves the lens, so scrolling with a finger never starts a redraw.
 import { useEffect, useRef } from "react"
+import { liteBackdrop } from "@/lib/lite"
 
 // The "Untitled blend" gradient, rendered once to a picture: it never moves, so the 450 KB generator isn't shipped.
 const SKY = `${import.meta.env.BASE_URL}backgrounds/agent-blend.jpg`
@@ -132,8 +135,9 @@ export function SkyDither() {
     let last = 0
     let running = false
 
+    const lite = liteBackdrop()
     const size = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2)
+      const dpr = lite ? 1 : Math.min(window.devicePixelRatio || 1, 2)
       canvas.width = Math.max(1, Math.round(canvas.clientWidth * dpr))
       canvas.height = Math.max(1, Math.round(canvas.clientHeight * dpr))
     }
@@ -213,6 +217,7 @@ export function SkyDither() {
       return { x: (e.clientX - r.left) / Math.max(r.width, 1), y: 1 - (e.clientY - r.top) / Math.max(r.height, 1) }
     }
     const onMove = (e: PointerEvent) => {
+      if (e.pointerType === "touch") return
       const p = at(e)
       pointer.tx = p.x
       pointer.ty = p.y
@@ -221,7 +226,7 @@ export function SkyDither() {
     }
     const onLeave = () => { pointer.target = 0; start() }
     const onDown = (e: PointerEvent) => {
-      if (reduced.matches || LOOK.degauss <= 0) return
+      if (e.pointerType !== "mouse" || reduced.matches || LOOK.degauss <= 0) return
       ripples.push({ ...at(e), t: performance.now() / 1000 })
       if (ripples.length > RIPPLE_N) ripples.shift()
       start()

@@ -11,14 +11,17 @@ const VARIANT = {
   destructive: "danger",
 } as const
 const ICON = "shrink-0 px-0 aspect-square"
+// On touch screens (pointer: coarse) icon buttons grow to the 44px tap target; with a mouse they keep their size.
+// Labelled buttons get there through --control-height-sm / -md (glass.css). icon-xs stays small: it sits on pictures.
+const TAP = "pointer-coarse:size-11"
 const SIZE = {
   default: ["md", ""],
   sm: ["sm", ""],
   lg: ["md", "px-5"],
-  icon: ["md", `${ICON} w-10`],
+  icon: ["md", `${ICON} w-10 ${TAP}`],
   "icon-xs": ["sm", `${ICON} size-7 min-h-0 rounded-md`],
-  "icon-sm": ["sm", `${ICON} w-8`],
-  "icon-lg": ["md", `${ICON} w-10`],
+  "icon-sm": ["sm", `${ICON} w-8 ${TAP}`],
+  "icon-lg": ["md", `${ICON} w-10 ${TAP}`],
 } as const
 interface Look { variant?: keyof typeof VARIANT; size?: keyof typeof SIZE }
 

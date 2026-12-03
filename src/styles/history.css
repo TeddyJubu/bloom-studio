@@ -1,7 +1,7 @@
 /* History page styling, imported after chat.css in main.tsx. */
 
 /* History has no right panel: let the archive take that column too. */
-@media (width >= 700px) {
+@media (width >= 768px) and (height >= 500px) {
   #root > .studio-shell[data-mode="history"] > #studio-main { grid-column: 2 / -1; }
 }
 
@@ -11,9 +11,11 @@
   border-radius: var(--radius-panel);
   background: var(--card);
   box-shadow: var(--studio-ring);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
 }
 /* Wide enough for a fixed-height page: the frame fills it instead of leaving a blank band below. */
-@media (width >= 700px) {
+@media (width >= 768px) and (height >= 500px) {
   .studio-shell[data-mode="history"] .history-frame { max-height: none; }
 }
 .studio-shell[data-mode="history"] figcaption { padding-inline: .25rem; }
@@ -22,16 +24,21 @@
 .studio-shell[data-mode="history"] figcaption :is([data-slot="button"], [aria-haspopup="menu"]) {
   border-radius: var(--radius-control);
 }
-/* Download is the quiet one; it fills only on hover, like the trigger beside it when open. */
-.studio-shell[data-mode="history"] figcaption [data-slot="button"] {
+/* Download is the quiet one; it fills only on hover, like the trigger beside it when open.
+   :root and [download] lift these over glass.css's light-theme outline buttons (0,4,0 and 0,6,0). */
+:root .studio-shell[data-mode="history"] figcaption a[data-slot="button"][download] {
   border-color: transparent;
   background: transparent;
+  box-shadow: none;
   color: var(--color-charcoal);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
-.studio-shell[data-mode="history"] figcaption [data-slot="button"]:hover {
+:root .studio-shell[data-mode="history"] figcaption a[data-slot="button"][download]:hover {
   background: var(--studio-fill);
   box-shadow: none;
   color: var(--foreground);
+  translate: none;
 }
 .studio-shell[data-mode="history"] figcaption [aria-haspopup="menu"][data-state="open"] {
   border-color: var(--studio-accent);

@@ -1,0 +1,36 @@
+/* Dialogs, menus and the phone drawer: portaled outside .studio-shell, so glass.css's tokens never reach them.
+   They get their own glass from the palette here: more opaque than the panes, since they float over anything.
+   Imported after history.css in main.tsx. */
+:root {
+  --popup-glass: color-mix(in srgb, var(--pal-card) 84%, transparent);
+  --popup-shade: 0 0 0 1px var(--pal-glass-edge), 0 24px 56px -28px var(--pal-glass-shade);
+  --popup-blur: blur(24px) saturate(1.4);
+  --drawer-glass: color-mix(in srgb, var(--pal-card) 60%, transparent);
+}
+:root[data-theme="light"] {
+  --popup-glass: color-mix(in srgb, var(--pal-card) 86%, transparent);
+  --drawer-glass: color-mix(in srgb, var(--pal-card) 74%, transparent);
+  --popup-shade: 0 0 0 1px rgb(20 20 24 / .07), inset 0 1px 0 rgb(255 255 255 / .9), 0 24px 48px -24px rgb(20 20 24 / .35);
+}
+
+/* Arc dialogs and dropdown menus, the sidebar's Tools menu, the sidebar in the phone drawer, and toasts.
+   Two-part selectors outrank Arc's unlayered module classes; Tailwind's layered utilities lose anyway. */
+:is([role="dialog"][class*="_content_"], [role="menu"][data-state], .popover-panel, .studio-drawer > .studio-sidebar, .toast-pill) {
+  border-color: transparent;
+  background: var(--popup-glass);
+  box-shadow: var(--popup-shade);
+  -webkit-backdrop-filter: var(--popup-blur);
+  backdrop-filter: var(--popup-blur);
+}
+/* The drawer is the sidebar, a pane rather than a popup: pane glass, like the sidebar on wide screens. */
+.studio-drawer > .studio-sidebar { background: var(--drawer-glass); }
+/* The dialog's header rule, a little firmer than a pane hairline so it still shows on glass. */
+[role="dialog"][class*="_content_"] > [class*="_header_"] { border-bottom-color: var(--pal-line-secondary); }
+
+/* Reduced transparency, or no backdrop-filter: a solid card, so text keeps its contrast. */
+@media (prefers-reduced-transparency: reduce) {
+  :root, :root[data-theme] { --popup-glass: var(--pal-card); --drawer-glass: var(--pal-card); --popup-blur: none; }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root, :root[data-theme] { --popup-glass: var(--pal-card); --drawer-glass: var(--pal-card); }
+}
