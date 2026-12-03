@@ -142,10 +142,17 @@
   --bubble-received: var(--pal-card-secondary);
   --bubble-received-foreground: var(--pal-ink);
   --nav-hover: var(--pal-card-secondary);
+  /* Motion: one calm, quick, tactile language across every page and overlay. */
+  --motion-fast: 120ms;
+  --motion-base: 200ms;
+  --motion-slow: 320ms;
+  --studio-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-emphasis: var(--studio-ease);
   /* Navigation menu motion: the hover pill and the dropdown's resize. */
-  --tabs-ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --tabs-duration: 250ms;
-  --ring-duration: 150ms;
+  --tabs-ease: var(--ease-standard);
+  --tabs-duration: var(--motion-base);
+  --ring-duration: var(--motion-fast);
 }
 @theme inline {
   --color-background: var(--background); --color-foreground: var(--foreground);

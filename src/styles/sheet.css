@@ -5,7 +5,7 @@
   z-index: 45;
   background: var(--pal-glass-shade);
   opacity: calc(1 - var(--drawer-swipe-progress, 0));
-  transition: opacity .3s var(--studio-ease);
+  transition: opacity var(--motion-base) var(--ease-standard);
 }
 .sheet-backdrop:is([data-starting-style], [data-ending-style]) { opacity: 0; }
 .sheet-viewport {
@@ -31,10 +31,10 @@
   -webkit-backdrop-filter: var(--popup-blur);
   backdrop-filter: var(--popup-blur);
   transform: translateY(calc(var(--drawer-snap-point-offset, 0px) + var(--drawer-swipe-movement-y, 0px)));
-  transition: transform .45s var(--studio-ease);
+  transition: transform var(--motion-slow) var(--ease-emphasis), opacity var(--motion-base) var(--ease-standard);
 }
-.sheet:is([data-starting-style], [data-ending-style]) { transform: translateY(100%); }
-.sheet[data-ending-style] { transition-duration: calc(var(--drawer-swipe-strength, 1) * .4s); }
+.sheet:is([data-starting-style], [data-ending-style]) { transform: translateY(100%); opacity: 0; }
+.sheet[data-ending-style] { transition-duration: calc(var(--drawer-swipe-strength, 1) * var(--motion-slow)), var(--motion-fast); }
 .sheet[data-swiping] { transition: none; user-select: none; }
 .sheet-handle {
   align-self: center;
@@ -53,5 +53,7 @@
   .sheet-body [data-slot="button"], .sheet-body button { min-height: 2.75rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .sheet, .sheet-backdrop { transition: none; }
+  .sheet-backdrop { transition: opacity var(--motion-fast) linear; }
+  .sheet { transform: none; transition: opacity var(--motion-fast) linear; }
+  .sheet:is([data-starting-style], [data-ending-style]) { transform: none; }
 }

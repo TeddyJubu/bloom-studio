@@ -600,46 +600,51 @@ export function App() {
         </div>
         {(gallery || (mode === "tools" && tool) || mode === "history") && (
           <div className="studio-pane flex min-h-0 w-full flex-1 flex-col items-center">
-            {gallery ? (
-              <ToolGallery group={group} onGroupChange={setGroup} pins={pins} connected={falOn} onPin={pin} onOpen={open} returnTo={lastId} />
-            ) : mode === "tools" && tool ? (
-              <ToolWorkspace
-                key={tool.id}
-                tool={tool}
-                picked={picked}
-                target={target}
-                onTarget={(key) => setTargets((t) => ({ ...t, [tool.id]: key }))}
-                onClear={(key) => fill(tool.id, key, undefined)}
-                brief={brief}
-                onNote={(note) => setNotes((n) => ({ ...n, [tool.id]: note }))}
-                onChoice={(id, value) => setChoices((c) => ({ ...c, [tool.id]: { ...c[tool.id], [id]: value } }))}
-                onMask={(src) => setMask(tool && paintedId && src ? { toolId: tool.id, for: paintedId, src } : undefined)}
-                result={result}
-                runError={runErrors[tool.id]}
-                running={running.has(tool.id)}
-                isSaved={(asset) => savedIds.has(asset.id)}
-                connected={falOn}
-                pinned={pins.includes(tool.id)}
-                onPin={() => pin(tool.id)}
-                onBack={() => open(null)}
-                onRun={() => run(tool)}
-                onSave={save}
-                onUseOnModel={useOnModel}
-                assets={allAgentAssets}
-                onFill={(key, asset) => fill(tool.id, key, asset.id)}
-                onAddAsset={addAsset}
-              />
-            ) : (
-              <HistoryArchive
-                entry={selectedEntry}
-                onUse={useArchived}
-                error={historyError}
-                onRetry={loadHistory}
-                onOpenTools={() => setMode("tools")}
-                query={historyQuery}
-                savedCount={savedCount}
-              />
-            )}
+            <div
+              key={gallery ? "gallery" : mode === "tools" && tool ? `tool-${tool.id}` : "history"}
+              className="studio-view-enter flex min-h-0 w-full flex-1 flex-col items-center"
+            >
+              {gallery ? (
+                <ToolGallery group={group} onGroupChange={setGroup} pins={pins} connected={falOn} onPin={pin} onOpen={open} returnTo={lastId} />
+              ) : mode === "tools" && tool ? (
+                <ToolWorkspace
+                  key={tool.id}
+                  tool={tool}
+                  picked={picked}
+                  target={target}
+                  onTarget={(key) => setTargets((t) => ({ ...t, [tool.id]: key }))}
+                  onClear={(key) => fill(tool.id, key, undefined)}
+                  brief={brief}
+                  onNote={(note) => setNotes((n) => ({ ...n, [tool.id]: note }))}
+                  onChoice={(id, value) => setChoices((c) => ({ ...c, [tool.id]: { ...c[tool.id], [id]: value } }))}
+                  onMask={(src) => setMask(tool && paintedId && src ? { toolId: tool.id, for: paintedId, src } : undefined)}
+                  result={result}
+                  runError={runErrors[tool.id]}
+                  running={running.has(tool.id)}
+                  isSaved={(asset) => savedIds.has(asset.id)}
+                  connected={falOn}
+                  pinned={pins.includes(tool.id)}
+                  onPin={() => pin(tool.id)}
+                  onBack={() => open(null)}
+                  onRun={() => run(tool)}
+                  onSave={save}
+                  onUseOnModel={useOnModel}
+                  assets={allAgentAssets}
+                  onFill={(key, asset) => fill(tool.id, key, asset.id)}
+                  onAddAsset={addAsset}
+                />
+              ) : (
+                <HistoryArchive
+                  entry={selectedEntry}
+                  onUse={useArchived}
+                  error={historyError}
+                  onRetry={loadHistory}
+                  onOpenTools={() => setMode("tools")}
+                  query={historyQuery}
+                  savedCount={savedCount}
+                />
+              )}
+            </div>
           </div>
         )}
       </main>

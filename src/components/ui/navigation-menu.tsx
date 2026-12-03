@@ -229,7 +229,7 @@ function NavigationMenuPositioner({
         )}
         {...props}
       >
-        <NavigationMenuPrimitive.Popup className="popover-panel relative h-(--popup-height) w-(--popup-width) origin-(--transform-origin) rounded-xl bg-popover text-popover-foreground shadow ring-1 ring-foreground/10 transition-[width,height] duration-(--tabs-duration) ease-(--tabs-ease) outline-none">
+        <NavigationMenuPrimitive.Popup className="popover-panel relative h-(--popup-height) w-(--popup-width) origin-(--transform-origin) rounded-xl bg-popover text-popover-foreground shadow ring-1 ring-foreground/10 outline-none">
           <NavigationMenuPrimitive.Viewport className="relative size-full overflow-hidden" />
         </NavigationMenuPrimitive.Popup>
       </NavigationMenuPrimitive.Positioner>
@@ -242,7 +242,7 @@ function NavigationMenuLink({ className, ...props }: NavigationMenuPrimitive.Lin
     <NavigationMenuPrimitive.Link
       data-slot="navigation-menu-link"
       className={cn(
-        "relative flex items-center gap-2 rounded-full p-2 text-sm transition-[box-shadow,outline-color,outline-offset] duration-(--ring-duration) ease-(--ease-out) outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-1 in-data-[slot=navigation-menu-content]:hover:bg-nav-hover in-data-[slot=navigation-menu-content]:focus:bg-nav-hover data-active:bg-muted/50 motion-reduce:transition-none [&_svg:not([class*='size-'])]:size-4",
+        "relative flex items-center gap-2 rounded-full p-2 text-sm transition-[box-shadow,outline-color,outline-offset,scale] duration-(--ring-duration) ease-(--ease-standard) active:scale-[0.97] motion-reduce:active:scale-100 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-1 in-data-[slot=navigation-menu-content]:hover:bg-nav-hover in-data-[slot=navigation-menu-content]:focus:bg-nav-hover data-active:bg-muted/50 motion-reduce:transition-none [&_svg:not([class*='size-'])]:size-4",
         className,
       )}
       {...props}

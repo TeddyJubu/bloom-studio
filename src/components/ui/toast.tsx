@@ -48,9 +48,12 @@ const joinsLetters = (text: string) => JOINED.test(text)
 
 // ponytail: a plain blur-out on swipe, not a smoke-particle dissolve.
 function dissolve(element: HTMLElement, { onComplete }: { onComplete: () => void }) {
+  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
   const fade = element.animate(
-    [{ opacity: 1, filter: 'blur(0px)' }, { opacity: 0, filter: 'blur(10px)' }],
-    { duration: 220, easing: 'ease-out', fill: 'forwards' },
+    reduced
+      ? [{ opacity: 1 }, { opacity: 0 }]
+      : [{ opacity: 1, filter: 'blur(0px)' }, { opacity: 0, filter: 'blur(10px)' }],
+    { duration: reduced ? 120 : 200, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' },
   )
   fade.onfinish = onComplete
 }
@@ -73,7 +76,7 @@ const FADE = 0.15
 const REACH = 10
 const SWIPE = 44
 const FLICK = 380
-const MORPH = { type: 'spring', duration: 0.3, bounce: 0 } as const
+const MORPH = { type: 'spring', duration: 0.32, bounce: 0 } as const
 const EXIT = { type: 'spring', duration: 0.2, bounce: 0 } as const
 
 export const LINE_HEIGHT = 36
@@ -779,7 +782,7 @@ function ToastStack({
               }}
               initial={{ opacity: 0, y: from, scale: slot.scale * 0.98 }}
               animate={{ opacity: slot.opacity, y, scale: slot.scale }}
-              exit={{ opacity: 0, y: from, scale: slot.scale * 0.96, transition: EXIT }}
+              exit={{ opacity: 0, y: from, scale: slot.scale * 0.98, transition: EXIT }}
               transition={MORPH}
               className={cn(
                 'absolute inset-x-0 flex px-4',

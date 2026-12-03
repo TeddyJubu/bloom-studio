@@ -1,5 +1,4 @@
 import { Renderer, type ActionEvent } from "@openuidev/react-lang"
-import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@ui-sdk/react/collapsible"
 import {
   ScrollArea,
   ScrollAreaContent,
@@ -29,8 +28,8 @@ import {
   Wrench,
   X,
 } from "lucide-react"
-import { motion } from "motion/react"
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import { AnimatePresence, motion } from "motion/react"
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react"
 import { AddAssetDialog } from "@/components/AddAssetDialog"
 import { LibrarySheet } from "@/components/LibrarySheet"
 import { AssetActions } from "@/components/AssetActions"
@@ -156,18 +155,28 @@ const isAgentResuming = (status: string) => status === "resuming"
 const isAgentBusy = (status: string) => status === "busy" || isAgentResuming(status)
 
 function ReasoningPart({ part }: { part: Extract<EveMessagePart, { type: "reasoning" }> }) {
+  const [open, setOpen] = useState(false)
   const streaming = part.state === "streaming"
   if (!part.text.trim()) return null
   return (
-    <Collapsible className="agent-reasoning">
-      <CollapsibleTrigger className="agent-reasoning-trigger">
+    <div className="agent-reasoning" data-open={open || undefined}>
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+        className="agent-reasoning-trigger"
+      >
         <ChevronDown className="size-3.5 transition-transform" aria-hidden />
         <span>{streaming ? "Thinking…" : "Reasoning"}</span>
-      </CollapsibleTrigger>
-      <CollapsiblePanel className="agent-reasoning-panel">
-        <p className="whitespace-pre-wrap text-xs text-muted-foreground">{part.text}</p>
-      </CollapsiblePanel>
-    </Collapsible>
+      </button>
+      <div className="agent-reasoning-collapse" aria-hidden={!open || undefined} inert={!open ? true : undefined}>
+        <div className="agent-reasoning-collapse-inner">
+          <div className="agent-reasoning-panel">
+            <p className="whitespace-pre-wrap text-xs text-muted-foreground">{part.text}</p>
+          </div>
+        </div>
+      </div>
+    </div>
   )
 }
 
@@ -203,7 +212,7 @@ function AssistantMessage({
 
   return (
     <MessageIdContext.Provider value={message.id}>
-      <article className="flex flex-col gap-3">
+      <article className="agent-msg-enter flex flex-col gap-3">
         <header className="flex items-center gap-2">
           <BotAvatar {...AGENT_BOT} size={24} state={isTurnStreaming ? "working" : "default"} interactive={false} />
           <span className="stamp text-muted-foreground">Studio agent</span>
@@ -318,6 +327,8 @@ export function AgentChat({
   const [inspected, setInspected] = useState<Asset | null>(null)
   const [planDrafts, setPlanDrafts] = useState<Record<string, StepDraft[]>>({})
   const [sessionResetNotice, setSessionResetNotice] = useState(false)
+  const [sendPulse, setSendPulse] = useState(0)
+  const still = useReducedMotion()
 
   const sendingRef = useRef(false)
   const reportSendsRef = useRef(0)
@@ -475,6 +486,7 @@ export function AgentChat({
       syncSendingActivity()
       onActivityChange()
       setSending(true)
+      setSendPulse((n) => n + 1)
       setSendError(false)
 
       try {
@@ -864,24 +876,35 @@ export function AgentChat({
           )}
         />
 
-        {(offline || reconnecting) && (
-          <div role="status" className="agent-notice">
-            <span aria-hidden className="agent-dot" data-status={reconnecting ? "checking" : "offline"} />
-            <p className="min-w-0 flex-1 text-foreground">
-              Sunday is offline. Your drafts are safe.
-              {reconnect === "checked" && offline && <span className="text-muted-foreground"> Still offline · checked just now</span>}
-            </p>
-            <Button type="button" variant="ghost" size="sm" className="agent-reconnect" disabled={reconnecting} onClick={reconnectNow}>
-              {reconnecting ? <><LoaderCircle className="animate-spin" aria-hidden />Checking…</> : "Reconnect"}
-            </Button>
-            <details className="agent-notice-setup">
-              <summary>Setup steps</summary>
-              <p>
-                Run <code>npm run agent</code> in <code>studio/</code>, with <code>ANTHROPIC_API_KEY</code> in <code>.env.local</code>.
-              </p>
-            </details>
-          </div>
-        )}
+        <AnimatePresence initial={false}>
+          {(offline || reconnecting) && (
+            <motion.div
+              key="offline-notice"
+              initial={still ? { opacity: 0 } : { opacity: 0, height: 0, y: -4 }}
+              animate={{ opacity: 1, height: "auto", y: 0 }}
+              exit={still ? { opacity: 0 } : { opacity: 0, height: 0, y: -4 }}
+              transition={{ duration: still ? 0.12 : 0.2, ease: [0.22, 1, 0.36, 1] }}
+              className="shrink-0 overflow-hidden"
+            >
+              <div role="status" className="agent-notice">
+                <span aria-hidden className="agent-dot" data-status={reconnecting ? "checking" : "offline"} />
+                <p className="min-w-0 flex-1 text-foreground">
+                  Sunday is offline. Your drafts are safe.
+                  {reconnect === "checked" && offline && <span className="agent-status-text text-muted-foreground"> Still offline · checked just now</span>}
+                </p>
+                <Button type="button" variant="ghost" size="sm" className="agent-reconnect" disabled={reconnecting} onClick={reconnectNow}>
+                  {reconnecting ? <><LoaderCircle className="animate-spin" aria-hidden />Checking…</> : "Reconnect"}
+                </Button>
+                <details className="agent-notice-setup">
+                  <summary>Setup steps</summary>
+                  <p>
+                    Run <code>npm run agent</code> in <code>studio/</code>, with <code>ANTHROPIC_API_KEY</code> in <code>.env.local</code>.
+                  </p>
+                </details>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {sessionResetNotice && (
           <p role="status" className="agent-notice">
@@ -914,12 +937,13 @@ export function AgentChat({
                     </div>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    {STARTERS.map((starter) => {
+                    {STARTERS.map((starter, index) => {
                       const needsKey = !connected && starter.requiresFal
                       return (
                         <button
                           key={starter.prompt}
                           type="button"
+                          style={{ "--stagger-i": index } as CSSProperties}
                           className={cn(buttonVariants({ variant: "outline", size: "sm" }), "agent-starter max-w-full justify-start whitespace-normal py-1.5 text-left text-xs leading-snug")}
                           disabled={agent.status === "resuming" || needsKey}
                           aria-describedby={needsKey ? "agent-starter-key-note" : undefined}
@@ -1007,7 +1031,7 @@ export function AgentChat({
           </div>
         )}
 
-        <div className="mx-auto w-full max-w-[820px] shrink-0">
+        <div className="agent-composer-wrap mx-auto w-full max-w-[820px] shrink-0">
           <form
             ref={composerFormRef}
             className="agent-composer flex flex-col"
@@ -1039,12 +1063,13 @@ export function AgentChat({
                 {attachedAssets.map((a) => (
                   <span
                     key={a.id}
-                    className="inline-flex items-center gap-1.5 rounded-md bg-muted py-1 pr-1 pl-1.5 text-xs text-foreground"
+                    className="agent-attach-chip inline-flex items-center gap-1.5 rounded-md bg-muted py-1 pr-1 pl-1.5 text-xs text-foreground"
                   >
                     <img src={a.src} alt="" className="size-4 rounded-sm object-cover object-top" />
                     <span className="max-w-36 truncate">{a.name}</span>
                     <button
                       type="button"
+                      data-attach-remove=""
                       aria-label={`Remove ${a.name}`}
                       onClick={() => setAttachedAssets((list) => list.filter((x) => x.id !== a.id))}
                       className="grid size-6 shrink-0 place-items-center rounded-md hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-foreground"
@@ -1092,13 +1117,16 @@ export function AgentChat({
                 )}
                 {(() => {
                   const blocked = offline || sending || busy || turnOpen || activityRef.current.sending || activityRef.current.deleting || activityRef.current.mutating || (!composer.trim() && attachedAssets.length === 0)
+                  const pulse = sendPulse === 0 ? undefined : sendPulse % 2 === 1 ? "a" : "b"
                   return (
                     // Glows only when there is something to send.
-                    <NoiseBackground containerClassName={cn("agent-send", blocked && "glow-idle")} gradientColors={SKY_GLOW} animating={!blocked}>
-                      <Button type="submit" size="icon" aria-label="Send message" aria-describedby={offline ? "agent-send-offline-hint" : undefined} disabled={blocked}>
-                        {sending || busy || activityRef.current.sending ? <LoaderCircle className="animate-spin" /> : <ArrowUp />}
-                      </Button>
-                    </NoiseBackground>
+                    <span className="agent-send-wrap inline-flex rounded-(--radius-pills)" data-pulse={pulse}>
+                      <NoiseBackground containerClassName={cn("agent-send", blocked && "glow-idle")} gradientColors={SKY_GLOW} animating={!blocked}>
+                        <Button type="submit" size="icon" aria-label="Send message" aria-describedby={offline ? "agent-send-offline-hint" : undefined} disabled={blocked}>
+                          {sending || busy || activityRef.current.sending ? <LoaderCircle className="animate-spin" /> : <ArrowUp />}
+                        </Button>
+                      </NoiseBackground>
+                    </span>
                   )
                 })()}
               </div>

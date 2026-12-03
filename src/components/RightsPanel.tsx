@@ -68,7 +68,7 @@ function AssetRights({ asset }: { asset: Asset }) {
 
 export function RightsPanel({ assets }: { assets: Asset[] }) {
   return (
-    <Card className="studio-rights gap-0 py-0">
+    <Card className="studio-rights studio-view-enter gap-0 py-0">
       <div className="px-4 py-3.5">
         <h2 className="text-sm font-w450">Rights & credits</h2>
         <p className="text-xs text-muted-foreground">For the images in this tool</p>

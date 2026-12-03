@@ -23,16 +23,23 @@ interface Props {
 }
 
 export function AgentSidebar({ assets, onPickAsset, onAddAsset }: Props) {
-  // Open from the start where the sidebar has room; React sets it once, then the summary toggles it.
-  const [open] = useState(() => typeof window !== "undefined" && !!window.matchMedia?.("(min-width: 1024px)").matches)
+  // Open from the start where the sidebar has room; user toggles smoothly via grid-template-rows.
+  const [open, setOpen] = useState(() => typeof window !== "undefined" && !!window.matchMedia?.("(min-width: 1024px)").matches)
   return (
-    <details className="agent-library" open={open}>
-      <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-lg bg-paper-white px-3 py-2 text-sm font-medium text-foreground ring-1 ring-border transition-colors hover:bg-card">
+    <div className="agent-library" data-open={open || undefined}>
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+        className="agent-library-summary flex min-h-10 w-full cursor-pointer items-center gap-2 rounded-lg bg-paper-white px-3 py-2 text-left text-sm font-medium text-foreground ring-1 ring-border transition-colors hover:bg-card"
+      >
         <span className="flex-1">Agent library</span>
         <span className="agent-count"><Count value={assets.length} /><span className="sr-only"> assets</span></span>
         <ChevronDown className="size-4 text-muted-foreground" aria-hidden />
-      </summary>
-      <div className="agent-library-content mt-3 flex flex-col gap-4">
+      </button>
+      <div className="agent-library-collapse" aria-hidden={!open || undefined} inert={!open ? true : undefined}>
+        <div className="agent-library-collapse-inner">
+          <div className="agent-library-content mt-3 flex flex-col gap-4">
         <p className="-mb-1.5 px-1 text-xs text-muted-foreground">Click an asset to add it to your message.</p>
         {SECTIONS.map(({ kind, title }) => {
           const list = assets.filter((a) => a.kind === kind)
@@ -55,7 +62,7 @@ export function AgentSidebar({ assets, onPickAsset, onAddAsset }: Props) {
                         type="button"
                         onClick={() => onPickAsset(asset)}
                         title={`Reference ${asset.name} (${check.label}) in chat`}
-                        className="relative flex min-w-0 flex-col gap-1 rounded-md px-0.5 py-1 text-left transition-colors hover:bg-muted/70"
+                        className="agent-asset-btn relative flex min-w-0 flex-col gap-1 rounded-md px-0.5 py-1 text-left transition-colors hover:bg-muted/70"
                       >
                         <img
                           src={asset.src}
@@ -75,7 +82,9 @@ export function AgentSidebar({ assets, onPickAsset, onAddAsset }: Props) {
             </section>
           )
         })}
+          </div>
+        </div>
       </div>
-    </details>
+    </div>
   )
 }

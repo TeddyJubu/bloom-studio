@@ -38,7 +38,10 @@ export function AgentHeader({ avatar, status, connected, action }: Props) {
       <div className="agent-head-meta">
         <div className="agent-capsule" role="status">
           {/* The colour says the state; the word says it to everyone else. */}
-          <span><span aria-hidden className="agent-dot" data-status={status} />{STATUS_WORD[status]}</span>
+          <span>
+            <span aria-hidden className="agent-dot" data-status={status} />
+            <span key={status} className="agent-status-text">{STATUS_WORD[status]}</span>
+          </span>
           <span title={modeNote}>
             {connected ? "Full mode" : "Demo mode"}
             <span className="sr-only">: {modeNote}</span>

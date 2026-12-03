@@ -154,14 +154,19 @@
   box-shadow: inset 0 1px 0 rgb(255 255 255 / .9), inset 0 -1px 0 rgb(20 20 24 / .04), 0 1px 2px rgb(20 20 24 / .06), 0 6px 14px -10px rgb(20 20 24 / .25);
   -webkit-backdrop-filter: blur(10px) saturate(1.6);
   backdrop-filter: blur(10px) saturate(1.6);
-  transition: background .2s, box-shadow .2s, translate .2s var(--studio-ease);
+  transition: background var(--motion-base) var(--ease-standard), box-shadow var(--motion-base) var(--ease-standard), translate var(--motion-base) var(--ease-standard);
 }
-:root[data-theme="light"] .studio-shell [class*="_secondary_"]:not(:disabled):hover {
-  background: linear-gradient(180deg, rgb(255 255 255 / 1), rgb(255 255 255 / .8));
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 1), inset 0 -1px 0 rgb(20 20 24 / .04), 0 1px 2px rgb(20 20 24 / .06), 0 10px 18px -10px rgb(20 20 24 / .3);
-  translate: 0 -1px;
+@media (hover: hover) and (pointer: fine) {
+  :root[data-theme="light"] .studio-shell [class*="_secondary_"]:not(:disabled):hover {
+    background: linear-gradient(180deg, rgb(255 255 255 / 1), rgb(255 255 255 / .8));
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 1), inset 0 -1px 0 rgb(20 20 24 / .04), 0 1px 2px rgb(20 20 24 / .06), 0 10px 18px -10px rgb(20 20 24 / .3);
+    translate: 0 -1px;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
+  :root[data-theme="light"] .studio-shell [class*="_secondary_"] {
+    transition: background var(--motion-fast) linear, box-shadow var(--motion-fast) linear;
+  }
   :root[data-theme="light"] .studio-shell [class*="_secondary_"]:not(:disabled):hover { translate: none; }
 }
 /* Locked ones stay glass but flatter, so they read as unavailable. */
@@ -232,12 +237,13 @@
     font-weight: 500;
     line-height: 1;
     -webkit-tap-highlight-color: transparent;
-    transition: background-color .2s var(--studio-ease), color .2s var(--studio-ease);
+    transition: background-color var(--motion-base) var(--ease-standard), color var(--motion-base) var(--ease-standard), scale var(--motion-fast) var(--ease-standard);
   }
   .studio-tab svg { width: 1.125rem; height: 1.125rem; }
+  .studio-tab:active { scale: 0.97; }
   .studio-tab:not([aria-current]):active { background: var(--nav-hover); color: var(--foreground); }
   .studio-tab[aria-current="page"] { background: var(--pal-pill); color: var(--pal-on-pill); }
-  .studio-tab:focus-visible { outline: 2px solid var(--pal-accent); outline-offset: 2px; }
+  .studio-tab:focus-visible { outline: 2px solid var(--pal-accent); outline-offset: 2px; animation: studio-focus-in var(--motion-fast) var(--ease-standard); }
   /* Nothing scrolls under the bar: the shell keeps its height clear, plus the usual 6px. */
   #root > .studio-shell:has(> .studio-tabbar) { padding-bottom: calc(62px + env(safe-area-inset-bottom)); }
   /* Typing in the Agent's message box: the bar steps aside for the keyboard. */
@@ -245,7 +251,8 @@
   #root > .studio-shell:has(.agent-textarea:focus) { padding-bottom: max(6px, env(safe-area-inset-bottom)); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .studio-tab { transition: none; }
+  .studio-tab { transition: background-color var(--motion-fast) linear, color var(--motion-fast) linear; }
+  .studio-tab:active { scale: none; }
 }
 
 /* ---------- Touch screens: 44px tap targets (pointer: coarse only, so mouse and trackpad layouts never change) ---------- */
@@ -256,7 +263,7 @@
      44px round the same icon; the negative margin keeps the heading row the height it was. */
   :is(.studio-sidebar, .studio-drawer) h2 + button.aspect-square { min-width: 44px; min-height: 44px; margin: -8px; }
   /* The Agent library's summary row. */
-  .agent-library > summary { min-height: 44px; }
+  .agent-library-summary { min-height: 44px; }
   /* Send: the round button keeps its look at 44px. */
   .studio-shell .agent-send [data-slot="button"] { width: 2.75rem; height: 2.75rem; }
   /* Dialog close (Arc, 32px) and the show/hide key toggle (Arc password field, 30px). */
