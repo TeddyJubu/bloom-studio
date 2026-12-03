@@ -46,6 +46,7 @@
 
 .pryzm-content { position: relative; z-index: 1; }
 
+/* i[class] outweighs the per-glow rules above, which set animation-name. */
 @media (prefers-reduced-motion: reduce) {
-  .pryzm > i, .pryzm::after { animation: none; }
+  .pryzm > i[class], .pryzm::after { animation: none; }
 }

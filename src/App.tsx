@@ -1,5 +1,6 @@
 import { Menu, X } from "lucide-react"
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
+import { createPortal } from "react-dom"
 import { AgentChat } from "@/components/chat/AgentChat"
 import { AgentSidebar } from "@/components/chat/AgentSidebar"
 import { MobileMenuContext } from "@/components/chat/context"
@@ -206,7 +207,7 @@ export function App() {
     listHistory().then((rows) => {
       setSaved((s) => [...s.filter((r) => !rows.some((x) => x.asset.id === r.asset.id)), ...rows])
       setHistoryError(null)
-    }).catch((e: Error) => setHistoryError(`History is unreachable: ${e.message}`))
+    }).catch(() => setHistoryError("History can't be reached."))
   }, [])
   useEffect(loadHistory, [loadHistory])
   const refreshMe = useCallback(() => {
@@ -509,7 +510,7 @@ export function App() {
       {mode === "agent" && (
         <a
           href="#agent-message"
-          className="agent-skip-link sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-card focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-foreground focus:ring-1 focus:ring-graphite"
+          className="agent-skip-link sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-foreground"
         >
           Skip to message
         </a>
@@ -630,7 +631,8 @@ export function App() {
       {gallery || mode === "agent" || mode === "history" ? null : mode === "tools" ? (
         <RightsPanel assets={result?.asset ? [...ready.filter((a) => a.id !== result.asset?.id), result.asset] : ready} />
       ) : null}
-      <Toasts />
+      {/* In a portal: the shell is its own stacking context, which would keep toasts under the phone drawer. */}
+      {createPortal(<Toasts />, document.body)}
       {editingAsset && (
         <AddAssetDialog
           key={editingAsset.id}

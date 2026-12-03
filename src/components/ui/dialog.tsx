@@ -28,9 +28,10 @@ export function Drawer({
     <BaseDialog.Root
       open={open}
       onOpenChange={(next, details) => {
-        // Keep the drawer open when a nested modal dialog (e.g. SettingsDialog or AddAssetDialog) handles Escape or pointer presses.
+        // Keep the drawer open when a dialog over it (e.g. SettingsDialog or AddAssetDialog) handles Escape or pointer presses.
+        // Arc's (Radix) dialogs set no aria-modal, so any other dialog counts, including one still animating out.
         if (!next && (details.reason === "outside-press" || details.reason === "escape-key")) {
-          if (document.querySelector('[role="dialog"][aria-modal="true"]:not([data-drawer])')) {
+          if (document.querySelector('[role="dialog"]:not([data-drawer])')) {
             details.cancel()
             return
           }

@@ -47,15 +47,7 @@
 }
 
 .agent-composer {
-  width: 100% !important;
-  max-width: none !important;
-  box-shadow: var(--studio-card);
-  transition: box-shadow .2s;
-}
-
-/* The app's focus ring, on the whole box: a 2px accent band outside a faint hairline. */
-.agent-composer:has(textarea:focus-visible) {
-  box-shadow: 0 0 0 1px rgb(255 255 255 / .12), 0 0 0 3px var(--pal-accent);
+  width: 100%;
 }
 
 .agent-textarea {
@@ -81,6 +73,13 @@
   left: .5rem;
   z-index: 60;
 }
+/* Popup glass, so nothing behind it shows through the words. */
+.agent-skip-link:focus {
+  background: var(--popup-glass);
+  box-shadow: var(--popup-shade);
+  -webkit-backdrop-filter: var(--popup-blur);
+  backdrop-filter: var(--popup-blur);
+}
 
 @media (width < 768px) {
   #root > .studio-shell {
@@ -100,7 +99,7 @@
     width: 100%;
   }
 
-  #root > .studio-shell > :last-child:not(#studio-main):not(.studio-sidebar) {
+  #root > .studio-shell > .studio-rights {
     grid-column: 1;
     grid-row: 2;
     max-height: 24svh;
@@ -502,7 +501,7 @@
 }
 
 /* Chat-only blurred surfaces (shared .studio-sidebar, .bg-card, .studio-pane live in glass.css). */
-.studio-shell[data-mode="agent"] :is(.agent-reasoning, .agent-scroll-end, .agent-user-bubble) {
+.studio-shell[data-mode="agent"] :is(.agent-composer, .agent-reasoning, .agent-scroll-end, .agent-user-bubble) {
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
 }
@@ -517,12 +516,13 @@
   transition: background-color .2s, box-shadow .2s;
 }
 
-/* Focus shows on the whole box, since the field has no border of its own. */
+/* Focus shows on the whole box, since the field has no border of its own: the app's 2px accent outline. */
 .studio-shell[data-mode="agent"] .agent-composer:focus-within {
   background: color-mix(in srgb, var(--pal-card) 64%, transparent);
 }
-.studio-shell[data-mode="agent"] .agent-composer:has(textarea:focus-visible) {
-  box-shadow: 0 0 0 1px rgb(255 255 255 / .12), 0 0 0 3px var(--pal-accent), 0 14px 34px -22px var(--pal-glass-shade);
+.agent-composer:has(textarea:focus-visible) {
+  outline: 2px solid var(--studio-accent);
+  outline-offset: 2px;
 }
 
 /* Add image: a quiet ghost button until it is pointed at. */
@@ -654,8 +654,7 @@
 .agent-notice-setup[open] { flex-basis: 100%; order: 1; padding-bottom: .375rem; }
 .agent-notice-setup > p { margin-top: .375rem; }
 /* Reconnect is the banner's main action: outlined, so it outranks the underlined "Setup steps". */
-.agent-notice .agent-reconnect { border: 1px solid rgb(255 255 255 / .16); background: rgb(255 255 255 / .06); }
-:root[data-theme="light"] .agent-notice .agent-reconnect { border-color: color-mix(in srgb, var(--foreground) 18%, transparent); background: color-mix(in srgb, var(--foreground) 5%, transparent); }
+.agent-notice .agent-reconnect { border: 1px solid color-mix(in srgb, var(--foreground) 18%, transparent); background: color-mix(in srgb, var(--foreground) 6%, transparent); }
 /* Narrow phones: the message gets the first row, Reconnect and Setup steps the next. */
 @media (width < 480px) {
   .agent-notice { border-radius: var(--radius-cards); }
@@ -667,7 +666,7 @@
   .agent-welcome { margin-bottom: calc(7rem + 16px); }
 }
 /* The welcome card's small text, lifted to pass 4.5:1 on the dark card (light theme sets its own below). */
-.agent-welcome :is(.agent-eyebrow, .agent-starter-note) { color: rgb(190 190 196); }
+.agent-welcome :is(.agent-eyebrow, .agent-starter-note) { color: var(--pal-ink-secondary); }
 /* A starter that needs a key is drawn, not filled: dashed and see-through, with a lock, so it reads apart in greyscale too. */
 .agent-welcome .agent-starter:disabled {
   border-style: dashed;
@@ -727,16 +726,13 @@
   backdrop-filter: var(--glass-blur);
 }
 /* Composer, header capsule and notices: the same glass, a touch more solid since they hold controls and type. */
-:root[data-theme="light"] .studio-shell[data-mode="agent"] :is(.agent-composer, .agent-capsule, .agent-notice) {
+:root[data-theme="light"] .studio-shell :is(.agent-composer, .agent-capsule, .agent-notice) {
   background: color-mix(in srgb, var(--pal-card) 82%, transparent);
   box-shadow: var(--studio-card);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
 }
-:root[data-theme="light"] .studio-shell[data-mode="agent"] .agent-composer { border-radius: 24px; }
-:root[data-theme="light"] .studio-shell[data-mode="agent"] .agent-composer:has(textarea:focus-visible) {
-  box-shadow: var(--studio-card), 0 0 0 1px rgb(255 255 255 / .6), 0 0 0 3px var(--pal-accent);
-}
+:root[data-theme="light"] .studio-shell[data-mode="agent"] .agent-composer { border-radius: var(--radius-surface); }
 :root[data-theme="light"] .agent-composer [aria-haspopup="menu"]:is(:hover, [data-state="open"]) { background: var(--pal-card-secondary); }
 :root[data-theme="light"] .glow-idle [data-slot="button"]:disabled { background: var(--pal-card-secondary); }
 
@@ -750,3 +746,8 @@
 }
 :root[data-theme="light"] .studio-shell[data-mode="agent"] .agent-welcome :is(.agent-starter-tag, .text-muted-foreground) { color: var(--pal-muted); }
 :root[data-theme="light"] .studio-shell[data-mode="agent"] .agent-welcome p { color: var(--pal-ink-secondary); }
+/* Phones: the header sits on the bare orange of the Grainient, so the subtitle takes the full ink.
+   #root outweighs refine.css's charcoal for muted sentences. */
+@media (width < 768px) {
+  :root[data-theme="light"] #root > .studio-shell[data-mode="agent"] .agent-head-sub { color: var(--pal-ink); }
+}

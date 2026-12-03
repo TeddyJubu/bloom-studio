@@ -6,14 +6,14 @@
 #root > .studio-shell {
   position: relative;
   isolation: isolate;
-  background: #1c1c1c url("/backgrounds/agent-blend.jpg") center / cover no-repeat;
+  background: var(--pal-background) url("/backgrounds/agent-blend.jpg") center / cover no-repeat;
 }
 /* The phone drawer renders in a portal outside the shell, so it takes the same tokens by name. */
 :is(#root > .studio-shell, .studio-drawer) {
   --glass-blur: blur(14px) saturate(1.25);
   /* Glass is the card colour let through; ink, accent and the pill come from the palette as they are. */
   --background: color-mix(in srgb, var(--pal-card) 55%, transparent);
-  --card: color-mix(in srgb, var(--pal-card) 42%, transparent);
+  --card: color-mix(in srgb, var(--pal-card) 76%, transparent);
   --popover: var(--pal-card);
   --muted: color-mix(in srgb, var(--pal-card) 38%, transparent);
   --accent: color-mix(in srgb, var(--pal-card) 50%, transparent);
@@ -50,12 +50,12 @@
   color: var(--color-stone);
 }
 
-/* Shared main-column pane so body text stays >=4.5:1 over the backdrop in every mode. */
+/* Shared main-column pane so body text stays >=4.5:1 over the backdrop, and the dither lens, in every mode. */
 .studio-shell .studio-pane {
   min-width: 0;
   padding: .875rem 1rem 1rem;
   border-radius: var(--radius-cards);
-  background: color-mix(in srgb, var(--pal-card) 55%, transparent);
+  background: color-mix(in srgb, var(--pal-card) 70%, transparent);
   box-shadow: var(--studio-card);
   /* Only a light blur here, so SkyDither's dither lens still reads through the big pane. */
   -webkit-backdrop-filter: blur(3px) saturate(1.15);
@@ -70,20 +70,6 @@
 .studio-shell :is(.studio-sidebar, .bg-card) {
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
-}
-
-/* Browsers without backdrop-filter get a more solid pane so text keeps its contrast. */
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .studio-shell {
-    --card: color-mix(in srgb, var(--pal-card) 78%, transparent);
-    --muted: color-mix(in srgb, var(--pal-card) 70%, transparent);
-  }
-  .studio-shell .studio-pane { background: color-mix(in srgb, var(--pal-card) 60%, transparent); }
-  :root[data-theme="light"] .studio-shell {
-    --card: color-mix(in srgb, var(--pal-card) 88%, transparent);
-    --muted: color-mix(in srgb, var(--pal-card-secondary) 90%, transparent);
-  }
-  :root[data-theme="light"] .studio-shell .studio-pane { background: color-mix(in srgb, var(--pal-card) 88%, transparent); }
 }
 
 /* ---------- Backdrops (behind every pane inside .studio-shell's stacking context) ---------- */
@@ -115,21 +101,21 @@
   --studio-ring: inset 0 0 0 1px rgb(20 20 24 / .08);
   --studio-ring-hover: inset 0 0 0 1px rgb(20 20 24 / .16);
 }
-:root[data-theme="light"] :is(#root, .studio-drawer) [data-slot="card"] { border-radius: 24px; }
+:root[data-theme="light"] :is(#root, .studio-drawer) [data-slot="card"] { border-radius: var(--radius-surface); }
 
-/* What is active is a dark pill, in either theme (the palette's pill turns light in dark). */
+/* What is active is the palette's pill: dark in the light theme, light in the dark one. */
 :is(#root, .studio-drawer) :is([data-slot="navigation-menu-link"], [data-slot="navigation-menu-trigger"])[data-active] {
   background: var(--pal-pill);
   color: var(--pal-on-pill);
 }
 
-/* Light theme panes are frosted glass over Grainient: card colour at 74%, blurred and saturated,
+/* Light theme panes are frosted glass over Grainient: card colour at 78%, blurred and saturated,
    with a white top highlight and faint outer hairline so the gradient tints panes without cutting text contrast. */
 :root[data-theme="light"] #root > .studio-shell { background: var(--pal-background); }
 :root[data-theme="light"] :is(#root > .studio-shell, .studio-drawer) {
   --glass-blur: blur(20px) saturate(1.5);
   --background: var(--pal-background);
-  --card: color-mix(in srgb, var(--pal-card) 74%, transparent);
+  --card: color-mix(in srgb, var(--pal-card) 78%, transparent);
   --popover: var(--pal-card);
   --muted: color-mix(in srgb, var(--pal-card-secondary) 80%, transparent);
   --accent: color-mix(in srgb, var(--pal-card-secondary) 80%, transparent);
@@ -152,7 +138,7 @@
 }
 
 :root[data-theme="light"] .studio-shell .studio-pane {
-  border-radius: 24px;
+  border-radius: var(--radius-surface);
   background: var(--card);
   box-shadow: var(--studio-card);
   -webkit-backdrop-filter: var(--glass-blur);
@@ -184,4 +170,30 @@
   box-shadow: inset 0 1px 0 rgb(255 255 255 / .6);
   /* Arc paints a disabled label in its light muted grey; the palette's muted keeps about 6:1 here. */
   color: var(--pal-muted);
+}
+
+/* ---------- Fallbacks: no backdrop-filter, or reduced transparency ---------- */
+/* Near-solid panes so text keeps its contrast without the blur. The same selectors as the token rules above,
+   and after them, so these win in either theme. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :is(#root > .studio-shell, .studio-drawer) {
+    --card: color-mix(in srgb, var(--pal-card) 88%, transparent);
+    --muted: color-mix(in srgb, var(--pal-card) 80%, transparent);
+  }
+  .studio-shell .studio-pane { background: color-mix(in srgb, var(--pal-card) 88%, transparent); }
+  :root[data-theme="light"] :is(#root > .studio-shell, .studio-drawer) {
+    --card: color-mix(in srgb, var(--pal-card) 92%, transparent);
+    --muted: color-mix(in srgb, var(--pal-card-secondary) 92%, transparent);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :is(#root > .studio-shell, .studio-drawer) {
+    --card: var(--pal-card);
+    --muted: var(--pal-card-secondary);
+  }
+  .studio-shell .studio-pane { background: var(--pal-card); }
+  :root[data-theme="light"] :is(#root > .studio-shell, .studio-drawer) {
+    --card: var(--pal-card);
+    --muted: var(--pal-card-secondary);
+  }
 }

@@ -3,7 +3,6 @@ import { DropdownMenu } from "@/components/arc/dropdown-menu/dropdown-menu"
 import { EmptyState } from "@/components/arc/empty-state/empty-state"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Count } from "@/components/ui/count"
-import { Notice } from "@/components/ui/status"
 import { slotFor } from "@/components/slots"
 import type { ArchiveEntry } from "@/lib/archive"
 import { imageExtension } from "@/lib/download"
@@ -41,9 +40,10 @@ export function HistoryArchive({ entry, onUse, onOpenTools, query, savedCount, e
         </span>
       </header>
       {error && (
-        <div className="flex items-center gap-2 px-1">
-          <Notice className="flex-1" title={error} />
-          <Button variant="outline" size="sm" onClick={onRetry}>Retry</Button>
+        <div role="alert" className="agent-notice">
+          <span aria-hidden className="agent-dot" data-status="offline" />
+          <p className="min-w-0 flex-1 text-foreground">{error}</p>
+          <Button type="button" variant="ghost" size="sm" className="agent-reconnect" onClick={onRetry}>Retry</Button>
         </div>
       )}
 

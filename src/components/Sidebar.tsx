@@ -114,7 +114,7 @@ export function Sidebar({
               onValueChange={onQueryChange}
             />
           </div>
-          <HistoryList entries={entries} selectedId={selectedId} onSelect={onSelect} />
+          <HistoryList entries={entries} selectedId={selectedId} onSelect={onSelect} searching={query.trim() !== ""} />
         </div>}
         {mode === "tools" && <div className="scroll-fade flex min-h-0 flex-1 flex-col overflow-y-auto p-2">{tools}</div>}
         {mode === "agent" && <div className="scroll-fade flex min-h-0 flex-1 flex-col overflow-y-auto p-2">{agent}</div>}
@@ -123,7 +123,7 @@ export function Sidebar({
   )
 }
 
-function HistoryList({ entries, selectedId, onSelect }: Pick<Props, "entries" | "selectedId" | "onSelect">) {
+function HistoryList({ entries, selectedId, onSelect, searching }: Pick<Props, "entries" | "selectedId" | "onSelect"> & { searching: boolean }) {
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
       {entries.length > 0 ? (
@@ -140,7 +140,7 @@ function HistoryList({ entries, selectedId, onSelect }: Pick<Props, "entries" | 
         </Listbox>
       ) : (
         <p role="status" className="p-2 text-xs text-muted-foreground">
-          No images match this search.
+          {searching ? "No images match this search." : "No saved images yet."}
         </p>
       )}
     </div>

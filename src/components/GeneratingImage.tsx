@@ -1,4 +1,4 @@
-import { Component, lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react"
+import { Component, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import type { ImageGenerationHandle } from "img-fx"
 import { Working } from "@/components/ui/working"
 
@@ -38,7 +38,8 @@ export function GeneratingImage({ running, id, src }: Props) {
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] })
     return () => observer.disconnect()
   }, [])
-  const cardBg = theme === "light" ? "#f9f9f9" : "#19191c"
+  // The palette's card colour, read after each theme change so the effect matches the frame it sits in.
+  const cardBg = useMemo(() => getComputedStyle(document.documentElement).getPropertyValue("--pal-card").trim(), [theme])
   const [stage, setStage] = useState<"off" | "run" | "end">("off")
   const [run, setRun] = useState(0) // a fresh img-fx instance per run
   // What was showing when the run started. Compared by id: demo results reuse the same file.

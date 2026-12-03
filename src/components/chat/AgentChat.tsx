@@ -129,7 +129,7 @@ interface Props {
   resetNonce: number
 }
 
-function formatEveError(error: Error | undefined): { message: string; detail?: string } | null {
+function formatEveError(error: Error | undefined, offline: boolean): { message: string; detail?: string } | null {
   if (!error) return null
   if (TurnFailedError.is(error) || SessionFailedError.is(error)) {
     const hints = [error.info?.hint, error.info?.id ? `Support ID: ${error.info.id}` : undefined].filter(Boolean).join(" · ")
@@ -138,8 +138,8 @@ function formatEveError(error: Error | undefined): { message: string; detail?: s
   if (ClientError.is(error)) {
     return { message: error.message }
   }
-  // Unreachable: the offline banner above the chat already says so, with Reconnect and the setup steps.
-  if (/fetch|network|ECONNREFUSED|Failed to fetch/i.test(error.message)) return null
+  // Unreachable: while offline the banner above the chat already says so, with Reconnect and the setup steps.
+  if (/fetch|network|ECONNREFUSED|Failed to fetch/i.test(error.message)) return offline ? null : { message: "Couldn't reach Sunday." }
   return { message: error.message }
 }
 
@@ -817,7 +817,7 @@ export function AgentChat({
 
   const hasPausedPlan = Object.values(planRuns).some((run) => run.status === "waiting" && run.sessionId === sessionId)
   const turnOpen = activeTurn(agent.view) !== undefined
-  const formattedError = formatEveError(agent.error)
+  const formattedError = formatEveError(agent.error, serverStatus === "offline")
   const busy = isAgentBusy(agent.status)
   // Typing stays allowed while Sunday is offline; sending waits for the health check to pass.
   const offline = serverStatus === "offline"
@@ -885,7 +885,7 @@ export function AgentChat({
           <ScrollAreaViewport role="log" aria-label="Conversation with Sunday" className="agent-viewport scroll-fade">
             <ScrollAreaContent className="mx-auto flex w-full max-w-[820px] flex-col gap-5 py-3 pr-3">
               {agent.messages.length === 0 ? (
-                <div className="agent-welcome flex flex-col gap-4 rounded-xl bg-card p-5 ring-1 ring-foreground/10" style={{ boxShadow: "var(--studio-card)" }}>
+                <div className="agent-welcome flex flex-col gap-4 rounded-(--radius-cards) bg-card p-5 shadow-(--studio-card)">
                   <div className="flex items-center justify-between gap-6">
                     <div className="flex min-w-0 flex-col gap-1">
                       <span className="agent-eyebrow text-xs text-muted-foreground">
@@ -990,7 +990,7 @@ export function AgentChat({
         </ScrollArea>
 
         {formattedError && (
-          <div role="alert" className="mx-auto flex w-full max-w-[820px] items-start gap-2 rounded-lg bg-card p-3 text-xs text-foreground ring-1 ring-graphite">
+          <div role="alert" className="mx-auto flex w-full max-w-[820px] items-start gap-2 rounded-(--radius-control) bg-card p-3 text-xs text-foreground shadow-(--studio-ring)">
             <TriangleAlert className="mt-0.5 size-4 shrink-0 text-charcoal" aria-hidden />
             <div className="min-w-0">
               <p className="font-medium">{formattedError.message}</p>
@@ -1002,7 +1002,7 @@ export function AgentChat({
         <div className="mx-auto w-full max-w-[820px] shrink-0">
           <form
             ref={composerFormRef}
-            className="agent-composer flex flex-col gap-2 rounded-xl bg-card p-2.5 ring-1 ring-foreground/10"
+            className="agent-composer flex flex-col"
             onSubmit={(e) => {
               e.preventDefault()
               void sendMessage(composer)
@@ -1092,7 +1092,7 @@ export function AgentChat({
                 })()}
               </div>
               {sendError && (
-                <div role="alert" className="flex w-full flex-wrap items-center justify-between gap-2 rounded-lg bg-card p-2 text-xs text-foreground ring-1 ring-graphite">
+                <div role="alert" className="flex w-full flex-wrap items-center justify-between gap-2 rounded-(--radius-control) bg-card p-2 text-xs text-foreground shadow-(--studio-ring)">
                   <span className="flex min-w-0 flex-1 items-start gap-2">
                     <TriangleAlert className="mt-0.5 size-4 shrink-0 text-charcoal" aria-hidden />
                     <span>Your message wasn't sent. Your draft and attachments are still here.</span>

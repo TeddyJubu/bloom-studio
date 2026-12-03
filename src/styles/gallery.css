@@ -34,7 +34,7 @@
   transition: box-shadow .2s var(--studio-ease);
 }
 :root[data-theme="light"] .tool-card { background: var(--card); }
-:root[data-theme="light"] :is(.tool-card, .tool-open::after) { border-radius: 24px; }
+:root[data-theme="light"] :is(.tool-card, .tool-open::after) { border-radius: var(--radius-surface); }
 .tool-card:hover { box-shadow: 0 0 0 1px var(--pal-line-secondary), 0 14px 34px -20px var(--pal-glass-shade); }
 :root[data-theme="light"] .tool-card:hover { box-shadow: var(--studio-card), inset 0 0 0 1px rgb(20 20 24 / .16); }
 .tool-open { text-align: start; cursor: pointer; }
@@ -73,9 +73,9 @@
   border-bottom: 1px solid var(--studio-line);
   /* Solid, not glass: every cover sits on the same ground wherever the card is over the backdrop.
      Tiles are paper in either theme, like the studio backdrops in the photos and the sketches' own white. */
-  --cover-paper: light-dark(var(--pal-card), #f1f0ed);
+  --cover-paper: var(--pal-paper);
   background: var(--pal-card);
-  color: #303034;
+  color: var(--pal-on-paper);
 }
 .tool-cover.wide { display: block; padding: 0; }
 .tool-cover :is(img, svg) { display: block; }
@@ -85,7 +85,7 @@
 .cover-cell.stack { grid-template-rows: 1fr 1fr; }
 .cover-cell.quad { grid-template: 1fr 1fr / 1fr 1fr; }
 .cover-cell.checks, .see-through { background: repeating-conic-gradient(var(--color-hairline) 0 25%, var(--card) 0 50%) 0 0 / 14px 14px; }
-.tool-cover .cover-cell.checks { background: repeating-conic-gradient(#e3e3e5 0 25%, var(--cover-paper) 0 50%) 0 0 / 14px 14px; }
+.tool-cover .cover-cell.checks { background: repeating-conic-gradient(var(--pal-paper-check) 0 25%, var(--cover-paper) 0 50%) 0 0 / 14px 14px; }
 .cover-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .cover-whole { position: absolute; inset: 0; background: var(--cover-paper); }
 .cover-whole > .cover-photo { object-fit: contain; }
@@ -137,8 +137,10 @@
 .slot-card .tone { max-width: 100%; padding-inline: .375rem .5rem; letter-spacing: 0; }
 .slot-card.w-24 .tone { font-size: 10px; }
 .tool-slots.grid { gap: 1rem .75rem; }
+/* Slot captions sit low on the pane, over the coral half of the sky and the dither lens: charcoal, like the rights panel's labels. */
+.studio-shell .slot-card :is(button, div) > .stamp.text-muted-foreground { color: var(--color-charcoal); }
 /* "(optional)" reads as an aside, not a second shout. */
-.slot-card :is(button, div) > .stamp:first-child > span { text-transform: none; letter-spacing: 0; color: var(--color-stone); }
+.slot-card :is(button, div) > .stamp:first-child > span { text-transform: none; letter-spacing: 0; }
 .slot-card > button[aria-pressed="true"] :is(img, .slot-empty) { box-shadow: var(--studio-selected-image); }
 .slot-empty { border-color: var(--color-ash); }
 /* Over the picture, clear of a label that wraps. */
