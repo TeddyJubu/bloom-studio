@@ -1,0 +1,28 @@
+import "./colors.elyx" as base
+
+@context(appearance=dark)
+file {}
+
+// Dark appearance of the semantic color roles. Only the roles that differ are declared.
+export colorsDark = tokens : base.colors {
+  pal-background: base.palette.neutral-950,
+  surface: base.palette.neutral-900,
+  surface-subtle: base.palette.neutral-800,
+  ink: base.palette.neutral-50,
+  ink-secondary: base.palette.neutral-300,
+  ink-muted: base.palette.neutral-400,
+  line: base.palette.neutral-800,
+  line-strong: base.palette.neutral-600,
+  toggle-off: base.palette.neutral-600,
+  disabled: base.palette.neutral-600,
+  accent-hover: base.palette.brand-300,
+  accent-soft: base.palette.neutral-800,
+  accent-text: base.palette.brand-300,
+  focus: base.palette.brand-300,
+  danger-soft: base.palette.neutral-800,
+  danger-text: base.palette.red-300,
+  success: base.palette.green-300,
+  success-soft: base.palette.neutral-800,
+  warning: base.palette.amber-300,
+  warning-soft: base.palette.neutral-800
+}

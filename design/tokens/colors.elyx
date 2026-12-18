@@ -1,0 +1,61 @@
+import "./colors@dark.elyx" as dark
+
+// Raw color scales. Components never use these directly; they use the roles below.
+export palette = tokens {
+  neutral-0: #FFFFFF,
+  neutral-50: #F6F7F9,
+  neutral-100: #EEF0F3,
+  neutral-200: #DFE2E7,
+  neutral-300: #C9CED6,
+  neutral-400: #A3AAB5,
+  neutral-500: #7A818D,
+  neutral-600: #5B6270,
+  neutral-700: #434956,
+  neutral-800: #2C313C,
+  neutral-900: #181B22,
+  neutral-950: #0E1015,
+  brand-50: #EEF2FF,
+  brand-100: #DCE4FF,
+  brand-300: #9DB3FF,
+  brand-500: #3461F0,
+  brand-600: #2A50CC,
+  red-50: #FDECEC,
+  red-300: #F0908F,
+  red-500: #D6373B,
+  red-700: #A8242A,
+  green-50: #E8F6EE,
+  green-300: #7FD1A4,
+  green-700: #1D7A4E,
+  amber-50: #FDF3E1,
+  amber-300: #F2C46D,
+  amber-700: #8A5A07
+}
+
+// Semantic color roles. Light values here; dark values live in colors@dark.elyx.
+// pal-background is the canvas color named by elyx.json.
+@variants(dark.colorsDark)
+export colors = tokens {
+  pal-background: palette.neutral-100,
+  surface: palette.neutral-0,
+  surface-subtle: palette.neutral-50,
+  ink: palette.neutral-900,
+  ink-secondary: palette.neutral-600,
+  ink-muted: palette.neutral-500,
+  on-accent: palette.neutral-0,
+  line: palette.neutral-200,
+  line-strong: palette.neutral-300,
+  toggle-off: palette.neutral-300,
+  disabled: palette.neutral-400,
+  accent: palette.brand-500,
+  accent-hover: palette.brand-600,
+  accent-soft: palette.brand-50,
+  accent-text: palette.brand-600,
+  focus: palette.brand-500,
+  danger: palette.red-500,
+  danger-soft: palette.red-50,
+  danger-text: palette.red-700,
+  success: palette.green-700,
+  success-soft: palette.green-50,
+  warning: palette.amber-700,
+  warning-soft: palette.amber-50
+}

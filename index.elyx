@@ -1,0 +1,1209 @@
+import "design/tokens/colors.elyx" as colorTokens
+import "design/tokens/lengths.elyx" as lengthTokens
+import "design/foundations/typography.elyx" as typography
+import "design/controls/button.elyx" as buttons
+import "design/controls/toggle.elyx" as toggles
+import "design/controls/text-field.elyx" as fields
+import "design/blocks/dialog.elyx" as dialogs
+import "design/blocks/settings-panel.elyx" as panels
+
+// Overview of the basic design system: foundations first, then controls, then blocks.
+overview = frame {
+  width: 1280px,
+  height: .auto,
+  layout: {stack: {direction: .column, align-items: .stretch, item-gap: 56px}},
+  fill: colorTokens.colors.pal-background,
+  padding: 64px,
+  children: [
+    colorSection,
+    typeSection,
+    spacingSection,
+    controlsSection,
+    blocksSection
+  ],
+
+  colorSection = frame {
+    width: 100%,
+    height: .auto,
+    layout: {stack: {direction: .column, item-gap: 16px}},
+    children: [
+      colorHeading,
+      neutralLabel,
+      neutralRow,
+      hueLabel,
+      hueRow,
+      roleLabel,
+      roleRow
+    ],
+
+    colorHeading = text : typography.heading {
+      contents: "Color"
+    }
+
+    neutralLabel = text : typography.label {
+      contents: "Neutral"
+    }
+
+    neutralRow = frame {
+      width: .auto,
+      height: .auto,
+      layout: {stack: {item-gap: 8px}},
+      children: [
+        neutral0,
+        neutral50,
+        neutral100,
+        neutral200,
+        neutral300,
+        neutral400,
+        neutral500,
+        neutral600,
+        neutral700,
+        neutral800,
+        neutral900,
+        neutral950
+      ],
+
+      neutral0 = frame {
+        width: 72px,
+        height: .auto,
+        layout: {stack: {direction: .column, item-gap: 6px}},
+        children: [neutral0Chip, neutral0Name],
+
+        neutral0Chip = frame {
+          width: 72px,
+          height: 56px,
+          fill: colorTokens.palette.neutral-0,
+          border: colorTokens.colors.line,
+          corner-radius: lengthTokens.lengths.radius-sm
+        }
+
+        neutral0Name = text : typography.caption {
+          contents: "0"
+        }
+      }
+
+      neutral50 = frame {
+        width: 72px,
+        height: .auto,
+        layout: {stack: {direction: .column, item-gap: 6px}},
+        children: [neutral50Chip, neutral50Name],
+
+        neutral50Chip = frame {
+          width: 72px,
+          height: 56px,
+          fill: colorTokens.palette.neutral-50,
+          border: colorTokens.colors.line,
+          corner-radius: lengthTokens.lengths.radius-sm
+        }
+
+        neutral50Name = text : typography.caption {
+          contents: "50"
+        }
+      }
+
+      neutral100 = frame {
+        width: 72px,
+        height: .auto,
+        layout: {stack: {direction: .column, item-gap: 6px}},
+        children: [neutral100Chip, neutral100Name],
+
+        neutral100Chip = frame {
+          width: 72px,
+          height: 56px,
+          fill: colorTokens.palette.neutral-100,
+          border: colorTokens.colors.line,
+          corner-radius: lengthTokens.lengths.radius-sm
+        }
+
+        neutral100Name = text : typography.caption {
+          contents: "100"
+        }
+      }
+
+      neutral200 = frame {
+        width: 72px,
+        height: .auto,
+        layout: {stack: {direction: .column, item-gap: 6px}},
+        children: [neutral200Chip, neutral200Name],
+
+        neutral200Chip = frame {
+          width: 72px,
+          height: 56px,
+          fill: colorTokens.palette.neutral-200,
+          corner-radius: lengthTokens.lengths.radius-sm
+        }
+
+        neutral200Name = text : typography.caption {
+          contents: "200"
+        }
+      }
+
+      neutral300 = frame {
+        width: 72px,
+        height: .auto,
+        layout: {stack: {direction: .column, item-gap: 6px}},
+        children: [neutral300Chip, neutral300Name],
+
+        neutral300Chip = frame {
+          width: 72px,
+          height: 56px,
+          fill: colorTokens.palette.neutral-300,
+          corner-radius: lengthTokens.lengths.radius-sm
+        }
+
+        neutral300Name = text : typography.caption {
+          contents: "300"
+        }
+      }
+
+      neutral400 = frame {
+        width: 72px,
+        height: .auto,
+        layout: {stack: {direction: .column, item-gap: 6px}},
+        children: [neutral400Chip, neutral400Name],
+
+        neutral400Chip = frame {
+          width: 72px,
+          height: 56px,
+          fill: colorTokens.palette.neutral-400,
+          corner-radius: lengthTokens.lengths.radius-sm
+        }
+
+        neutral400Name = text : typography.caption {
+          contents: "400"
+        }
+      }
+
+      neutral500 = frame {
+        width: 72px,
+        height: .auto,
+        layout: {stack: {direction: .column, item-gap: 6px}},
+        children: [neutral500Chip, neutral500Name],
+
+        neutral500Chip = frame {
+          width: 72px,
+          height: 56px,
+          fill: colorTokens.palette.neutral-500,
+          corner-radius: lengthTokens.lengths.radius-sm
+        }
+
+        neutral500Name = text : typography.caption {
+          contents: "500"
+        }
+      }
+
+      neutral600 = frame {
+        width: 72px,
+        height: .auto,
+        layout: {stack: {direction: .column, item-gap: 6px}},
+        children: [neutral600Chip, neutral600Name],
+
+        neutral600Chip = frame {
+          width: 72px,
+          height: 56px,
+          fill: colorTokens.palette.neutral-600,
+          corner-radius: lengthTokens.lengths.radius-sm
+        }
+
+        neutral600Name = text : typography.caption {
+          contents: "600"
+        }
+      }
+
+      neutral700 = frame {
+        width: 72px,
+        height: .auto,
+        layout: {stack: {direction: .column, item-gap: 6px}},
+        children: [neutral700Chip, neutral700Name],
+
+        neutral700Chip = frame {
+          width: 72px,
+          height: 56px,
+          fill: colorTokens.palette.neutral-700,
+          corner-radius: lengthTokens.lengths.radius-sm
+        }
+
+        neutral700Name = text : typography.caption {
+          contents: "700"
+        }
+      }
+
+      neutral800 = frame {
+        width: 72px,
+        height: .auto,
+        layout: {stack: {direction: .column, item-gap: 6px}},
+        children: [neutral800Chip, neutral800Name],
+
+        neutral800Chip = frame {
+          width: 72px,
+          height: 56px,
+          fill: colorTokens.palette.neutral-800,
+          corner-radius: lengthTokens.lengths.radius-sm
+        }
+
+        neutral800Name = text : typography.caption {
+          contents: "800"
+        }
+      }
+
+      neutral900 = frame {
+        width: 72px,
+        height: .auto,
+        layout: {stack: {direction: .column, item-gap: 6px}},
+        children: [neutral900Chip, neutral900Name],
+
+        neutral900Chip = frame {
+          width: 72px,
+          height: 56px,
+          fill: colorTokens.palette.neutral-900,
+          corner-radius: lengthTokens.lengths.radius-sm
+        }
+
+        neutral900Name = text : typography.caption {
+          contents: "900"
+        }
+      }
+
+      neutral950 = frame {
+        width: 72px,
+        height: .auto,
+        layout: {stack: {direction: .column, item-gap: 6px}},
+        children: [neutral950Chip, neutral950Name],
+
+        neutral950Chip = frame {
+          width: 72px,
+          height: 56px,
+          fill: colorTokens.palette.neutral-950,
+          corner-radius: lengthTokens.lengths.radius-sm
+        }
+
+        neutral950Name = text : typography.caption {
+          contents: "950"
+        }
+      }
+    }
+
+    hueLabel = text : typography.label {
+      contents: "Hues"
+    }
+
+    hueRow = frame {
+      width: .auto,
+      height: .auto,
+      layout: {stack: {item-gap: 8px}},
+      children: [
+        brand50,
+        brand300,
+        brand500,
+        brand600,
+        red50,
+        red300,
+        red500,
+        red700,
+        green50,
+        green300,
+        green700,
+        amber50,
+        amber300,
+        amber700
+      ],
+
+      brand50 = frame {
+        width: 72px,
+        height: .auto,
+        layout: {stack: {direction: .column, item-gap: 6px}},
+        children: [brand50Chip, brand50Name],
+
+        brand50Chip = frame {
+          width: 72px,
+          height: 56px,
+          fill: colorTokens.palette.brand-50,
+          corner-radius: lengthTokens.lengths.radius-sm
+        }
+
+        brand50Name = text : typography.caption {
+          contents: "brand 50"
+        }
+      }
+
+      brand300 = frame {
+        width: 72px,
+        height: .auto,
+        layout: {stack: {direction: .column, item-gap: 6px}},
+        children: [brand300Chip, brand300Name],
+
+        brand300Chip = frame {
+          width: 72px,
+          height: 56px,
+          fill: colorTokens.palette.brand-300,
+          corner-radius: lengthTokens.lengths.radius-sm
+        }
+
+        brand300Name = text : typography.caption {
+          contents: "brand 300"
+        }
+      }
+
+      brand500 = frame {
+        width: 72px,
+        height: .auto,
+        layout: {stack: {direction: .column, item-gap: 6px}},
+        children: [brand500Chip, brand500Name],
+
+        brand500Chip = frame {
+          width: 72px,
+          height: 56px,
+          fill: colorTokens.palette.brand-500,
+          corner-radius: lengthTokens.lengths.radius-sm
+        }
+
+        brand500Name = text : typography.caption {
+          contents: "brand 500"
+        }
+      }
+
+      brand600 = frame {
+        width: 72px,
+        height: .auto,
+        layout: {stack: {direction: .column, item-gap: 6px}},
+        children: [brand600Chip, brand600Name],
+
+        brand600Chip = frame {
+          width: 72px,
+          height: 56px,
+          fill: colorTokens.palette.brand-600,
+          corner-radius: lengthTokens.lengths.radius-sm
+        }
+
+        brand600Name = text : typography.caption {
+          contents: "brand 600"
+        }
+      }
+
+      red50 = frame {
+        width: 72px,
+        height: .auto,
+        layout: {stack: {direction: .column, item-gap: 6px}},
+        children: [red50Chip, red50Name],
+
+        red50Chip = frame {
+          width: 72px,
+          height: 56px,
+          fill: colorTokens.palette.red-50,
+          corner-radius: lengthTokens.lengths.radius-sm
+        }
+
+        red50Name = text : typography.caption {
+          contents: "red 50"
+        }
+      }
+
+      red300 = frame {
+        width: 72px,
+        height: .auto,
+        layout: {stack: {direction: .column, item-gap: 6px}},
+        children: [red300Chip, red300Name],
+
+        red300Chip = frame {
+          width: 72px,
+          height: 56px,
+          fill: colorTokens.palette.red-300,
+          corner-radius: lengthTokens.lengths.radius-sm
+        }
+
+        red300Name = text : typography.caption {
+          contents: "red 300"
+        }
+      }
+
+      red500 = frame {
+        width: 72px,
+        height: .auto,
+        layout: {stack: {direction: .column, item-gap: 6px}},
+        children: [red500Chip, red500Name],
+
+        red500Chip = frame {
+          width: 72px,
+          height: 56px,
+          fill: colorTokens.palette.red-500,
+          corner-radius: lengthTokens.lengths.radius-sm
+        }
+
+        red500Name = text : typography.caption {
+          contents: "red 500"
+        }
+      }
+
+      red700 = frame {
+        width: 72px,
+        height: .auto,
+        layout: {stack: {direction: .column, item-gap: 6px}},
+        children: [red700Chip, red700Name],
+
+        red700Chip = frame {
+          width: 72px,
+          height: 56px,
+          fill: colorTokens.palette.red-700,
+          corner-radius: lengthTokens.lengths.radius-sm
+        }
+
+        red700Name = text : typography.caption {
+          contents: "red 700"
+        }
+      }
+
+      green50 = frame {
+        width: 72px,
+        height: .auto,
+        layout: {stack: {direction: .column, item-gap: 6px}},
+        children: [green50Chip, green50Name],
+
+        green50Chip = frame {
+          width: 72px,
+          height: 56px,
+          fill: colorTokens.palette.green-50,
+          corner-radius: lengthTokens.lengths.radius-sm
+        }
+
+        green50Name = text : typography.caption {
+          contents: "green 50"
+        }
+      }
+
+      green300 = frame {
+        width: 72px,
+        height: .auto,
+        layout: {stack: {direction: .column, item-gap: 6px}},
+        children: [green300Chip, green300Name],
+
+        green300Chip = frame {
+          width: 72px,
+          height: 56px,
+          fill: colorTokens.palette.green-300,
+          corner-radius: lengthTokens.lengths.radius-sm
+        }
+
+        green300Name = text : typography.caption {
+          contents: "green 300"
+        }
+      }
+
+      green700 = frame {
+        width: 72px,
+        height: .auto,
+        layout: {stack: {direction: .column, item-gap: 6px}},
+        children: [green700Chip, green700Name],
+
+        green700Chip = frame {
+          width: 72px,
+          height: 56px,
+          fill: colorTokens.palette.green-700,
+          corner-radius: lengthTokens.lengths.radius-sm
+        }
+
+        green700Name = text : typography.caption {
+          contents: "green 700"
+        }
+      }
+
+      amber50 = frame {
+        width: 72px,
+        height: .auto,
+        layout: {stack: {direction: .column, item-gap: 6px}},
+        children: [amber50Chip, amber50Name],
+
+        amber50Chip = frame {
+          width: 72px,
+          height: 56px,
+          fill: colorTokens.palette.amber-50,
+          corner-radius: lengthTokens.lengths.radius-sm
+        }
+
+        amber50Name = text : typography.caption {
+          contents: "amber 50"
+        }
+      }
+
+      amber300 = frame {
+        width: 72px,
+        height: .auto,
+        layout: {stack: {direction: .column, item-gap: 6px}},
+        children: [amber300Chip, amber300Name],
+
+        amber300Chip = frame {
+          width: 72px,
+          height: 56px,
+          fill: colorTokens.palette.amber-300,
+          corner-radius: lengthTokens.lengths.radius-sm
+        }
+
+        amber300Name = text : typography.caption {
+          contents: "amber 300"
+        }
+      }
+
+      amber700 = frame {
+        width: 72px,
+        height: .auto,
+        layout: {stack: {direction: .column, item-gap: 6px}},
+        children: [amber700Chip, amber700Name],
+
+        amber700Chip = frame {
+          width: 72px,
+          height: 56px,
+          fill: colorTokens.palette.amber-700,
+          corner-radius: lengthTokens.lengths.radius-sm
+        }
+
+        amber700Name = text : typography.caption {
+          contents: "amber 700"
+        }
+      }
+    }
+
+    roleLabel = text : typography.label {
+      contents: "Semantic roles (light)"
+    }
+
+    roleRow = frame {
+      width: .auto,
+      height: .auto,
+      layout: {stack: {item-gap: 8px}},
+      children: [
+        roleSurface,
+        roleSurfaceSubtle,
+        roleLine,
+        roleInk,
+        roleInkSecondary,
+        roleAccent,
+        roleDanger,
+        roleSuccess
+      ],
+
+      roleSurface = frame {
+        width: 96px,
+        height: .auto,
+        layout: {stack: {direction: .column, item-gap: 6px}},
+        children: [roleSurfaceChip, roleSurfaceName],
+
+        roleSurfaceChip = frame {
+          width: 96px,
+          height: 56px,
+          fill: colorTokens.colors.surface,
+          border: colorTokens.colors.line,
+          corner-radius: lengthTokens.lengths.radius-sm
+        }
+
+        roleSurfaceName = text : typography.caption {
+          contents: "surface"
+        }
+      }
+
+      roleSurfaceSubtle = frame {
+        width: 96px,
+        height: .auto,
+        layout: {stack: {direction: .column, item-gap: 6px}},
+        children: [roleSurfaceSubtleChip, roleSurfaceSubtleName],
+
+        roleSurfaceSubtleChip = frame {
+          width: 96px,
+          height: 56px,
+          fill: colorTokens.colors.surface-subtle,
+          border: colorTokens.colors.line,
+          corner-radius: lengthTokens.lengths.radius-sm
+        }
+
+        roleSurfaceSubtleName = text : typography.caption {
+          contents: "surface-subtle"
+        }
+      }
+
+      roleLine = frame {
+        width: 96px,
+        height: .auto,
+        layout: {stack: {direction: .column, item-gap: 6px}},
+        children: [roleLineChip, roleLineName],
+
+        roleLineChip = frame {
+          width: 96px,
+          height: 56px,
+          fill: colorTokens.colors.line,
+          corner-radius: lengthTokens.lengths.radius-sm
+        }
+
+        roleLineName = text : typography.caption {
+          contents: "line"
+        }
+      }
+
+      roleInk = frame {
+        width: 96px,
+        height: .auto,
+        layout: {stack: {direction: .column, item-gap: 6px}},
+        children: [roleInkChip, roleInkName],
+
+        roleInkChip = frame {
+          width: 96px,
+          height: 56px,
+          fill: colorTokens.colors.ink,
+          corner-radius: lengthTokens.lengths.radius-sm
+        }
+
+        roleInkName = text : typography.caption {
+          contents: "ink"
+        }
+      }
+
+      roleInkSecondary = frame {
+        width: 96px,
+        height: .auto,
+        layout: {stack: {direction: .column, item-gap: 6px}},
+        children: [roleInkSecondaryChip, roleInkSecondaryName],
+
+        roleInkSecondaryChip = frame {
+          width: 96px,
+          height: 56px,
+          fill: colorTokens.colors.ink-secondary,
+          corner-radius: lengthTokens.lengths.radius-sm
+        }
+
+        roleInkSecondaryName = text : typography.caption {
+          contents: "ink-secondary"
+        }
+      }
+
+      roleAccent = frame {
+        width: 96px,
+        height: .auto,
+        layout: {stack: {direction: .column, item-gap: 6px}},
+        children: [roleAccentChip, roleAccentName],
+
+        roleAccentChip = frame {
+          width: 96px,
+          height: 56px,
+          fill: colorTokens.colors.accent,
+          corner-radius: lengthTokens.lengths.radius-sm
+        }
+
+        roleAccentName = text : typography.caption {
+          contents: "accent"
+        }
+      }
+
+      roleDanger = frame {
+        width: 96px,
+        height: .auto,
+        layout: {stack: {direction: .column, item-gap: 6px}},
+        children: [roleDangerChip, roleDangerName],
+
+        roleDangerChip = frame {
+          width: 96px,
+          height: 56px,
+          fill: colorTokens.colors.danger,
+          corner-radius: lengthTokens.lengths.radius-sm
+        }
+
+        roleDangerName = text : typography.caption {
+          contents: "danger"
+        }
+      }
+
+      roleSuccess = frame {
+        width: 96px,
+        height: .auto,
+        layout: {stack: {direction: .column, item-gap: 6px}},
+        children: [roleSuccessChip, roleSuccessName],
+
+        roleSuccessChip = frame {
+          width: 96px,
+          height: 56px,
+          fill: colorTokens.colors.success,
+          corner-radius: lengthTokens.lengths.radius-sm
+        }
+
+        roleSuccessName = text : typography.caption {
+          contents: "success"
+        }
+      }
+    }
+  }
+
+  typeSection = frame {
+    width: 100%,
+    height: .auto,
+    layout: {stack: {direction: .column, item-gap: 14px}},
+    children: [
+      typeHeading,
+      typeTitleSample,
+      typeHeadingSample,
+      typeBodySample,
+      typeSmallSample,
+      typeLabelSample,
+      typeCaptionSample
+    ],
+
+    typeHeading = text : typography.heading {
+      contents: "Typography"
+    }
+
+    typeTitleSample = text : typography.title {
+      contents: "Title, 32 Bold"
+    }
+
+    typeHeadingSample = text : typography.heading {
+      contents: "Heading, 22 SemiBold"
+    }
+
+    typeBodySample = text : typography.body {
+      contents: "Body, 15 Regular. The quick brown fox jumps over the lazy dog."
+    }
+
+    typeSmallSample = text : typography.small {
+      contents: "Small, 13 Regular"
+    }
+
+    typeLabelSample = text : typography.label {
+      contents: "Label, 13 Medium"
+    }
+
+    typeCaptionSample = text : typography.caption {
+      contents: "Caption, 12 Regular"
+    }
+  }
+
+  spacingSection = frame {
+    width: 100%,
+    height: .auto,
+    layout: {stack: {direction: .column, item-gap: 20px}},
+    children: [spacingHeading, spacingRow, radiusLabel, radiusRow],
+
+    spacingHeading = text : typography.heading {
+      contents: "Spacing and radius"
+    }
+
+    spacingRow = frame {
+      width: .auto,
+      height: .auto,
+      layout: {stack: {align-items: .end, item-gap: 20px}},
+      children: [
+        space2,
+        space4,
+        space8,
+        space12,
+        space16,
+        space24,
+        space32,
+        space40,
+        space48
+      ],
+
+      space2 = frame {
+        width: .auto,
+        height: .auto,
+        layout: {stack: {direction: .column, item-gap: 6px}},
+        children: [space2Bar, space2Name],
+
+        space2Bar = frame {
+          width: lengthTokens.lengths.spacing-2,
+          height: 24px,
+          fill: colorTokens.colors.accent
+        }
+
+        space2Name = text : typography.caption {
+          contents: "2"
+        }
+      }
+
+      space4 = frame {
+        width: .auto,
+        height: .auto,
+        layout: {stack: {direction: .column, item-gap: 6px}},
+        children: [space4Bar, space4Name],
+
+        space4Bar = frame {
+          width: lengthTokens.lengths.spacing-4,
+          height: 24px,
+          fill: colorTokens.colors.accent
+        }
+
+        space4Name = text : typography.caption {
+          contents: "4"
+        }
+      }
+
+      space8 = frame {
+        width: .auto,
+        height: .auto,
+        layout: {stack: {direction: .column, item-gap: 6px}},
+        children: [space8Bar, space8Name],
+
+        space8Bar = frame {
+          width: lengthTokens.lengths.spacing-8,
+          height: 24px,
+          fill: colorTokens.colors.accent
+        }
+
+        space8Name = text : typography.caption {
+          contents: "8"
+        }
+      }
+
+      space12 = frame {
+        width: .auto,
+        height: .auto,
+        layout: {stack: {direction: .column, item-gap: 6px}},
+        children: [space12Bar, space12Name],
+
+        space12Bar = frame {
+          width: lengthTokens.lengths.spacing-12,
+          height: 24px,
+          fill: colorTokens.colors.accent
+        }
+
+        space12Name = text : typography.caption {
+          contents: "12"
+        }
+      }
+
+      space16 = frame {
+        width: .auto,
+        height: .auto,
+        layout: {stack: {direction: .column, item-gap: 6px}},
+        children: [space16Bar, space16Name],
+
+        space16Bar = frame {
+          width: lengthTokens.lengths.spacing-16,
+          height: 24px,
+          fill: colorTokens.colors.accent
+        }
+
+        space16Name = text : typography.caption {
+          contents: "16"
+        }
+      }
+
+      space24 = frame {
+        width: .auto,
+        height: .auto,
+        layout: {stack: {direction: .column, item-gap: 6px}},
+        children: [space24Bar, space24Name],
+
+        space24Bar = frame {
+          width: lengthTokens.lengths.spacing-24,
+          height: 24px,
+          fill: colorTokens.colors.accent
+        }
+
+        space24Name = text : typography.caption {
+          contents: "24"
+        }
+      }
+
+      space32 = frame {
+        width: .auto,
+        height: .auto,
+        layout: {stack: {direction: .column, item-gap: 6px}},
+        children: [space32Bar, space32Name],
+
+        space32Bar = frame {
+          width: lengthTokens.lengths.spacing-32,
+          height: 24px,
+          fill: colorTokens.colors.accent
+        }
+
+        space32Name = text : typography.caption {
+          contents: "32"
+        }
+      }
+
+      space40 = frame {
+        width: .auto,
+        height: .auto,
+        layout: {stack: {direction: .column, item-gap: 6px}},
+        children: [space40Bar, space40Name],
+
+        space40Bar = frame {
+          width: lengthTokens.lengths.spacing-40,
+          height: 24px,
+          fill: colorTokens.colors.accent
+        }
+
+        space40Name = text : typography.caption {
+          contents: "40"
+        }
+      }
+
+      space48 = frame {
+        width: .auto,
+        height: .auto,
+        layout: {stack: {direction: .column, item-gap: 6px}},
+        children: [space48Bar, space48Name],
+
+        space48Bar = frame {
+          width: lengthTokens.lengths.spacing-48,
+          height: 24px,
+          fill: colorTokens.colors.accent
+        }
+
+        space48Name = text : typography.caption {
+          contents: "48"
+        }
+      }
+    }
+
+    radiusLabel = text : typography.label {
+      contents: "Radius"
+    }
+
+    radiusRow = frame {
+      width: .auto,
+      height: .auto,
+      layout: {stack: {item-gap: 20px}},
+      children: [radiusSm, radiusMd, radiusLg, radiusXl, radiusFull],
+
+      radiusSm = frame {
+        width: .auto,
+        height: .auto,
+        layout: {stack: {direction: .column, item-gap: 6px}},
+        children: [radiusSmBox, radiusSmName],
+
+        radiusSmBox = frame {
+          width: 56px,
+          height: 56px,
+          fill: colorTokens.colors.accent-soft,
+          border: colorTokens.colors.accent,
+          corner-radius: lengthTokens.lengths.radius-sm
+        }
+
+        radiusSmName = text : typography.caption {
+          contents: "sm"
+        }
+      }
+
+      radiusMd = frame {
+        width: .auto,
+        height: .auto,
+        layout: {stack: {direction: .column, item-gap: 6px}},
+        children: [radiusMdBox, radiusMdName],
+
+        radiusMdBox = frame {
+          width: 56px,
+          height: 56px,
+          fill: colorTokens.colors.accent-soft,
+          border: colorTokens.colors.accent,
+          corner-radius: lengthTokens.lengths.radius-md
+        }
+
+        radiusMdName = text : typography.caption {
+          contents: "md"
+        }
+      }
+
+      radiusLg = frame {
+        width: .auto,
+        height: .auto,
+        layout: {stack: {direction: .column, item-gap: 6px}},
+        children: [radiusLgBox, radiusLgName],
+
+        radiusLgBox = frame {
+          width: 56px,
+          height: 56px,
+          fill: colorTokens.colors.accent-soft,
+          border: colorTokens.colors.accent,
+          corner-radius: lengthTokens.lengths.radius-lg
+        }
+
+        radiusLgName = text : typography.caption {
+          contents: "lg"
+        }
+      }
+
+      radiusXl = frame {
+        width: .auto,
+        height: .auto,
+        layout: {stack: {direction: .column, item-gap: 6px}},
+        children: [radiusXlBox, radiusXlName],
+
+        radiusXlBox = frame {
+          width: 56px,
+          height: 56px,
+          fill: colorTokens.colors.accent-soft,
+          border: colorTokens.colors.accent,
+          corner-radius: lengthTokens.lengths.radius-xl
+        }
+
+        radiusXlName = text : typography.caption {
+          contents: "xl"
+        }
+      }
+
+      radiusFull = frame {
+        width: .auto,
+        height: .auto,
+        layout: {stack: {direction: .column, item-gap: 6px}},
+        children: [radiusFullBox, radiusFullName],
+
+        radiusFullBox = frame {
+          width: 56px,
+          height: 56px,
+          fill: colorTokens.colors.accent-soft,
+          border: colorTokens.colors.accent,
+          corner-radius: lengthTokens.lengths.radius-full
+        }
+
+        radiusFullName = text : typography.caption {
+          contents: "full"
+        }
+      }
+    }
+  }
+
+  controlsSection = frame {
+    width: 100%,
+    height: .auto,
+    layout: {stack: {direction: .column, item-gap: 16px}},
+    children: [
+      controlsHeading,
+      buttonsLabel,
+      buttonRow,
+      togglesLabel,
+      toggleRow,
+      fieldsLabel,
+      fieldRow
+    ],
+
+    controlsHeading = text : typography.heading {
+      contents: "Controls"
+    }
+
+    buttonsLabel = text : typography.label {
+      contents: "Buttons"
+    }
+
+    buttonRow = frame {
+      width: .auto,
+      height: .auto,
+      layout: {stack: {align-items: .center, item-gap: 12px}},
+      children: [
+        primaryButtonSample,
+        secondaryButtonSample,
+        ghostButtonSample,
+        dangerButtonSample,
+        smallButtonSample,
+        disabledButtonSample
+      ],
+
+      primaryButtonSample = frame : buttons.button {
+        label {
+          contents: "Primary"
+        }
+      }
+
+      secondaryButtonSample = frame : buttons.secondaryButton {
+        label {
+          contents: "Secondary"
+        }
+      }
+
+      ghostButtonSample = frame : buttons.ghostButton {
+        label {
+          contents: "Ghost"
+        }
+      }
+
+      dangerButtonSample = frame : buttons.dangerButton {
+        label {
+          contents: "Delete"
+        }
+      }
+
+      smallButtonSample = frame : buttons.smallButton {
+        label {
+          contents: "Small"
+        }
+      }
+
+      disabledButtonSample = frame : buttons.button {
+        opacity: 0.4,
+
+        label {
+          contents: "Disabled"
+        }
+      }
+    }
+
+    togglesLabel = text : typography.label {
+      contents: "Toggles"
+    }
+
+    toggleRow = frame {
+      width: .auto,
+      height: .auto,
+      layout: {stack: {align-items: .center, item-gap: 16px}},
+      children: [toggleOffSample, toggleOnSample, toggleDisabledSample],
+
+      toggleOffSample = frame : toggles.toggle {}
+
+      toggleOnSample = frame : toggles.toggleOn {}
+
+      toggleDisabledSample = frame : toggles.toggle {
+        opacity: 0.4
+      }
+    }
+
+    fieldsLabel = text : typography.label {
+      contents: "Text fields"
+    }
+
+    fieldRow = frame {
+      width: .auto,
+      height: .auto,
+      layout: {stack: {item-gap: 24px}},
+      children: [
+        defaultFieldSample,
+        focusedFieldSample,
+        errorFieldSample,
+        disabledFieldSample
+      ],
+
+      defaultFieldSample = frame : fields.textField {
+        width: 260px
+      }
+
+      focusedFieldSample = frame : fields.textFieldFocused {
+        width: 260px
+      }
+
+      errorFieldSample = frame : fields.textFieldError {
+        width: 260px
+      }
+
+      disabledFieldSample = frame : fields.textField {
+        width: 260px,
+        opacity: 0.4
+      }
+    }
+  }
+
+  blocksSection = frame {
+    width: 100%,
+    height: .auto,
+    layout: {stack: {direction: .column, item-gap: 16px}},
+    children: [blocksHeading, blocksRow],
+
+    blocksHeading = text : typography.heading {
+      contents: "Blocks"
+    }
+
+    blocksRow = frame {
+      width: .auto,
+      height: .auto,
+      layout: {stack: {item-gap: 48px}},
+      children: [dialogSample, settingsPanelSample],
+
+      dialogSample = frame : dialogs.dialog {}
+
+      settingsPanelSample = frame : panels.settingsPanel {}
+    }
+  }
+}

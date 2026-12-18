@@ -1,0 +1,37 @@
+{
+  "name": "Bloom++",
+  "files": {
+    "include": [
+      ".",
+      "dist/assets"
+    ],
+    "exclude": [
+      "**/.*"
+    ]
+  },
+  "assets": {
+    "include": [
+      "design/assets",
+      "public"
+    ]
+  },
+  "fonts": {
+    "include": [
+      "node_modules/@fontsource-variable/instrument-sans/files",
+      "node_modules/@fontsource-variable/funnel-sans/files",
+      "node_modules/@fontsource-variable/geist-mono/files"
+    ]
+  },
+  "code": {
+    "include": [
+      "src/components"
+    ]
+  },
+  "git": {
+    "flow": "relaxed"
+  },
+  "canvasColor": {
+    "file": "design/tokens/colors.elyx",
+    "token": "colors.pal-background"
+  }
+}

@@ -1,0 +1,51 @@
+import "design/tokens/colors.elyx" as colorTokens
+import "design/tokens/lengths.elyx" as lengthTokens
+import "design/foundations/typography.elyx" as typography
+
+// The primary button. Every other button is a variant of it, registered below.
+@variants(secondaryButton, ghostButton, dangerButton, smallButton)
+export button = frame {
+  doc: "Primary button. The base for the secondary, ghost, danger and small variants.",
+  children: label,
+  width: .auto,
+  height: 40px,
+  padding: [0px, 16px],
+  corner-radius: lengthTokens.lengths.radius-md,
+  fill: colorTokens.colors.accent,
+  layout: {stack: {direction: .row, align-items: .center, justify-content: .center, align-content: .start}},
+
+  label = text : typography.label {
+    contents: "Button",
+    fill: colorTokens.colors.on-accent
+  }
+}
+
+export secondaryButton = frame : button {
+  top: 64px,
+  fill[0].color: colorTokens.colors.surface,
+  border: {color: colorTokens.colors.line-strong, width: 1px},
+
+  label {
+    fill[0].color: colorTokens.colors.ink
+  }
+}
+
+export ghostButton = frame : button {
+  top: 128px,
+  fill[0].visible: .false,
+
+  label {
+    fill[0].color: colorTokens.colors.accent-text
+  }
+}
+
+export dangerButton = frame : button {
+  top: 192px,
+  fill[0].color: colorTokens.colors.danger
+}
+
+export smallButton = frame : button {
+  top: 256px,
+  height: 32px,
+  padding: [0px, 12px]
+}

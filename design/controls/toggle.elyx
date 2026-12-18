@@ -1,0 +1,32 @@
+import "design/tokens/colors.elyx" as colorTokens
+import "design/tokens/lengths.elyx" as lengthTokens
+
+// A switch in its off state. toggleOn is the on state.
+@variants(toggleOn)
+export toggle = frame {
+  doc: "Switch. Off by default; toggleOn is the on state.",
+  children: knob,
+  width: 44px,
+  height: 24px,
+  corner-radius: lengthTokens.lengths.radius-full,
+  fill: colorTokens.colors.toggle-off,
+
+  knob = shape {
+    type: .ellipse,
+    width: 20px,
+    height: 20px,
+    top: 2px,
+    left: 2px,
+    fill: colorTokens.colors.surface,
+    shadow: {drop-shadow: {color: #0000002E, offset: point(0, 1), blur-radius: 2}}
+  }
+}
+
+export toggleOn = frame : toggle {
+  top: 56px,
+  fill[0].color: colorTokens.colors.accent,
+
+  knob {
+    left: 22px
+  }
+}

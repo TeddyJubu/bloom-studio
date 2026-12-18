@@ -2,6 +2,10 @@
   "name": "image-studio",
   "private": true,
   "type": "module",
+  "elyx": {
+    "root": "./src/elyx/RenderRoot.tsx#RenderRoot",
+    "adapters": ["./src/elyx/asset.adapter.ts", "./src/elyx/choice.adapter.ts"]
+  },
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

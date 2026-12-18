@@ -1,0 +1,47 @@
+use "node_modules/@fontsource-variable/instrument-sans/files/instrument-sans-latin-wght-normal.woff2"
+
+import "design/tokens/colors.elyx" as colorTokens
+import "design/tokens/type.elyx" as typeTokens
+
+// Base text style. Every other typography style derives from it and declares only what differs.
+export body = text {
+  contents: "Body text",
+  top: 0px,
+  font-family: "Instrument Sans",
+  font-style: "Regular",
+  font-size: typeTokens.typeSizes.size-body,
+  fill: colorTokens.colors.ink
+}
+
+export title = text : body {
+  contents: "Title",
+  top: 60px,
+  font-style: "Bold",
+  font-size: typeTokens.typeSizes.size-title
+}
+
+export heading = text : body {
+  contents: "Heading",
+  top: 150px,
+  font-style: "SemiBold",
+  font-size: typeTokens.typeSizes.size-heading
+}
+
+export small = text : body {
+  contents: "Small text",
+  top: 220px,
+  font-size: typeTokens.typeSizes.size-small
+}
+
+export label = text : small {
+  contents: "Label",
+  top: 260px,
+  font-style: "Medium"
+}
+
+export caption = text : body {
+  contents: "Caption text",
+  top: 300px,
+  font-size: typeTokens.typeSizes.size-caption,
+  fill: colorTokens.colors.ink-muted
+}

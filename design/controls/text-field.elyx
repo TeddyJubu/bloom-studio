@@ -1,0 +1,63 @@
+import "design/tokens/colors.elyx" as colorTokens
+import "design/tokens/lengths.elyx" as lengthTokens
+import "design/foundations/typography.elyx" as typography
+
+// A labelled text input with helper text. Variants cover focus and error.
+@variants(textFieldFocused, textFieldError)
+export textField = frame {
+  doc: "Labelled text input with helper text. textFieldFocused and textFieldError are its states.",
+  children: [fieldLabel, fieldInput, fieldHelper],
+  width: 280px,
+  height: .auto,
+  layout: {stack: {direction: .column, align-items: .stretch, align-content: .start, item-gap: 6px}},
+
+  fieldLabel = text : typography.label {
+    contents: "Email"
+  }
+
+  fieldInput = frame {
+    children: fieldValue,
+    width: 100%,
+    height: 40px,
+    padding: [0px, 12px],
+    corner-radius: lengthTokens.lengths.radius-md,
+    fill: colorTokens.colors.surface,
+    border: {color: colorTokens.colors.line-strong, width: 1px},
+    layout: {stack: {direction: .row, align-items: .center, justify-content: .start, align-content: .start}},
+
+    fieldValue = text : typography.body {
+      contents: "name@example.com",
+      fill: colorTokens.colors.ink-muted
+    }
+  }
+
+  fieldHelper = text : typography.caption {
+    contents: "We only use this to sign you in."
+  }
+}
+
+export textFieldFocused = frame : textField {
+  top: 80px,
+
+  fieldInput {
+    border: {color: colorTokens.colors.focus, width: 2px},
+
+    fieldValue {
+      contents: "ada@example.com",
+      fill[0].color: colorTokens.colors.ink
+    }
+  }
+}
+
+export textFieldError = frame : textField {
+  top: 300px,
+
+  fieldInput {
+    border: {color: colorTokens.colors.danger, width: 1px}
+  }
+
+  fieldHelper {
+    contents: "Enter a valid email address.",
+    fill[0].color: colorTokens.colors.danger-text
+  }
+}

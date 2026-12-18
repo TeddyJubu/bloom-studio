@@ -1,0 +1,45 @@
+import "design/tokens/colors.elyx" as colorTokens
+import "design/tokens/lengths.elyx" as lengthTokens
+import "design/foundations/typography.elyx" as typography
+import "design/controls/button.elyx" as buttons
+
+// A modal dialog: heading, body copy, and a row of actions.
+export dialog = frame {
+  doc: "Modal dialog: heading, body copy, and an action row.",
+  children: [dialogHeading, dialogBody, dialogActions],
+  width: 400px,
+  height: .auto,
+  padding: 24px,
+  corner-radius: lengthTokens.lengths.radius-xl,
+  fill: colorTokens.colors.surface,
+  shadow: {drop-shadow: {color: #0000002E, offset: point(0, 12), blur-radius: 32}},
+  layout: {stack: {direction: .column, align-items: .stretch, align-content: .start, item-gap: 16px}},
+
+  dialogHeading = text : typography.heading {
+    contents: "Discard changes?"
+  }
+
+  dialogBody = text : typography.body {
+    contents: "Your unsaved edits will be lost. This can't be undone.",
+    width: 100%
+  }
+
+  dialogActions = frame {
+    children: [cancelAction, confirmAction],
+    width: 100%,
+    height: .auto,
+    layout: {stack: {direction: .row, align-items: .center, justify-content: .end, align-content: .start, item-gap: 8px}},
+
+    cancelAction = frame : buttons.secondaryButton {
+      label {
+        contents: "Cancel"
+      }
+    }
+
+    confirmAction = frame : buttons.dangerButton {
+      label {
+        contents: "Discard"
+      }
+    }
+  }
+}

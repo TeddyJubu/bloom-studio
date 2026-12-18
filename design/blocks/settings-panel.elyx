@@ -1,0 +1,69 @@
+import "design/tokens/colors.elyx" as colorTokens
+import "design/tokens/lengths.elyx" as lengthTokens
+import "design/foundations/typography.elyx" as typography
+import "design/controls/button.elyx" as buttons
+import "design/controls/toggle.elyx" as toggles
+import "design/controls/text-field.elyx" as fields
+
+// A sample settings panel that combines a toggle row, a text field and actions.
+export settingsPanel = frame {
+  doc: "Sample settings panel: a toggle row, a field and actions.",
+  children: [panelHeading, notificationsRow, emailField, panelActions],
+  width: 360px,
+  height: .auto,
+  padding: 20px,
+  corner-radius: lengthTokens.lengths.radius-lg,
+  fill: colorTokens.colors.surface,
+  border: {color: colorTokens.colors.line, width: 1px},
+  layout: {stack: {direction: .column, align-items: .stretch, align-content: .start, item-gap: 16px}},
+
+  panelHeading = text : typography.heading {
+    contents: "Notifications"
+  }
+
+  notificationsRow = frame {
+    children: [rowLabel, rowToggle],
+    width: 100%,
+    height: .auto,
+    layout: {stack: {direction: .row, align-items: .center, justify-content: .space-between, align-content: .start}},
+
+    rowLabel = text : typography.body {
+      contents: "Email digests"
+    }
+
+    rowToggle = frame : toggles.toggleOn {
+      top: 0px
+    }
+  }
+
+  emailField = frame : fields.textField {
+    width: 100%,
+
+    fieldLabel {
+      contents: "Digest address"
+    }
+
+    fieldHelper {
+      contents: "A summary goes here every morning."
+    }
+  }
+
+  panelActions = frame {
+    children: [panelCancel, panelSave],
+    width: 100%,
+    height: .auto,
+    layout: {stack: {direction: .row, align-items: .center, justify-content: .end, align-content: .start, item-gap: 8px}},
+
+    panelCancel = frame : buttons.ghostButton {
+      label {
+        contents: "Cancel"
+      }
+    }
+
+    panelSave = frame : buttons.button {
+      label {
+        contents: "Save"
+      }
+    }
+  }
+}
